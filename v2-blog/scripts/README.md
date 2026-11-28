@@ -4,27 +4,41 @@ Media preview generators. Both need `ffmpeg` on PATH; `audio-preview.js` also ne
 
 ## fav.ts — replace a Favorite occupant
 
-Interactive local-only CLI for replacing one fixed Favorite slot with a manually
-supplied image:
+Interactive local-only CLI for replacing the occupant of one fixed Favorite slot:
 
 ```bash
 npm run fav -- set game
 ```
 
-Valid slot ids: `books`, `game`, `learning`. Non-image slots are not supported
-yet; see #149.
+Valid slot ids: `album`, `books`, `game`, `learning`. Album and book slots can
+search iTunes / OpenLibrary; every slot also takes a manual URL or local path.
 
-The CLI accepts an image URL or local path, copies it to an OS temp directory,
-opens it with macOS `open`, and requires explicit approval. Only then does it
-resize/compress the image into `src/assets/images/previews/` and update
-`src/_data/personal.json`. It preserves each slot's `id`, `kind`, and `category`.
+Each candidate is copied to an OS temp directory, opened with macOS `open`, and
+needs explicit approval. Only then is it processed and written to the slot's
+own folder under fixed names, and `src/_data/personal.json` updated. It
+preserves each slot's `id`, `kind`, and `category`.
+
+```text
+src/assets/favorites/<slot-id>/
+├── preview.jpg | preview.mp3   # the slot's Media preview
+└── cover.jpg                   # only when the kind has a Cover
+```
+
+The slot owns its folder: nothing else links into `assets/favorites/`, so
+replacing an occupant clears the folder and writes the new files in place. The
+previous occupant's files stay in git history. `previewUrl` / `coverUrl` are
+constant per slot.
+
+Only one update can write at a time. If a run is forcibly terminated, check
+that no `fav set` process is active before recovering `.fav-update/` in the
+project root. Its slot folder, if present, contains the previous media.
+Compare the current media with `personal.json`, restore the backup if needed,
+then remove the recovery directory before retrying.
 
 Image sources are limited to 25 MiB. Downloads are capped while streaming;
 local file sizes are checked before copying to temp storage.
 
-After replacement, previous assets are checked for references across `src/`.
-Only unreferenced files are offered for deletion. The CLI never commits changes
-and refuses to run when `CI` is set.
+The CLI never commits changes and refuses to run when `CI` is set.
 
 ---
 

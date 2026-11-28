@@ -21,13 +21,15 @@
   --color-code-border: var(--color-code-border);
 
   /* Headings: Dreamer Culture; body (sans + mono): Ingram Mono */
-  --font-serif: "Dreamer Culture", serif;
-  --font-mono: "Ingram Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-serif: "Dreamer Culture", "Dreamer Culture Fallback", serif;
+  --font-mono: "Ingram Mono", "Ingram Mono Fallback", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --font-sans: var(--font-mono);
   /* Dreamer Culture reads small beside Ingram Mono; one knob for inline emphasis */
   --text-emphasis: 1.35em;
   /* Header wordmark; no Tailwind step at 2rem (3xl = 1.875, 4xl = 2.25) */
   --text-logo: 2rem;
+  /* Reading measure for mono body copy (65–70 chars per line) */
+  --container-measure: 68ch;
   --color-highlight: color-mix(in oklab, var(--color-accent-primary) 18%, transparent);
 
   /* Animations */

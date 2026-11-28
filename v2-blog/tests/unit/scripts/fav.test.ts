@@ -56,6 +56,65 @@ function favoritePorts(
 }
 
 describe("Favorite CLI helpers", () => {
+  it("rejects an unsupported slot in personal.json before touching media", async () => {
+    const projectRoot = await mkdtemp(path.join(tmpdir(), "fav-invalid-slot-"));
+    const dataDirectory = path.join(projectRoot, "src/_data");
+    const dataPath = path.join(dataDirectory, "personal.json");
+    const sibling = path.join(projectRoot, "src/assets/favorites/books");
+    const contents = JSON.stringify({ favorites: [{ id: ".", kind: "game", previewType: "image" }] });
+    const acquireCandidate = vi.fn();
+    try {
+      await mkdir(dataDirectory, { recursive: true });
+      await mkdir(sibling, { recursive: true });
+      await writeFile(dataPath, contents);
+      await writeFile(path.join(sibling, "preview.jpg"), "book cover");
+      await expect(runSetFavorite({ projectRoot, slotId: "." }, favoritePorts({
+        acquireCandidate,
+      }))).rejects.toThrow("Unknown Favorite slot");
+      expect(acquireCandidate).not.toHaveBeenCalled();
+      expect(await readFile(dataPath, "utf8")).toBe(contents);
+      expect(await readFile(path.join(sibling, "preview.jpg"), "utf8")).toBe("book cover");
+    } finally {
+      await rm(projectRoot, { recursive: true, force: true });
+    }
+  });
+
+  it.each(["game", "books"])("keeps game consistent during an overlapping %s update", async (otherSlot) => {
+    const projectRoot = await mkdtemp(path.join(tmpdir(), "fav-overlap-"));
+    const dataDirectory = path.join(projectRoot, "src/_data");
+    const dataPath = path.join(dataDirectory, "personal.json");
+    const slotDirectory = path.join(projectRoot, "src/assets/favorites/game");
+    const { copyFile } = await vi.importActual<typeof fs>("node:fs/promises");
+    /** Runs a complete replacement whose image identifies its occupant. */
+    const update = (title: string, slotId = "game") => runSetFavorite({ projectRoot, slotId }, favoritePorts({
+      promptText: async () => title,
+      processImage: async (_source, output) => writeFile(output, title),
+    }));
+
+    try {
+      await mkdir(dataDirectory, { recursive: true });
+      await mkdir(slotDirectory, { recursive: true });
+      await writeFile(path.join(slotDirectory, "preview.jpg"), "Original");
+      await writeFile(dataPath, JSON.stringify({
+        favorites: [
+          { id: "game", kind: "game", previewType: "image" },
+          { id: "books", kind: "book", previewType: "image" },
+        ],
+      }));
+      /** Start a competing writer after the media copy and before the JSON commit. */
+      vi.mocked(fs.copyFile).mockImplementationOnce(async (...args) => {
+        await copyFile(...args);
+        await expect(update("Second", otherSlot)).rejects.toThrow(/update.*in progress/i);
+      });
+      await expect(update("First")).resolves.toBe("updated");
+      expect(JSON.parse(await readFile(dataPath, "utf8")).favorites[0].title).toBe("First");
+      expect(await readFile(path.join(slotDirectory, "preview.jpg"), "utf8")).toBe("First");
+      await expect(update("Retry")).resolves.toBe("updated");
+    } finally {
+      await rm(projectRoot, { recursive: true, force: true });
+    }
+  });
+
   it.each([
     ["Pokémon Y (3DS)", "pokemon-y-3ds"],
     ["Don't Starve", "dont-starve"],

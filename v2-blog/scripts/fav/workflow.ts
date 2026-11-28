@@ -1,5 +1,4 @@
-import { randomUUID } from "node:crypto";
-import { copyFile, mkdir, mkdtemp, rename, rm } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, rename, rm, rmdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import type {
@@ -276,12 +275,10 @@ export async function runSetFavorite(
       "favorites",
       options.slotId,
     );
-    // Outside src/ so a stray copy is never published, but on the same
-    // filesystem so both renames stay atomic.
-    const previousDirectory = path.join(
-      options.projectRoot,
-      `.fav-previous-${options.slotId}-${randomUUID()}`,
-    );
+    // All slots commit to the same personal.json. An exclusive directory also
+    // keeps the previous files on the same filesystem for an atomic restore.
+    const lockDirectory = path.join(options.projectRoot, ".fav-update");
+    const previousDirectory = path.join(lockDirectory, options.slotId);
     try {
       const processed = await processApproved(
         approved,
@@ -289,35 +286,56 @@ export async function runSetFavorite(
         ports,
         controller.signal,
       );
-      // Moving the old folder aside empties the slot, so a Preview type change
-      // never leaves a stale file next to the new one.
-      const hadPrevious = await moveAside(slotDirectory, previousDirectory);
       try {
-        await mkdir(slotDirectory, { recursive: true });
-        for (const asset of processed) {
-          await copyFile(
-            asset.processedPath,
-            path.join(slotDirectory, asset.fileName),
-          );
-          controller.signal.throwIfAborted();
-        }
-        await replaceFavoriteOccupant(
-          dataPath,
-          slot,
-          buildOccupant(options.slotId, title, details, processed),
-          controller.signal,
-        );
+        await mkdir(lockDirectory);
       } catch (error) {
-        // shortcut: a failing rm/rename here masks the original error and
-        // strands the old files in previousDirectory; recover by hand if seen.
-        await rm(slotDirectory, { recursive: true, force: true });
-        if (hadPrevious) {
-          await rename(previousDirectory, slotDirectory);
+        if ((error as NodeJS.ErrnoException).code === "EEXIST") {
+          throw new Error("Favorite update in progress or interrupted. Check .fav-update before retrying.", {
+            cause: error,
+          });
         }
         throw error;
       }
-      // Committed; a late Ctrl-C only sets the flag, so the old files still go.
-      await rm(previousDirectory, { recursive: true, force: true });
+      let needsRecovery = false;
+      try {
+        // Moving the old folder aside empties the slot, so a Preview type change
+        // never leaves a stale file next to the new one.
+        const hadPrevious = await moveAside(slotDirectory, previousDirectory);
+        try {
+          await mkdir(slotDirectory, { recursive: true });
+          for (const asset of processed) {
+            await copyFile(
+              asset.processedPath,
+              path.join(slotDirectory, asset.fileName),
+            );
+            controller.signal.throwIfAborted();
+          }
+          await replaceFavoriteOccupant(
+            dataPath,
+            slot,
+            buildOccupant(options.slotId, title, details, processed),
+            controller.signal,
+          );
+        } catch (error) {
+          // Keep the lock and backup if rollback itself fails.
+          needsRecovery = true;
+          await rm(slotDirectory, { recursive: true, force: true });
+          if (hadPrevious) {
+            await rename(previousDirectory, slotDirectory);
+          }
+          needsRecovery = false;
+          throw error;
+        }
+        // Committed; a late Ctrl-C only sets the flag, so the old files still go.
+        try {
+          await rm(previousDirectory, { recursive: true, force: true });
+        } catch (error) {
+          needsRecovery = true;
+          throw new Error(`Favorite updated, but backup cleanup failed at ${previousDirectory}.`, { cause: error });
+        }
+      } finally {
+        if (!needsRecovery) await rmdir(lockDirectory);
+      }
     } finally {
       process.off("SIGINT", interruptCommit);
     }

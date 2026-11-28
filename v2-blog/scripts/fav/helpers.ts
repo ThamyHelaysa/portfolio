@@ -30,6 +30,7 @@ interface PersonalData {
 
 /** Preview types the set workflow knows how to acquire and commit. */
 const SUPPORTED_PREVIEW_TYPES = new Set<string>(["audio", "image"]);
+export const FAVORITE_SLOT_IDS = ["album", "books", "game", "learning"];
 
 export interface FavoriteSlot {
   data: PersonalData;
@@ -51,7 +52,7 @@ export async function readFavoriteSlot(
   }
 
   const favorite = data.favorites.find(({ id }) => id === slotId);
-  if (!favorite) {
+  if (!favorite || !FAVORITE_SLOT_IDS.includes(slotId)) {
     throw new Error(`Unknown Favorite slot: ${slotId}`);
   }
   if (!SUPPORTED_PREVIEW_TYPES.has(favorite.previewType)) {
@@ -89,7 +90,7 @@ export async function replaceFavoriteOccupant(
     await writeFile(temporaryPath, `${JSON.stringify(nextData, null, 2)}\n`, {
       signal,
     });
-    // shortcut: edits between this check and rename may be lost, add locking for concurrent writers.
+    // The CLI lock coordinates fav writers. Check separately for hand edits.
     if ((await readFile(dataPath, "utf8")) !== slot.originalContents) {
       throw new Error("Favorite data changed during selection; run fav again.");
     }

@@ -29,6 +29,12 @@ replacing an occupant clears the folder and writes the new files in place. The
 previous occupant's files stay in git history. `previewUrl` / `coverUrl` are
 constant per slot.
 
+Only one update can write at a time. If a run is forcibly terminated, check
+that no `fav set` process is active before recovering `.fav-update/` in the
+project root. Its slot folder, if present, contains the previous media.
+Compare the current media with `personal.json`, restore the backup if needed,
+then remove the recovery directory before retrying.
+
 Image sources are limited to 25 MiB. Downloads are capped while streaming;
 local file sizes are checked before copying to temp storage.
 

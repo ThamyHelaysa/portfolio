@@ -8,6 +8,7 @@ import {
   type CandidateMediaType,
 } from "./fav/acquisition.ts";
 import { runFfmpeg } from "./fav/ffmpeg.ts";
+import { FAVORITE_SLOT_IDS } from "./fav/helpers.ts";
 import type { SourceCandidate } from "./fav/sources.ts";
 import {
   type FavoriteWorkflowPorts,
@@ -195,7 +196,7 @@ async function main(): Promise<void> {
   const [command, slotId, ...extraArgs] = process.argv.slice(2);
   if (command !== "set" || !slotId || extraArgs.length > 0) {
     throw new Error(
-      "Usage: npm run fav -- set <album|books|game|learning>",
+      `Usage: npm run fav -- set <${FAVORITE_SLOT_IDS.join("|")}>`,
     );
   }
 

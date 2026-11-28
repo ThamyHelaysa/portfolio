@@ -386,6 +386,8 @@ describe("Favorite CLI helpers", () => {
       await expect(
         fs.readdir(path.dirname(slotDirectory)),
       ).resolves.toEqual(["game"]);
+      // The previous occupant's files are gone, backup included.
+      await expect(fs.readdir(projectRoot)).resolves.toEqual(["src"]);
     } finally {
       await rm(projectRoot, { recursive: true, force: true });
     }
@@ -435,7 +437,7 @@ describe("Favorite CLI helpers", () => {
               await writeFile(dataPath, editedContents);
               await writeFile(outputPath, "compressed image");
             },
-              log: () => undefined,
+            log: () => undefined,
           }),
         ),
       ).rejects.toThrow("Favorite data changed during selection; run fav again.");
@@ -514,6 +516,7 @@ describe("Favorite CLI helpers", () => {
           readFile(path.join(favoritesDirectory, "game", "preview.jpg"), "utf8"),
         ).resolves.toBe("old image");
         await expect(fs.readdir(dataDirectory)).resolves.toEqual(["personal.json"]);
+        await expect(fs.readdir(projectRoot)).resolves.toEqual(["src"]);
         expect(process.listeners("SIGINT")).toEqual(listenersBefore);
       } finally {
         vi.restoreAllMocks();
@@ -570,7 +573,7 @@ describe("Favorite CLI helpers", () => {
     }
   });
 
-  it("leaves only the new files when a slot changes Media kind", async () => {
+  it("leaves only the new files when a slot changes Preview type", async () => {
     const projectRoot = await mkdtemp(path.join(tmpdir(), "fav-kind-"));
     const dataDirectory = path.join(projectRoot, "src", "_data");
     const dataPath = path.join(dataDirectory, "personal.json");

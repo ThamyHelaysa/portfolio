@@ -56,14 +56,16 @@ type MediaRole = "cover" | "preview";
 interface RoleSpec {
   role: MediaRole;
   mediaType: CandidateMediaType;
+  /** Fixed name the file takes inside its slot folder (ADR-0003). */
+  fileName: string;
 }
 
 const ROLE_SPECS: Record<string, RoleSpec[]> = {
   audio: [
-    { role: "preview", mediaType: "audio" },
-    { role: "cover", mediaType: "image" },
+    { role: "preview", mediaType: "audio", fileName: "preview.mp3" },
+    { role: "cover", mediaType: "image", fileName: "cover.jpg" },
   ],
-  image: [{ role: "preview", mediaType: "image" }],
+  image: [{ role: "preview", mediaType: "image", fileName: "preview.jpg" }],
 };
 
 /**
@@ -88,11 +90,7 @@ const KIND_SOURCES: Record<
   },
 };
 
-interface PlannedAsset {
-  role: MediaRole;
-  mediaType: CandidateMediaType;
-  /** Fixed name the file takes inside its slot folder. */
-  fileName: string;
+interface ProcessedAsset extends RoleSpec {
   /** Where the processed file waits before it enters the repo. */
   processedPath: string;
 }
@@ -169,21 +167,20 @@ async function processApproved(
   processedDirectory: string,
   ports: FavoriteWorkflowPorts,
   signal: AbortSignal,
-): Promise<PlannedAsset[]> {
+): Promise<ProcessedAsset[]> {
   await mkdir(processedDirectory, { recursive: true });
-  const planned: PlannedAsset[] = [];
+  const processed: ProcessedAsset[] = [];
   for (const { spec, candidatePath } of approved) {
-    const fileName = `${spec.role}.${spec.mediaType === "audio" ? "mp3" : "jpg"}`;
-    const processedPath = path.join(processedDirectory, fileName);
+    const processedPath = path.join(processedDirectory, spec.fileName);
     if (spec.mediaType === "audio") {
       await ports.processAudio(candidatePath, processedPath);
     } else {
       await ports.processImage(candidatePath, processedPath);
     }
     signal.throwIfAborted();
-    planned.push({ ...spec, fileName, processedPath });
+    processed.push({ ...spec, processedPath });
   }
-  return planned;
+  return processed;
 }
 
 /**
@@ -193,14 +190,15 @@ function buildOccupant(
   slotId: string,
   title: string,
   details: string,
-  planned: PlannedAsset[],
+  processed: ProcessedAsset[],
 ): FavoriteOccupant {
-  const preview = planned.find((asset) => asset.role === "preview");
+  const preview = processed.find((asset) => asset.role === "preview");
   if (!preview) {
     throw new Error(`Favorite slot "${slotId}" produced no preview asset.`);
   }
-  const cover = planned.find((asset) => asset.role === "cover");
-  const urlOf = (asset: PlannedAsset) =>
+  const cover = processed.find((asset) => asset.role === "cover");
+  /** Public URL of an asset inside the slot folder, constant per slot. */
+  const urlOf = (asset: ProcessedAsset) =>
     `/assets/favorites/${slotId}/${asset.fileName}`;
   return {
     title,
@@ -278,21 +276,25 @@ export async function runSetFavorite(
       "favorites",
       options.slotId,
     );
-    // A sibling of the slot folder, so both renames stay on one filesystem.
-    const previousDirectory = `${slotDirectory}.${randomUUID()}.previous`;
+    // Outside src/ so a stray copy is never published, but on the same
+    // filesystem so both renames stay atomic.
+    const previousDirectory = path.join(
+      options.projectRoot,
+      `.fav-previous-${options.slotId}-${randomUUID()}`,
+    );
     try {
-      const planned = await processApproved(
+      const processed = await processApproved(
         approved,
         path.join(temporaryDirectory, "processed"),
         ports,
         controller.signal,
       );
-      // Moving the old folder aside empties the slot, so a Media kind change
+      // Moving the old folder aside empties the slot, so a Preview type change
       // never leaves a stale file next to the new one.
       const hadPrevious = await moveAside(slotDirectory, previousDirectory);
       try {
         await mkdir(slotDirectory, { recursive: true });
-        for (const asset of planned) {
+        for (const asset of processed) {
           await copyFile(
             asset.processedPath,
             path.join(slotDirectory, asset.fileName),
@@ -302,22 +304,24 @@ export async function runSetFavorite(
         await replaceFavoriteOccupant(
           dataPath,
           slot,
-          buildOccupant(options.slotId, title, details, planned),
+          buildOccupant(options.slotId, title, details, processed),
           controller.signal,
         );
       } catch (error) {
+        // shortcut: a failing rm/rename here masks the original error and
+        // strands the old files in previousDirectory; recover by hand if seen.
         await rm(slotDirectory, { recursive: true, force: true });
         if (hadPrevious) {
           await rename(previousDirectory, slotDirectory);
         }
         throw error;
       }
+      // Committed; a late Ctrl-C only sets the flag, so the old files still go.
+      await rm(previousDirectory, { recursive: true, force: true });
     } finally {
       process.off("SIGINT", interruptCommit);
     }
 
-    // Past the atomic rename the Favorite is committed; only the old files remain.
-    await rm(previousDirectory, { recursive: true, force: true });
     ports.log(`Updated Favorite slot "${options.slotId}".`);
     return "updated";
   } finally {

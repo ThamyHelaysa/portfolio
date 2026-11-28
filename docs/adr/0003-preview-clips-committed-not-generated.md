@@ -42,6 +42,6 @@ src/assets/favorites/<slot-id>/
 └── cover.jpg                   # only when the kind has a Cover
 ```
 
-- `fav set <slot>` clears the slot folder and writes the processed files in place, so a replaced occupant (or a Media kind change) never leaves an orphan, and no reference scan or deletion prompt is needed. `previewUrl` / `coverUrl` are constant per slot.
+- `fav set <slot>` clears the slot folder and writes the processed files in place, so a replaced occupant (or a Preview type change) never leaves an orphan, and no reference scan or deletion prompt is needed. `previewUrl` / `coverUrl` are constant per slot.
 - The folder is private to the Favorite: nothing outside it links into `assets/favorites/`. Reusing media between a Favorite and a Game log entry copies the processed file; it never shares a URL.
 - A replaced occupant's files are gone from disk and kept in git history. Same URL with new bytes is safe to cache: only `/assets/fonts/*` is `immutable`; everything else revalidates by ETag on Netlify.

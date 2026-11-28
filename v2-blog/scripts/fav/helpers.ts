@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { renameSync } from "node:fs";
-import { readFile, readdir, rm, writeFile } from "node:fs/promises";
-import path from "node:path";
+import { readFile, rm, writeFile } from "node:fs/promises";
 
 export type FavoritePreviewType = "audio" | "image";
 
@@ -72,7 +71,7 @@ export async function replaceFavoriteOccupant(
   slot: FavoriteSlot,
   occupant: FavoriteOccupant,
   signal?: AbortSignal,
-): Promise<FavoriteRecord> {
+): Promise<void> {
   const currentOccupant = slot.favorite;
   const nextFavorite: FavoriteRecord = { ...currentOccupant, ...occupant };
   if (occupant.coverUrl === undefined) {
@@ -100,46 +99,4 @@ export async function replaceFavoriteOccupant(
   } finally {
     await rm(temporaryPath, { force: true });
   }
-
-  return { ...currentOccupant };
-}
-
-/**
- * Collects regular files below a directory without following symbolic links.
- */
-async function collectSourceFiles(directory: string): Promise<string[]> {
-  const entries = await readdir(directory, { withFileTypes: true });
-  const files: string[] = [];
-
-  for (const entry of entries) {
-    const entryPath = path.join(directory, entry.name);
-    if (entry.isDirectory()) {
-      files.push(...(await collectSourceFiles(entryPath)));
-    } else if (entry.isFile()) {
-      files.push(entryPath);
-    }
-  }
-
-  return files;
-}
-
-/**
- * Returns source-relative paths whose contents reference an asset path.
- */
-export async function findSourceReferences(
-  sourceRoot: string,
-  assetUrl: string,
-): Promise<string[]> {
-  const files = await collectSourceFiles(sourceRoot);
-  const needle = Buffer.from(assetUrl.replace(/^\/+/, ""));
-  const references: string[] = [];
-
-  for (const filePath of files) {
-    const contents = await readFile(filePath);
-    if (contents.includes(needle)) {
-      references.push(path.relative(sourceRoot, filePath).split(path.sep).join("/"));
-    }
-  }
-
-  return references.sort();
 }

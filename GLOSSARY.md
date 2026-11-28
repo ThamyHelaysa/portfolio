@@ -97,7 +97,7 @@ A keyless lookup that turns a search query into Candidates for one Media kind �
 _Avoid_: provider, integration, API client, scraper
 
 **Audio excerpt**:
-A short (~5s) faded cut of a track — the thing an audio Media preview plays. The audio counterpart of a Preview clip: the full track never ships, only the cut, at the same small committed bitrate as the excerpts already in `src/assets/audio/previews/`. A 30-second preview handed over by a Source adapter is still raw material, not the committed asset.
+A short (~5s) faded cut of a track — the thing an audio Media preview plays. The audio counterpart of a Preview clip: the full track never ships, only the cut, at the same small committed bitrate as `scripts/audio-preview.js` cuts. A 30-second preview handed over by a Source adapter is still raw material, not the committed asset.
 _Avoid_: song, track (that's the whole recording), sample, snippet
 
 **Game log**:

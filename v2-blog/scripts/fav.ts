@@ -160,16 +160,6 @@ async function processAudio(
 }
 
 /**
- * Requests confirmation before deleting one verified orphan asset.
- */
-async function confirmDeletion(assetUrl: string): Promise<boolean> {
-  return confirm({
-    message: `Delete unused previous asset ${assetUrl}?`,
-    default: false,
-  });
-}
-
-/**
  * Writes one workflow status line.
  */
 function logStatus(message: string): void {
@@ -218,7 +208,6 @@ async function main(): Promise<void> {
     approveCandidate,
     processImage,
     processAudio,
-    confirmDeletion,
     log: logStatus,
   };
   await runSetFavorite({ projectRoot: PROJECT_ROOT, slotId }, ports);

@@ -269,6 +269,10 @@ export default function (eleventyConfig: any) {
     "src/assets/asciiart": "assets/asciiart"
   });
 
+  eleventyConfig.addPassthroughCopy({
+    "src/assets/favorites": "assets/favorites"
+  });
+
   eleventyConfig.addPassthroughCopy({ "src/_headers": "_headers" });
 
   return {

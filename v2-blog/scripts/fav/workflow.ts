@@ -1,22 +1,13 @@
-import {
-  access,
-  copyFile,
-  mkdir,
-  mkdtemp,
-  rm,
-  stat,
-} from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { copyFile, mkdir, mkdtemp, rename, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { headingSlug } from "../../src/_config/headingSlug.js";
 import type {
   AcquireCandidateOptions,
   CandidateMediaType,
 } from "./acquisition.ts";
 import {
   type FavoriteOccupant,
-  type FavoriteRecord,
-  findSourceReferences,
   readFavoriteSlot,
   replaceFavoriteOccupant,
 } from "./helpers.ts";
@@ -54,7 +45,6 @@ export interface FavoriteWorkflowPorts {
   ): Promise<boolean>;
   processImage(candidatePath: string, outputPath: string): Promise<void>;
   processAudio(candidatePath: string, outputPath: string): Promise<void>;
-  confirmDeletion(assetUrl: string): Promise<boolean>;
   log(message: string): void;
 }
 
@@ -101,103 +91,25 @@ const KIND_SOURCES: Record<
 interface PlannedAsset {
   role: MediaRole;
   mediaType: CandidateMediaType;
+  /** Fixed name the file takes inside its slot folder. */
+  fileName: string;
   /** Where the processed file waits before it enters the repo. */
   processedPath: string;
-  /** Final location inside the source tree. */
-  committedPath: string;
-  /** Public URL the data file will carry. */
-  publicUrl: string;
 }
 
 /**
- * Chooses a non-conflicting committed path for one asset.
+ * Moves a slot folder out of the way, reporting whether there was one to move.
  */
-async function findAvailableAssetPath(
-  directory: string,
-  basename: string,
-  extension: string,
-): Promise<string> {
-  for (let suffix = 1; ; suffix += 1) {
-    const stem = suffix === 1 ? basename : `${basename}-${suffix}`;
-    const candidatePath = path.join(directory, `${stem}${extension}`);
-    try {
-      await access(candidatePath);
-    } catch {
-      return candidatePath;
-    }
-  }
-}
-
-/**
- * Resolves a public asset URL only when it belongs to the source asset tree.
- */
-function resolveSourceAssetPath(
-  sourceRoot: string,
-  assetUrl: string,
-): string | null {
-  if (!assetUrl.startsWith("/assets/")) {
-    return null;
-  }
-
-  const assetsRoot = path.resolve(sourceRoot, "assets");
-  const assetPath = path.resolve(sourceRoot, `.${assetUrl}`);
-  if (!assetPath.startsWith(`${assetsRoot}${path.sep}`)) {
-    return null;
-  }
-  return assetPath;
-}
-
-/**
- * Reports whether a source asset URL resolves to an existing regular file.
- */
-async function existingAssetPath(
-  sourceRoot: string,
-  assetUrl: string,
-): Promise<string | null> {
-  const assetPath = resolveSourceAssetPath(sourceRoot, assetUrl);
-  if (!assetPath) {
-    return null;
-  }
-
+async function moveAside(from: string, to: string): Promise<boolean> {
   try {
-    return (await stat(assetPath)).isFile() ? assetPath : null;
-  } catch {
-    return null;
+    await rename(from, to);
+    return true;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      return false;
+    }
+    throw error;
   }
-}
-
-/**
- * Picks the destination directory, filename and public URL for one asset.
- */
-function planAsset(
-  sourceRoot: string,
-  temporaryDirectory: string,
-  spec: RoleSpec,
-  slug: string,
-): {
-  directory: string;
-  basename: string;
-  extension: string;
-  publicPrefix: string;
-  processedPath: string;
-} {
-  if (spec.mediaType === "audio") {
-    return {
-      directory: path.join(sourceRoot, "assets", "audio", "previews"),
-      // Mirrors the existing committed excerpts, which all end in .preview.mp3.
-      basename: `${slug}.preview`,
-      extension: ".mp3",
-      publicPrefix: "/assets/audio/previews",
-      processedPath: path.join(temporaryDirectory, `${spec.role}.mp3`),
-    };
-  }
-  return {
-    directory: path.join(sourceRoot, "assets", "images", "previews"),
-    basename: spec.role === "cover" ? `${slug}-cover` : slug,
-    extension: ".jpg",
-    publicPrefix: "/assets/images/previews",
-    processedPath: path.join(temporaryDirectory, `${spec.role}.jpg`),
-  };
 }
 
 /**
@@ -247,51 +159,29 @@ function sourceLabel(spec: RoleSpec): string {
 }
 
 /**
- * Compresses each approved candidate and reserves its committed path.
+ * Compresses each approved candidate under the fixed name its slot folder uses.
  *
- * Runs inside the commit window: the destination directory and the processed
- * file are the first side effects that could outlive an interrupt.
+ * Output goes to its own directory so a candidate already called
+ * `preview.jpg` is never both ffmpeg's input and output.
  */
 async function processApproved(
   approved: { spec: RoleSpec; candidatePath: string }[],
-  layoutOptions: {
-    sourceRoot: string;
-    temporaryDirectory: string;
-    slug: string;
-  },
+  processedDirectory: string,
   ports: FavoriteWorkflowPorts,
   signal: AbortSignal,
 ): Promise<PlannedAsset[]> {
+  await mkdir(processedDirectory, { recursive: true });
   const planned: PlannedAsset[] = [];
   for (const { spec, candidatePath } of approved) {
-    const layout = planAsset(
-      layoutOptions.sourceRoot,
-      layoutOptions.temporaryDirectory,
-      spec,
-      layoutOptions.slug,
-    );
+    const fileName = `${spec.role}.${spec.mediaType === "audio" ? "mp3" : "jpg"}`;
+    const processedPath = path.join(processedDirectory, fileName);
     if (spec.mediaType === "audio") {
-      await ports.processAudio(candidatePath, layout.processedPath);
+      await ports.processAudio(candidatePath, processedPath);
     } else {
-      await ports.processImage(candidatePath, layout.processedPath);
+      await ports.processImage(candidatePath, processedPath);
     }
     signal.throwIfAborted();
-
-    await mkdir(layout.directory, { recursive: true });
-    signal.throwIfAborted();
-    const committedPath = await findAvailableAssetPath(
-      layout.directory,
-      layout.basename,
-      layout.extension,
-    );
-    planned.push({
-      role: spec.role,
-      mediaType: spec.mediaType,
-      processedPath: layout.processedPath,
-      committedPath,
-      publicUrl: `${layout.publicPrefix}/${path.basename(committedPath)}`,
-    });
-    signal.throwIfAborted();
+    planned.push({ ...spec, fileName, processedPath });
   }
   return planned;
 }
@@ -310,12 +200,14 @@ function buildOccupant(
     throw new Error(`Favorite slot "${slotId}" produced no preview asset.`);
   }
   const cover = planned.find((asset) => asset.role === "cover");
+  const urlOf = (asset: PlannedAsset) =>
+    `/assets/favorites/${slotId}/${asset.fileName}`;
   return {
     title,
     details,
-    previewUrl: preview.publicUrl,
+    previewUrl: urlOf(preview),
     previewType: preview.mediaType,
-    ...(cover ? { coverUrl: cover.publicUrl } : {}),
+    ...(cover ? { coverUrl: urlOf(cover) } : {}),
   };
 }
 
@@ -343,8 +235,6 @@ export async function runSetFavorite(
       picked?.title || (await ports.promptText("title", "Title"));
     const details =
       picked?.details || (await ports.promptText("details", "Details"));
-
-    const slug = headingSlug(title) || options.slotId;
 
     // Every prompt happens before the commit window opens, so Ctrl-C keeps
     // its usual meaning while the author is still answering questions.
@@ -382,75 +272,52 @@ export async function runSetFavorite(
       controller.abort();
     }
     process.on("SIGINT", interruptCommit);
-    let previousOccupant: FavoriteRecord;
-    let planned: PlannedAsset[] = [];
+    const slotDirectory = path.join(
+      sourceRoot,
+      "assets",
+      "favorites",
+      options.slotId,
+    );
+    // A sibling of the slot folder, so both renames stay on one filesystem.
+    const previousDirectory = `${slotDirectory}.${randomUUID()}.previous`;
     try {
-      const copied: string[] = [];
+      const planned = await processApproved(
+        approved,
+        path.join(temporaryDirectory, "processed"),
+        ports,
+        controller.signal,
+      );
+      // Moving the old folder aside empties the slot, so a Media kind change
+      // never leaves a stale file next to the new one.
+      const hadPrevious = await moveAside(slotDirectory, previousDirectory);
       try {
-        planned = await processApproved(
-          approved,
-          { sourceRoot, temporaryDirectory, slug },
-          ports,
-          controller.signal,
-        );
+        await mkdir(slotDirectory, { recursive: true });
         for (const asset of planned) {
-          await copyFile(asset.processedPath, asset.committedPath);
-          copied.push(asset.committedPath);
+          await copyFile(
+            asset.processedPath,
+            path.join(slotDirectory, asset.fileName),
+          );
           controller.signal.throwIfAborted();
         }
-        previousOccupant = await replaceFavoriteOccupant(
+        await replaceFavoriteOccupant(
           dataPath,
           slot,
           buildOccupant(options.slotId, title, details, planned),
           controller.signal,
         );
       } catch (error) {
-        await Promise.all(
-          copied.map((assetPath) => rm(assetPath, { force: true })),
-        );
+        await rm(slotDirectory, { recursive: true, force: true });
+        if (hadPrevious) {
+          await rename(previousDirectory, slotDirectory);
+        }
         throw error;
       }
     } finally {
       process.off("SIGINT", interruptCommit);
     }
 
-    // Past the atomic rename the Favorite is committed, so a late interrupt
-    // cancels the optional cleanup rather than failing the whole run.
-    if (controller.signal.aborted) {
-      ports.log(
-        `Updated Favorite slot "${options.slotId}"; interrupted before unused-asset cleanup.`,
-      );
-      return "updated";
-    }
-
-    const committedUrls = new Set(planned.map((asset) => asset.publicUrl));
-    const previousAssetUrls = [
-      previousOccupant.previewUrl,
-      previousOccupant.coverUrl,
-    ].filter(
-      (assetUrl, index, urls): assetUrl is string =>
-        !!assetUrl &&
-        urls.indexOf(assetUrl) === index &&
-        // A slot can reuse a URL it already had; that asset is not an orphan.
-        !committedUrls.has(assetUrl),
-    );
-
-    for (const assetUrl of previousAssetUrls) {
-      const references = await findSourceReferences(sourceRoot, assetUrl);
-      if (references.length > 0) {
-        ports.log(
-          `Kept ${assetUrl}; still referenced by ${references.join(", ")}.`,
-        );
-        continue;
-      }
-
-      const assetPath = await existingAssetPath(sourceRoot, assetUrl);
-      if (assetPath && (await ports.confirmDeletion(assetUrl))) {
-        await rm(assetPath);
-        ports.log(`Deleted unused asset ${assetUrl}.`);
-      }
-    }
-
+    // Past the atomic rename the Favorite is committed; only the old files remain.
+    await rm(previousDirectory, { recursive: true, force: true });
     ports.log(`Updated Favorite slot "${options.slotId}".`);
     return "updated";
   } finally {

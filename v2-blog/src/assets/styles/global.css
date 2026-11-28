@@ -487,6 +487,15 @@
   -webkit-text-fill-color: transparent;
 }
 
+/* Non-colour link cue for in-text links without underline (#222): the home
+   h1 is accent-coloured too, so colour alone fails WCAG 1.4.1. Empty alt text
+   keeps the glyph out of the accessible name; it stays painted while a
+   hover scramble hides the host's text fill. */
+.link-glyph::after {
+  content: "↗" / "";
+  -webkit-text-fill-color: currentcolor;
+}
+
 .scramble-layer {
   -webkit-text-fill-color: currentcolor;
   position: absolute;

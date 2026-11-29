@@ -493,6 +493,8 @@
    hover scramble hides the host's text fill. */
 .link-glyph::after {
   content: "↗" / "";
+  font-family: var(--font-mono);
+  font-size: 40%;
   -webkit-text-fill-color: currentcolor;
 }
 

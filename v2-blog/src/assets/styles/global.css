@@ -499,6 +499,12 @@
   -webkit-text-fill-color: currentcolor;
 }
 
+/* Scrambled proportional glyphs run wider than the final word; without nowrap
+   the layer wraps them onto a second line. The layer inherits it. */
+a[data-scramble] {
+  white-space: nowrap;
+}
+
 /* An inline host's box follows font metrics, not line-height, so a top-aligned
    line in the layer sits above the real text. Centring matches them; `safe`
    falls back to start when scrambled text wraps past the box. */

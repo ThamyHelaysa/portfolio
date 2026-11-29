@@ -35,7 +35,8 @@
           "0": "delay-[400ms]",
           "1": "delay-[500ms]",
           "2": "delay-[600ms]",
-          "3": "delay-[800ms]",
+          "3": "delay-[700ms]",
+          "4": "delay-[800ms]",
           "default": "delay-[100ms]"
         } %}
         <div class="flex grow flex-col justify-center px-8 gap-4 align-center" slot="content">
@@ -61,7 +62,7 @@
             type="button"
             data-terminal-summon
             aria-label="Open terminal console"
-            class="terminal-launch terminal-launch-mobile -translate-x-8 opacity-0 group-[[isopen]]:opacity-100 group-[[isopen]]:translate-x-0 text-5xl font-serif text-accent transition-all duration-350 delay-600 items-center gap-3 cursor-pointer"
+            class="terminal-launch terminal-launch-mobile -translate-x-8 opacity-0 group-[[isopen]]:opacity-100 group-[[isopen]]:translate-x-0 text-5xl font-serif text-accent transition-all duration-350 {{ delayMap[navigation.links.length] or delayMap['default'] }} items-center gap-3 cursor-pointer"
           >
             Console
           </button>

@@ -9,13 +9,6 @@
 [[plugins]]
   package = "./plugins/fetch-fonts"
 
-# The Lighthouse Plugin
-[[plugins]]
-  package = "@netlify/plugin-lighthouse"
-
-  [plugins.inputs]
-    output_path = "reports/lighthouse.html"
-
 [[headers]]
   for = "/assets/fonts/*"
   [headers.values]

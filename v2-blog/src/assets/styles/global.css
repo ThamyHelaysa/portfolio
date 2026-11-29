@@ -477,21 +477,15 @@
   }
 }
 
-/* Scramble-in (#207): the real text stays in flow, transparent, reserving its
-   exact box; the aria-hidden layer on top scrambles into it, never moving
-   layout (proportional glyphs wrap/overflow inside the clipped layer).
-   Text is hidden via fill colour, not `color`, so the layer inherits the
-   host's live colour (e.g. a nav link's hover transition, #208). */
+/* Fill, not `color`, so the layer inherits the host's live colour (#208). */
 [data-scramble="running"] {
   position: relative;
   -webkit-text-fill-color: transparent;
 }
 
-/* Non-colour link cue for in-text links without underline (#222): the home
-   h1 is accent-coloured too, so colour alone fails WCAG 1.4.1. Empty alt text
-   keeps the glyph out of the accessible name; it stays painted while a
-   hover scramble hides the host's text fill. */
+/* Non-colour link cue, WCAG 1.4.1 (#222). Own fill keeps it visible mid-scramble. */
 .link-glyph::after {
+  content: "↗";
   content: "↗" / "";
   font-family: var(--font-mono);
   font-size: 40%;
@@ -499,15 +493,12 @@
   -webkit-text-fill-color: currentcolor;
 }
 
-/* Scrambled proportional glyphs run wider than the final word; without nowrap
-   the layer wraps them onto a second line. The layer inherits it. */
+/* Scrambled glyphs run wider than the word; stops the layer wrapping. */
 a[data-scramble] {
   white-space: nowrap;
 }
 
-/* An inline host's box follows font metrics, not line-height, so a top-aligned
-   line in the layer sits above the real text. Centring matches them; `safe`
-   falls back to start when scrambled text wraps past the box. */
+/* Inline host box follows font metrics, not line-height: centre to line up with the text. */
 .scramble-layer {
   -webkit-text-fill-color: currentcolor;
   position: absolute;

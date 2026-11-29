@@ -67,6 +67,12 @@ describe("scrambleFrame", () => {
   it("returns the final text at t=1", () => {
     expect(scrambleFrame(chars, 1)).toBe("ab cd");
   });
+
+  it("resolves chars at an even pace", () => {
+    const random = vi.spyOn(Math, "random").mockReturnValue(0.99);
+    expect(scrambleFrame(Array.from("games"), 0.5)).toBe("ga999");
+    random.mockRestore();
+  });
 });
 
 describe("isScrambleable", () => {

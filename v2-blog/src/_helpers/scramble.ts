@@ -13,12 +13,13 @@ const GLYPHS = "abcdefghijklmnopqrstuvwxyz0123456789";
 const DURATION_MS = 700;
 
 /**
- * One scramble frame at progress `t` (0..1): resolves left to right with an
- * ease-out cubic, whitespace kept, unresolved chars random. Shared with
+ * One scramble frame at progress `t` (0..1): resolves left to right at an even
+ * pace (an eased curve left the last char flickering alone for most of the
+ * run), whitespace kept, unresolved chars random. Shared with
  * `identityReveal.ts`.
  */
 export function scrambleFrame(chars: string[], t: number): string {
-  const revealed = Math.floor(chars.length * (1 - Math.pow(1 - t, 3)));
+  const revealed = Math.floor(chars.length * t);
   return chars
     .map((char, i) =>
       i < revealed || /\s/.test(char) ? char : GLYPHS[(Math.random() * GLYPHS.length) | 0],

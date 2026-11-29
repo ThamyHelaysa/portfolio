@@ -109,7 +109,7 @@
       "category": "Last Read",
       "title": "The Canterville Ghost and Other Stories",
       "details": "Oscar Wilde",
-      "previewUrl": "/assets/images/previews/canterville-ghost.jpg",
+      "previewUrl": "/assets/favorites/books/preview.jpg",
       "previewType": "image"
     },
     {
@@ -118,9 +118,9 @@
       "category": "On Repeat",
       "title": "Cochise",
       "details": "Audioslave",
-      "previewUrl": "/assets/audio/previews/audioslave-cochise.preview.mp3",
+      "previewUrl": "/assets/favorites/album/preview.mp3",
       "previewType": "audio",
-      "coverUrl": "/assets/images/previews/cochise-audioslave-cover.jpeg"
+      "coverUrl": "/assets/favorites/album/cover.jpg"
     },
     {
       "id": "game",
@@ -128,7 +128,7 @@
       "category": "Playing",
       "title": "Chocolatier",
       "details": "All time favorite that I love <3",
-      "previewUrl": "/assets/images/previews/chocolatier-2.jpg",
+      "previewUrl": "/assets/favorites/game/preview.jpg",
       "previewType": "image"
     },
     {
@@ -137,7 +137,7 @@
       "category": "Studying",
       "title": "Team Topologies",
       "details": "Mathew Skelton & Manuel Pais",
-      "previewUrl": "/assets/images/previews/team-topologies.jpg",
+      "previewUrl": "/assets/favorites/learning/preview.jpg",
       "previewType": "image"
     }
   ]

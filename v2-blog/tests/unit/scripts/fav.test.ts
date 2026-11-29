@@ -10,7 +10,6 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
-  findSourceReferences,
   readFavoriteSlot,
   replaceFavoriteOccupant,
 } from "../../../scripts/fav/helpers.ts";
@@ -51,13 +50,71 @@ function favoritePorts(
     approveCandidate: async () => true,
     processImage: async () => undefined,
     processAudio: async () => undefined,
-    confirmDeletion: async () => false,
     log: () => undefined,
     ...overrides,
   };
 }
 
 describe("Favorite CLI helpers", () => {
+  it("rejects an unsupported slot in personal.json before touching media", async () => {
+    const projectRoot = await mkdtemp(path.join(tmpdir(), "fav-invalid-slot-"));
+    const dataDirectory = path.join(projectRoot, "src/_data");
+    const dataPath = path.join(dataDirectory, "personal.json");
+    const sibling = path.join(projectRoot, "src/assets/favorites/books");
+    const contents = JSON.stringify({ favorites: [{ id: ".", kind: "game", previewType: "image" }] });
+    const acquireCandidate = vi.fn();
+    try {
+      await mkdir(dataDirectory, { recursive: true });
+      await mkdir(sibling, { recursive: true });
+      await writeFile(dataPath, contents);
+      await writeFile(path.join(sibling, "preview.jpg"), "book cover");
+      await expect(runSetFavorite({ projectRoot, slotId: "." }, favoritePorts({
+        acquireCandidate,
+      }))).rejects.toThrow("Unknown Favorite slot");
+      expect(acquireCandidate).not.toHaveBeenCalled();
+      expect(await readFile(dataPath, "utf8")).toBe(contents);
+      expect(await readFile(path.join(sibling, "preview.jpg"), "utf8")).toBe("book cover");
+    } finally {
+      await rm(projectRoot, { recursive: true, force: true });
+    }
+  });
+
+  it.each(["game", "books"])("keeps game consistent during an overlapping %s update", async (otherSlot) => {
+    const projectRoot = await mkdtemp(path.join(tmpdir(), "fav-overlap-"));
+    const dataDirectory = path.join(projectRoot, "src/_data");
+    const dataPath = path.join(dataDirectory, "personal.json");
+    const slotDirectory = path.join(projectRoot, "src/assets/favorites/game");
+    const { copyFile } = await vi.importActual<typeof fs>("node:fs/promises");
+    /** Runs a complete replacement whose image identifies its occupant. */
+    const update = (title: string, slotId = "game") => runSetFavorite({ projectRoot, slotId }, favoritePorts({
+      promptText: async () => title,
+      processImage: async (_source, output) => writeFile(output, title),
+    }));
+
+    try {
+      await mkdir(dataDirectory, { recursive: true });
+      await mkdir(slotDirectory, { recursive: true });
+      await writeFile(path.join(slotDirectory, "preview.jpg"), "Original");
+      await writeFile(dataPath, JSON.stringify({
+        favorites: [
+          { id: "game", kind: "game", previewType: "image" },
+          { id: "books", kind: "book", previewType: "image" },
+        ],
+      }));
+      /** Start a competing writer after the media copy and before the JSON commit. */
+      vi.mocked(fs.copyFile).mockImplementationOnce(async (...args) => {
+        await copyFile(...args);
+        await expect(update("Second", otherSlot)).rejects.toThrow(/update.*in progress/i);
+      });
+      await expect(update("First")).resolves.toBe("updated");
+      expect(JSON.parse(await readFile(dataPath, "utf8")).favorites[0].title).toBe("First");
+      expect(await readFile(path.join(slotDirectory, "preview.jpg"), "utf8")).toBe("First");
+      await expect(update("Retry")).resolves.toBe("updated");
+    } finally {
+      await rm(projectRoot, { recursive: true, force: true });
+    }
+  });
+
   it.each([
     ["Pokémon Y (3DS)", "pokemon-y-3ds"],
     ["Don't Starve", "dont-starve"],
@@ -162,44 +219,9 @@ describe("Favorite CLI helpers", () => {
       await writeFile(dataPath, initialContents);
       await expect(
         replaceFavoriteOccupant(dataPath, slot, replacement),
-      ).resolves.toEqual(occupant);
+      ).resolves.toBeUndefined();
     } finally {
       await rm(directory, { recursive: true, force: true });
-    }
-  });
-
-  it("finds asset path references across the source tree", async () => {
-    const sourceRoot = await mkdtemp(path.join(tmpdir(), "fav-references-"));
-
-    try {
-      await mkdir(path.join(sourceRoot, "pages"), { recursive: true });
-      await writeFile(
-        path.join(sourceRoot, "pages", "index.njk"),
-        '<img src="/assets/images/previews/old-game.jpg">',
-      );
-      await writeFile(
-        path.join(sourceRoot, "personal.json"),
-        '{"previewUrl":"/assets/images/previews/current-game.jpg"}',
-      );
-      await writeFile(
-        path.join(sourceRoot, "styles.css"),
-        'background-image: url("assets/images/previews/old-game.jpg");',
-      );
-
-      await expect(
-        findSourceReferences(
-          sourceRoot,
-          "/assets/images/previews/old-game.jpg",
-        ),
-      ).resolves.toEqual(["pages/index.njk", "styles.css"]);
-      await expect(
-        findSourceReferences(
-          sourceRoot,
-          "/assets/images/previews/orphan.jpg",
-        ),
-      ).resolves.toEqual([]);
-    } finally {
-      await rm(sourceRoot, { recursive: true, force: true });
     }
   });
 
@@ -253,7 +275,6 @@ describe("Favorite CLI helpers", () => {
           processImage: async () => {
             processed = true;
           },
-          confirmDeletion: async () => false,
           log: () => undefined,
         }),
       );
@@ -329,10 +350,6 @@ describe("Favorite CLI helpers", () => {
             processImage: async () => {
               events.push("process");
             },
-            confirmDeletion: async () => {
-              events.push("delete");
-              return false;
-            },
             log: () => undefined,
           }),
         ),
@@ -346,27 +363,19 @@ describe("Favorite CLI helpers", () => {
     },
   );
 
-  it.each([false, true])("keeps the committed Favorite consistent (SIGINT after commit: %s)", async (interrupt) => {
+  it.each([false, true])("overwrites the slot folder in place (SIGINT after commit: %s)", async (interrupt) => {
     const projectRoot = await mkdtemp(path.join(tmpdir(), "fav-workflow-"));
     const dataDirectory = path.join(projectRoot, "src", "_data");
-    const previewDirectory = path.join(
-      projectRoot,
-      "src",
-      "assets",
-      "images",
-      "previews",
-    );
+    const slotDirectory = path.join(projectRoot, "src", "assets", "favorites", "game");
     const dataPath = path.join(dataDirectory, "personal.json");
-    const oldAssetPath = path.join(previewDirectory, "old-game.jpg");
     const answers = ["Don’t Starve & Play", "Fresh details", "/tmp/new-game.png"];
-    const deletionOffers: string[] = [];
     const logged: string[] = [];
     const { rm } = await vi.importActual<typeof fs>("node:fs/promises");
 
     try {
       await mkdir(dataDirectory, { recursive: true });
-      await mkdir(previewDirectory, { recursive: true });
-      await writeFile(oldAssetPath, "old image");
+      await mkdir(slotDirectory, { recursive: true });
+      await writeFile(path.join(slotDirectory, "preview.jpg"), "old image");
       await writeFile(
         dataPath,
         `${JSON.stringify(
@@ -378,7 +387,7 @@ describe("Favorite CLI helpers", () => {
                 category: "Playing",
                 title: "Old game",
                 details: "Old details",
-                previewUrl: "/assets/images/previews/old-game.jpg",
+                previewUrl: "/assets/favorites/game/preview.jpg",
                 previewType: "image",
               },
             ],
@@ -399,8 +408,6 @@ describe("Favorite CLI helpers", () => {
             await writeFile(candidatePath, "source image");
             return candidatePath;
           },
-          previewCandidate: async () => undefined,
-          approveCandidate: async () => true,
           processImage: async (_candidatePath, outputPath) => {
             await writeFile(outputPath, "compressed image");
             if (interrupt) {
@@ -408,28 +415,17 @@ describe("Favorite CLI helpers", () => {
               vi.mocked(fs.rm).mockImplementationOnce(async (...args) => {
                 await rm(...args);
                 expect(JSON.parse(await readFile(dataPath, "utf8")).favorites[0])
-                  .toMatchObject({
-                    title: "Don’t Starve & Play",
-                    previewUrl: "/assets/images/previews/dont-starve-and-play.jpg",
-                  });
+                  .toMatchObject({ title: "Don’t Starve & Play" });
                 process.emit("SIGINT");
               });
             }
-          },
-          confirmDeletion: async (assetUrl) => {
-            deletionOffers.push(assetUrl);
-            return false;
           },
           log: (message) => logged.push(message),
         }),
       );
 
       await expect(update).resolves.toBe("updated");
-      expect(logged.at(-1)).toBe(
-        interrupt
-          ? 'Updated Favorite slot "game"; interrupted before unused-asset cleanup.'
-          : 'Updated Favorite slot "game".',
-      );
+      expect(logged.at(-1)).toBe('Updated Favorite slot "game".');
       expect(
         parse.mock.calls.filter(([contents]) => contents === initialContents),
       ).toHaveLength(1);
@@ -440,22 +436,23 @@ describe("Favorite CLI helpers", () => {
         category: "Playing",
         title: "Don’t Starve & Play",
         details: "Fresh details",
-        previewUrl: "/assets/images/previews/dont-starve-and-play.jpg",
+        previewUrl: "/assets/favorites/game/preview.jpg",
         previewType: "image",
       });
       await expect(
-        readFile(path.join(previewDirectory, "dont-starve-and-play.jpg"), "utf8"),
+        readFile(path.join(slotDirectory, "preview.jpg"), "utf8"),
       ).resolves.toBe("compressed image");
-      await expect(readFile(oldAssetPath, "utf8")).resolves.toBe("old image");
-      expect(deletionOffers).toEqual(interrupt ? [] : [
-        "/assets/images/previews/old-game.jpg",
-      ]);
+      await expect(
+        fs.readdir(path.dirname(slotDirectory)),
+      ).resolves.toEqual(["game"]);
+      // The previous occupant's files are gone, backup included.
+      await expect(fs.readdir(projectRoot)).resolves.toEqual(["src"]);
     } finally {
       await rm(projectRoot, { recursive: true, force: true });
     }
   });
 
-  it("preserves edits made during selection and removes the uncommitted image", async () => {
+  it("preserves edits made during selection and restores the previous slot files", async () => {
     const projectRoot = await mkdtemp(path.join(tmpdir(), "fav-workflow-"));
     const dataDirectory = path.join(projectRoot, "src", "_data");
     const dataPath = path.join(dataDirectory, "personal.json");
@@ -478,9 +475,12 @@ describe("Favorite CLI helpers", () => {
       info: { displayName: "Edited while selecting" },
     });
     const answers = ["New game", "Fresh details", "/tmp/new-game.png"];
+    const favoritesDirectory = path.join(projectRoot, "src", "assets", "favorites");
 
     try {
       await mkdir(dataDirectory, { recursive: true });
+      await mkdir(path.join(favoritesDirectory, "game"), { recursive: true });
+      await writeFile(path.join(favoritesDirectory, "game", "preview.jpg"), "old image");
       await writeFile(dataPath, JSON.stringify(initialData));
 
       await expect(
@@ -496,32 +496,28 @@ describe("Favorite CLI helpers", () => {
               await writeFile(dataPath, editedContents);
               await writeFile(outputPath, "compressed image");
             },
-            confirmDeletion: async () => false,
             log: () => undefined,
           }),
         ),
       ).rejects.toThrow("Favorite data changed during selection; run fav again.");
 
       await expect(readFile(dataPath, "utf8")).resolves.toBe(editedContents);
+      await expect(fs.readdir(favoritesDirectory)).resolves.toEqual(["game"]);
       await expect(
-        readFile(
-          path.join(projectRoot, "src", "assets", "images", "previews", "new-game.jpg"),
-        ),
-      ).rejects.toMatchObject({ code: "ENOENT" });
+        readFile(path.join(favoritesDirectory, "game", "preview.jpg"), "utf8"),
+      ).resolves.toBe("old image");
     } finally {
       await rm(projectRoot, { recursive: true, force: true });
     }
   });
 
   it.each(["processing", "asset copy", "data validation"])(
-    "rolls back SIGINT during %s without leaving a new repo file",
+    "rolls back SIGINT during %s and restores the previous slot files",
     async (phase) => {
       const projectRoot = await mkdtemp(path.join(tmpdir(), "fav-interrupt-"));
       const dataDirectory = path.join(projectRoot, "src", "_data");
       const dataPath = path.join(dataDirectory, "personal.json");
-      const previewDirectory = path.join(
-        projectRoot, "src", "assets", "images", "previews",
-      );
+      const favoritesDirectory = path.join(projectRoot, "src", "assets", "favorites");
       const initialContents = JSON.stringify({
         favorites: [{
           id: "game",
@@ -541,7 +537,8 @@ describe("Favorite CLI helpers", () => {
 
       try {
         await mkdir(dataDirectory, { recursive: true });
-        await mkdir(previewDirectory, { recursive: true });
+        await mkdir(path.join(favoritesDirectory, "game"), { recursive: true });
+        await writeFile(path.join(favoritesDirectory, "game", "preview.jpg"), "old image");
         await writeFile(dataPath, initialContents);
         if (phase === "asset copy") {
           /** Places SIGINT exactly between the asset copy and data write. */
@@ -569,13 +566,16 @@ describe("Favorite CLI helpers", () => {
               });
             }
           },
-          confirmDeletion: async () => false,
           log: () => undefined,
         }))).rejects.toThrow(/aborted/i);
 
         await expect(readFile(dataPath, "utf8")).resolves.toBe(initialContents);
-        await expect(fs.readdir(previewDirectory)).resolves.toEqual([]);
+        await expect(fs.readdir(favoritesDirectory)).resolves.toEqual(["game"]);
+        await expect(
+          readFile(path.join(favoritesDirectory, "game", "preview.jpg"), "utf8"),
+        ).resolves.toBe("old image");
         await expect(fs.readdir(dataDirectory)).resolves.toEqual(["personal.json"]);
+        await expect(fs.readdir(projectRoot)).resolves.toEqual(["src"]);
         expect(process.listeners("SIGINT")).toEqual(listenersBefore);
       } finally {
         vi.restoreAllMocks();
@@ -622,12 +622,64 @@ describe("Favorite CLI helpers", () => {
           expect(kill).not.toHaveBeenCalled();
           process.emit("SIGINT");
         },
-        confirmDeletion: async () => false,
         log: () => undefined,
       }))).rejects.toThrow(/aborted/i);
 
       expect(kill).toHaveBeenCalledWith(process.pid, "SIGINT");
       expect(process.listeners("SIGINT")).toEqual(listenersBefore);
+    } finally {
+      await rm(projectRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("leaves only the new files when a slot changes Preview type", async () => {
+    const projectRoot = await mkdtemp(path.join(tmpdir(), "fav-kind-"));
+    const dataDirectory = path.join(projectRoot, "src", "_data");
+    const dataPath = path.join(dataDirectory, "personal.json");
+    const slotDirectory = path.join(projectRoot, "src", "assets", "favorites", "album");
+    const answers = ["Some image", "Some details", "/tmp/image.png"];
+
+    try {
+      await mkdir(dataDirectory, { recursive: true });
+      await mkdir(slotDirectory, { recursive: true });
+      await writeFile(path.join(slotDirectory, "preview.mp3"), "old excerpt");
+      await writeFile(path.join(slotDirectory, "cover.jpg"), "old cover");
+      // The author switched the slot to an image preview by hand.
+      await writeFile(
+        dataPath,
+        JSON.stringify({
+          favorites: [{
+            id: "album",
+            kind: "album",
+            category: "On Repeat",
+            title: "Old song",
+            details: "Old artist",
+            previewUrl: "/assets/favorites/album/preview.mp3",
+            previewType: "image",
+            coverUrl: "/assets/favorites/album/cover.jpg",
+          }],
+        }),
+      );
+
+      await expect(runSetFavorite(
+        { projectRoot, slotId: "album" },
+        favoritePorts({
+          promptText: async () => answers.shift() ?? "",
+          processImage: async (_candidatePath, outputPath) =>
+            writeFile(outputPath, "new image"),
+        }),
+      )).resolves.toBe("updated");
+
+      await expect(fs.readdir(slotDirectory)).resolves.toEqual(["preview.jpg"]);
+      await expect(
+        fs.readdir(path.dirname(slotDirectory)),
+      ).resolves.toEqual(["album"]);
+      const written = JSON.parse(await readFile(dataPath, "utf8"));
+      expect(written.favorites[0]).toMatchObject({
+        previewUrl: "/assets/favorites/album/preview.jpg",
+        previewType: "image",
+      });
+      expect(written.favorites[0]).not.toHaveProperty("coverUrl");
     } finally {
       await rm(projectRoot, { recursive: true, force: true });
     }
@@ -719,21 +771,15 @@ describe("Favorite CLI helpers", () => {
         category: "On Repeat",
         title: "Cochise",
         details: "Audioslave",
-        previewUrl: "/assets/audio/previews/cochise.preview.mp3",
+        previewUrl: "/assets/favorites/album/preview.mp3",
         previewType: "audio",
-        coverUrl: "/assets/images/previews/cochise-cover.jpg",
+        coverUrl: "/assets/favorites/album/cover.jpg",
       });
       await expect(
-        readFile(
-          path.join(projectRoot, "src/assets/audio/previews/cochise.preview.mp3"),
-          "utf8",
-        ),
+        readFile(path.join(projectRoot, "src/assets/favorites/album/preview.mp3"), "utf8"),
       ).resolves.toBe("excerpt mp3");
       await expect(
-        readFile(
-          path.join(projectRoot, "src/assets/images/previews/cochise-cover.jpg"),
-          "utf8",
-        ),
+        readFile(path.join(projectRoot, "src/assets/favorites/album/cover.jpg"), "utf8"),
       ).resolves.toBe("cover jpeg");
     } finally {
       vi.unstubAllGlobals();
@@ -790,7 +836,7 @@ describe("Favorite CLI helpers", () => {
       expect(written.favorites[0]).toMatchObject({
         title: "Matilda",
         details: "Roald Dahl",
-        previewUrl: "/assets/images/previews/matilda.jpg",
+        previewUrl: "/assets/favorites/books/preview.jpg",
         previewType: "image",
       });
       expect(written.favorites[0]).not.toHaveProperty("coverUrl");
@@ -854,81 +900,6 @@ describe("Favorite CLI helpers", () => {
       expect(prompts).toEqual(["query", "title", "details", "source"]);
     } finally {
       vi.unstubAllGlobals();
-      await rm(projectRoot, { recursive: true, force: true });
-    }
-  });
-
-  it("never offers deletion for an asset still referenced in source", async () => {
-    const projectRoot = await mkdtemp(path.join(tmpdir(), "fav-workflow-"));
-    const sourceRoot = path.join(projectRoot, "src");
-    const dataDirectory = path.join(sourceRoot, "_data");
-    const previewDirectory = path.join(
-      sourceRoot,
-      "assets",
-      "images",
-      "previews",
-    );
-    const oldAssetUrl = "/assets/images/previews/shared.jpg";
-    let deletionOffered = false;
-
-    try {
-      await mkdir(dataDirectory, { recursive: true });
-      await mkdir(previewDirectory, { recursive: true });
-      await mkdir(path.join(sourceRoot, "pages"), { recursive: true });
-      await writeFile(path.join(previewDirectory, "shared.jpg"), "old image");
-      await writeFile(
-        path.join(sourceRoot, "pages", "archive.njk"),
-        `<img src="${oldAssetUrl}">`,
-      );
-      await writeFile(
-        path.join(dataDirectory, "personal.json"),
-        `${JSON.stringify(
-          {
-            favorites: [
-              {
-                id: "game",
-                kind: "game",
-                category: "Playing",
-                title: "Old game",
-                details: "Old details",
-                previewUrl: oldAssetUrl,
-                previewType: "image",
-              },
-            ],
-          },
-          null,
-          2,
-        )}\n`,
-      );
-      const answers = ["Next game", "Next details", "/tmp/next.png"];
-
-      await runSetFavorite(
-        { projectRoot, slotId: "game" },
-        favoritePorts({
-          promptText: async () => answers.shift() ?? "",
-          acquireCandidate: async (_source, temporaryDirectory) => {
-            const candidatePath = path.join(temporaryDirectory, "candidate.png");
-            await writeFile(candidatePath, "source image");
-            return candidatePath;
-          },
-          previewCandidate: async () => undefined,
-          approveCandidate: async () => true,
-          processImage: async (_candidatePath, outputPath) => {
-            await writeFile(outputPath, "compressed image");
-          },
-          confirmDeletion: async () => {
-            deletionOffered = true;
-            return true;
-          },
-          log: () => undefined,
-        }),
-      );
-
-      expect(deletionOffered).toBe(false);
-      await expect(
-        readFile(path.join(previewDirectory, "shared.jpg"), "utf8"),
-      ).resolves.toBe("old image");
-    } finally {
       await rm(projectRoot, { recursive: true, force: true });
     }
   });

@@ -30,4 +30,18 @@ Sources widen beyond local recordings: cover art and metadata come from public A
 - Acquisition and processing happen **locally**, driven by the `npm run fav` CLI, which downloads candidates to a temp area and requires interactive approval (macOS `open` preview + y/n) before anything touches the repo.
 - Approved media is transcoded/resized to the same small committed formats (short mp3/m4a excerpts, compressed covers, ~3s silent MP4 clips via the existing ffmpeg scripts) and committed as ordinary static assets.
 - CI and Netlify never fetch, never hold API keys for this (RAWG key lives in gitignored `.env`), and never regenerate media. A missing asset remains an authoring error.
-- When a Favorite's occupant is replaced, the CLI offers to delete the previous occupant's assets after verifying nothing else in `src/` references them — orphans are pruned at replacement time, though their blobs stay in history.
+- ~~When a Favorite's occupant is replaced, the CLI offers to delete the previous occupant's assets after verifying nothing else in `src/` references them — orphans are pruned at replacement time, though their blobs stay in history.~~ Superseded by the amendment below.
+
+## Amendment (2026-11-28): Favorite assets are owned by the slot
+
+A Favorite's media belongs to its **slot**, not its occupant. Each slot has one folder with fixed file names:
+
+```text
+src/assets/favorites/<slot-id>/
+├── preview.jpg | preview.mp3   # the slot's Media preview
+└── cover.jpg                   # only when the kind has a Cover
+```
+
+- `fav set <slot>` clears the slot folder and writes the processed files in place, so a replaced occupant (or a Preview type change) never leaves an orphan, and no reference scan or deletion prompt is needed. `previewUrl` / `coverUrl` are constant per slot.
+- The folder is private to the Favorite: nothing outside it links into `assets/favorites/`. Reusing media between a Favorite and a Game log entry copies the processed file; it never shares a URL.
+- A replaced occupant's files are gone from disk and kept in git history. Same URL with new bytes is safe to cache: only `/assets/fonts/*` is `immutable`; everything else revalidates by ETag on Netlify.

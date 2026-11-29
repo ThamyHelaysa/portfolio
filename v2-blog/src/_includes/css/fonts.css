@@ -45,3 +45,25 @@ License: 	The WebFont(s) listed in this document must follow the YouWorkForThem
   src: url('/assets/fonts/licensed/ingram-mono-regular.woff2') format('woff2'),
        url('/assets/fonts/licensed/ingram-mono-regular.woff') format('woff');
 }
+
+/* Metric-matched fallbacks: system faces resized so the swap to the webfonts
+   doesn't reflow. Values measured in Chromium from rendered text (canvas
+   measureText + line-height: normal box), never from the font files.
+   Retune if a face or its fallback changes. */
+@font-face {
+  font-family: 'Dreamer Culture Fallback';
+  src: local('Times New Roman'), local('TimesNewRomanPSMT');
+  size-adjust: 72.81%;
+  ascent-override: 137.33%;
+  descent-override: 27.47%;
+  line-gap-override: 27.47%;
+}
+
+@font-face {
+  font-family: 'Ingram Mono Fallback';
+  src: local('Courier New'), local('CourierNewPSMT');
+  size-adjust: 101.65%;
+  ascent-override: 78.01%;
+  descent-override: 20.36%;
+  line-gap-override: 8.85%;
+}

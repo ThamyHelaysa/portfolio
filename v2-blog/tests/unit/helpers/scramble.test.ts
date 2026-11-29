@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   bindHoverScramble,
@@ -16,6 +16,8 @@ function navLink(label: string): HTMLAnchorElement {
   document.body.innerHTML = `<nav><a href="/blog/" data-scramble="hover">${label}</a></nav>`;
   return document.querySelector("a")!;
 }
+
+afterEach(() => vi.restoreAllMocks());
 
 /** Media mock: reduced motion and fine pointer answered separately. */
 function setMedia({ reduce = false, fine = true }: { reduce?: boolean; fine?: boolean }) {
@@ -66,6 +68,11 @@ describe("scrambleFrame", () => {
 
   it("returns the final text at t=1", () => {
     expect(scrambleFrame(chars, 1)).toBe("ab cd");
+  });
+
+  it("resolves chars at an even pace", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.99);
+    expect(scrambleFrame(Array.from("games"), 0.5)).toBe("ga999");
   });
 });
 

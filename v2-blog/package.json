@@ -37,7 +37,6 @@
     "@eslint/js": "^10.0.1",
     "@inquirer/prompts": "^8.5.2",
     "@netlify/blobs": "^11.1.9",
-    "@netlify/plugin-lighthouse": "^6.0.4",
     "@playwright/test": "^1.58.2",
     "@tailwindcss/postcss": "^4.1.17",
     "@types/markdown-it": "^14.1.2",

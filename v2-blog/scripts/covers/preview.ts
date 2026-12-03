@@ -3,7 +3,8 @@
  * Shows the original, both palettes, the faces flat on a dark backing and on
  * each site theme, and a CSS-3D mock of the book (what /books will do).
  */
-import { pathToFileURL } from "node:url";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { FACE_BACKING } from "./ascii.ts";
 import type { BookArt } from "./build.ts";
 
@@ -12,6 +13,11 @@ const BACKINGS = [
   { name: "tema pinky", background: "oklch(97.1% 0.014 343.198)" },
   { name: "tema dark", background: "oklch(21% 0.034 264.665)" },
 ];
+
+/** The repo's DejaVu Sans Mono, so the preview measures like the glyph masks. */
+const FONT_URL = pathToFileURL(
+  path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../src/assets/fonts/dejavu-sans-mono/ttf/DejaVuSansMono.ttf"),
+).href;
 
 const DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz";
 
@@ -95,7 +101,8 @@ export function renderPreview(entries: { art: BookArt; originalPath: string }[])
   .chip { width: 18px; height: 18px; border: 1px solid #0002; }
   figure { margin: 0; padding: 16px; border-radius: 8px; }
   figcaption { font: 12px monospace; color: #888; margin-bottom: 8px; }
-  .face { font: 10px/10px "DejaVu Sans Mono", ui-monospace, monospace; margin: 0; letter-spacing: 0; }
+  @font-face { font-family: "Face"; src: url("${FONT_URL}"); }
+  .face { font: 7.5px/7.5px "Face", "DejaVu Sans Mono", ui-monospace, monospace; margin: 0; letter-spacing: 0; }
   .flat { display: flex; gap: 0; }
   .spine-wrap { position: relative; width: 60px; height: 420px; overflow: hidden; }
   .spine { position: absolute; top: 0; left: 0; transform-origin: top left; transform: translateX(60px) rotate(90deg); }

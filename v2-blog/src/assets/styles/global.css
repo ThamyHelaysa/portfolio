@@ -510,3 +510,16 @@ a[data-scramble] {
   overflow: hidden;
   pointer-events: none;
 }
+
+/* "v2 — work in progress" note (partials/wip-banner.njk). Accent background
+   with the inverse text token: ≥ 4.5:1 in both themes. */
+.wip-banner {
+  margin: 0;
+  padding: .375rem 1rem;
+  background-color: var(--color-accent-primary);
+  color: var(--color-text-inverse);
+  font-family: var(--font-mono);
+  font-size: .75rem;
+  letter-spacing: .04em;
+  text-align: center;
+}

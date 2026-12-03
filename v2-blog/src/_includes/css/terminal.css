@@ -116,6 +116,14 @@ header.terminal-header {
   width: 100%;
 }
 
+/* "v2 · work in progress" note in the terminal header (books.njk). */
+.wip-tag {
+  padding: 0 .5rem;
+  border: 1px solid var(--term-border);
+  color: var(--term-accent);
+  font-size: .75rem;
+}
+
 .wrapper {
   height: inherit;
   padding: 1rem;

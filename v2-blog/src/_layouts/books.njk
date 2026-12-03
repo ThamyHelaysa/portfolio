@@ -33,6 +33,9 @@
           <header class="terminal-header">
             <theme-toggle data-type="terminal" data-template-id="theme-toggle-tmpl"></theme-toggle>
             <span>Time: </span>
+            {#- v2 note, in the terminal's own header: a bar above the terminal would
+                push its input out of the fixed-height shell. See partials/wip-banner.njk. #}
+            <span class="wip-tag">v2 · work in progress</span>
           </header>
           <div id="results-area">
             <pre aria-label="Ascii Art" id="ascii-area" class="ascii-art-container"></pre>

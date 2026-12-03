@@ -128,3 +128,46 @@ The cut point is encoded in the **source filename** with an `@<seconds>` suffix;
 | `feature-1@8.5.mov` | 8.5 s | `feature-1.preview.mp4` |
 
 To change a cut point, rename the source file (e.g. `feature-1@8.mp4` → `feature-1@12.mp4`) and re-run.
+
+## covers.ts — book cover → 3D/ASCII art for /books
+
+```bash
+npm run covers -- status          # books in src/books, which have an approved cover, ISBN problems
+npm run covers -- set <id>        # macOS: Open Library by ISBN, or your photo/URL → approve by eye → build
+npm run covers -- build [id...]   # rebuild art from approved originals (no network)
+```
+
+`set` downloads the cover for the frontmatter ISBN (Open Library), opens it with
+`open`, and asks whether it is **your** edition. If not, take a photo of the
+cover and give its path. The approved original is normalized into
+`media-src/covers/<id>.jpg` (local only — `media-src/` is gitignored) and its
+provenance into `media-src/covers/sources.json`.
+
+`build` writes, per book, what the site uses (commit these):
+
+```text
+src/assets/books/<id>/
+├── cover.webp   # ≤512px-tall texture for the 3D book on the book page
+└── art.json     # palettes, ASCII cover face, ASCII spine face
+```
+
+Two palettes (`scripts/covers/palette.ts`), both k-means in OKLab:
+
+- **identity** (≤ 5): merge tones closer than 0.09 → drop tones under 3% →
+  keep the 5 most used. Used for the spine ink and accents.
+- **detail** (≤ 16): what each ASCII cell is colored with, so shapes and
+  gradients survive. Glyph colors are lifted to OKLab L ≥ 0.42 (hue kept) so
+  dark parts of a cover stay visible on the dark backing.
+
+Faces (`scripts/covers/ascii.ts`), rendered at `line-height: 1` (0.6em cells):
+
+- **every cell has a glyph** — the background is ASCII too;
+- fill glyph from `.,:;-=+*oxX#%@` by luminance (contrast-stretched); light
+  covers flip polarity (dark = dense, like ink on paper);
+- the strongest ~16% gradients become contour glyphs `| / - \`;
+- cover: 42 rows; spine: the cover's left 14% turned into a landscape
+  70×6 grid (CSS rotates it), title + author across the middle row on a calm
+  band, ink ≥ 4.5:1 against the `#111114` backing (neutral fallback).
+
+Every run opens a local review sheet (OS temp dir) with the original, both
+palettes, the faces on the dark backing and on each theme, and a CSS-3D mock.

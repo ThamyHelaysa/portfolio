@@ -14,16 +14,16 @@ import {
   type AsciiFace,
   COVER_ROWS,
   coverColumns,
-  GRADIENT_SUBSAMPLES,
   overlaySpineText,
   type PixelGrid,
   pickSpineInk,
   SPINE_ROWS,
-  SPINE_SOURCE_FRACTION,
+  SPINE_SOURCE,
   type SpineFace,
   spineColumns,
   toAsciiFace,
 } from "./ascii.ts";
+import { GLYPH_GRID } from "./glyph-masks.ts";
 import {
   DETAIL_PALETTE_OPTIONS,
   extractPalette,
@@ -34,7 +34,7 @@ import {
   rgbToOklab,
 } from "./palette.ts";
 
-export const ART_VERSION = 2;
+export const ART_VERSION = 3;
 /** Texture height in px; the book is never shown larger than this on screen. */
 export const TEXTURE_HEIGHT = 512;
 const IDENTITY_SAMPLE_SIZE = 96;
@@ -75,13 +75,9 @@ async function grid(image: sharp.Sharp): Promise<PixelGrid> {
   return { width: info.width, height: info.height, pixels };
 }
 
-/** Cells grid + GRADIENT_SUBSAMPLES-times finer grid of the same image. */
-async function faceGrids(input: Buffer, cols: number, rows: number) {
-  const cells = await grid(sharp(input).resize(cols, rows, { fit: "fill", kernel: "cubic" }));
-  const fine = await grid(
-    sharp(input).resize(cols * GRADIENT_SUBSAMPLES, rows * GRADIENT_SUBSAMPLES, { fit: "fill" }),
-  );
-  return { cells, fine };
+/** The face area sampled at GLYPH_GRID× per cell side (what shape matching reads). */
+async function faceGrid(input: Buffer, cols: number, rows: number): Promise<PixelGrid> {
+  return grid(sharp(input).resize(cols * GLYPH_GRID, rows * GLYPH_GRID, { fit: "fill", kernel: "lanczos3" }));
 }
 
 export async function buildBookArt(
@@ -105,17 +101,22 @@ export async function buildBookArt(
 
   // Cover face
   const cols = coverColumns(width, height);
-  const coverGrids = await faceGrids(oriented, cols, COVER_ROWS);
-  const cover = toAsciiFace(coverGrids.cells, coverGrids.fine, detail);
+  const cover = toAsciiFace(await faceGrid(oriented, cols, COVER_ROWS), cols, COVER_ROWS, detail);
   // the spine follows the cover's polarity so both faces read as one object
 
   // Spine face: the cover's left edge, turned 90° counter-clockwise so the grid
   // is landscape (CSS turns it back) and the title reads top-to-bottom.
   const strip = await sharp(oriented)
-    .extract({ left: 0, top: 0, width: Math.max(1, Math.round(width * SPINE_SOURCE_FRACTION)), height })
+    .extract({
+      left: Math.round(width * SPINE_SOURCE.from),
+      top: 0,
+      width: Math.max(1, Math.round(width * (SPINE_SOURCE.to - SPINE_SOURCE.from))),
+      height,
+    })
     .toBuffer();
   const spineStrip = await sharp(strip).rotate(270).toBuffer();
-  const spineGrids = await faceGrids(spineStrip, spineColumns(), SPINE_ROWS);
+  const spineCols = spineColumns();
+  const spineGrid = await faceGrid(spineStrip, spineCols, SPINE_ROWS);
   const ink = pickSpineInk(identity);
   let inkIndex = detail.findIndex((c) => c.hex === ink.hex);
   if (inkIndex === -1) {
@@ -123,7 +124,7 @@ export async function buildBookArt(
     inkIndex = detail.length - 1;
   }
   const spine = overlaySpineText(
-    toAsciiFace(spineGrids.cells, spineGrids.fine, detail, { paper: cover.paper }),
+    toAsciiFace(spineGrid, spineCols, SPINE_ROWS, detail, { paper: cover.paper }),
     book,
     { hex: ink.hex, index: inkIndex, isFallback: ink.isFallback },
   );

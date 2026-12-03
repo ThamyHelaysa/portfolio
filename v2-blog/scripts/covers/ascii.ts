@@ -1,17 +1,17 @@
 /**
  * Cover image → colored ASCII grids (cover face + spine face). Pure, no I/O.
  *
- * Every cell gets a character — the background is ASCII too:
- *  - fill cells: glyph from GLYPH_RAMP by luminance (contrast-stretched per cover)
- *  - edge cells: where the image has a strong contour, a directional glyph
- *    (`| / - \`) replaces the fill glyph, so shapes survive the low resolution
- *  - color: each cell's average color snapped to the cover's detail palette
- *    (≤ 16 tones from the cover itself)
+ * Every cell gets a character (the background is ASCII too), picked by
+ * *shape*: the cell is sampled as a 3×3 grid of "ink" and matched against the
+ * measured shape of every printable ASCII glyph (glyph-masks.ts). Curves come
+ * out as `( )`, diagonals as `/ \`, baselines as `.`, solid areas as `@ #`.
+ * Color: ink-weighted, snapped to the cover's detail palette (≤ 16 tones).
  *
- * Polarity: on a dark cover, bright = dense (light on dark). On a light cover
- * (mean OKLab L above PAPER_THRESHOLD) it flips — dark = dense, like ink on
+ * Polarity: on a dark cover, bright = ink (light on dark). On a light cover
+ * (mean OKLab L above PAPER_THRESHOLD) it flips — dark = ink, like ink on
  * paper — otherwise the paper itself becomes the loudest thing on the face.
  */
+import { GLYPH_GRID, GLYPH_MASKS } from "./glyph-masks.ts";
 import {
   contrastRatio,
   hexToRgb,
@@ -22,23 +22,20 @@ import {
   rgbToOklab,
 } from "./palette.ts";
 
-/** Darkest → brightest. Never blank: the background is drawn too. */
-export const GLYPH_RAMP = ".,:;-=+*oxX#%@";
-export const EDGE_GLYPHS = { vertical: "|", horizontal: "-", rising: "/", falling: "\\" } as const;
+/** The lightest glyph; used for the calm band behind the spine title. */
+export const QUIET_GLYPH = ".";
 
 /** Faces are rendered at `line-height: 1`, so one cell is 0.6em × 1em (DejaVu Sans Mono). */
 export const FACE_CELL_ASPECT = 0.6;
 /** Cover face height in rows. */
-export const COVER_ROWS = 42;
+export const COVER_ROWS = 56;
 /** Spine thickness in rows of its (landscape) grid. */
-export const SPINE_ROWS = 6;
-/** How much of the cover's left edge the spine is sampled from. */
-export const SPINE_SOURCE_FRACTION = 0.14;
-/** Fraction of cells (strongest gradients) that may become edge glyphs. */
-export const EDGE_SHARE = 0.16;
-/** Sub-samples per cell side used for the gradient. */
-export const GRADIENT_SUBSAMPLES = 4;
-
+export const SPINE_ROWS = 8;
+/**
+ * Horizontal slice of the cover the spine is sampled from. Starts a little
+ * in, so a photo's edge (shadow, page block, table) doesn't become the spine.
+ */
+export const SPINE_SOURCE = { from: 0.04, to: 0.18 } as const;
 /** Mean OKLab lightness above which a cover is drawn in "paper" polarity. */
 export const PAPER_THRESHOLD = 0.62;
 
@@ -78,77 +75,119 @@ function luminance(lab: Lab): number {
   return lab[0];
 }
 
-/**
- * Per-cell gradient (Sobel on a GRADIENT_SUBSAMPLES-times finer grid, summed per cell).
- * Returns [gx, gy] in physical units (x corrected for the 0.6 cell aspect).
- */
-function cellGradients(fine: PixelGrid, cols: number, rows: number): [number, number][] {
-  const { width, height, pixels } = fine;
-  const L = pixels.map((p) => luminance(rgbToOklab(p)));
-  const at = (x: number, y: number) =>
-    L[Math.min(height - 1, Math.max(0, y)) * width + Math.min(width - 1, Math.max(0, x))];
+// --- shape matching ---------------------------------------------------------
 
-  const sums: [number, number][] = Array.from({ length: cols * rows }, () => [0, 0]);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const gx =
-        at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1) -
-        at(x - 1, y - 1) - 2 * at(x - 1, y) - at(x - 1, y + 1);
-      const gy =
-        at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1) -
-        at(x - 1, y - 1) - 2 * at(x, y - 1) - at(x + 1, y - 1);
-      const cell = Math.floor((y * rows) / height) * cols + Math.floor((x * cols) / width);
-      // a fine pixel is FACE_CELL_ASPECT wide per unit of height: rescale gx to physical slope
-      sums[cell][0] += gx / FACE_CELL_ASPECT;
-      sums[cell][1] += gy;
+/** Glyphs with less total ink than this can't be seen in a line-height:1 box (e.g. `_`). */
+const MIN_GLYPH_INK = 0.05;
+
+/**
+ * Characters shape matching may use. Letters and digits are left out on
+ * purpose: they match shapes well but read as *text* ("Z2S…") and turn
+ * fine texture into letter soup. Override with COVERS_CHARSET to experiment.
+ */
+export const SHAPE_CHARSET = process.env.COVERS_CHARSET ?? ".,'`^\"-~:;!|/\\()[]{}<>=+*#%@&$ox";
+
+/**
+ * Gamma on ink before matching. > 1 pulls mid-tones toward the background so
+ * only real marks get heavy glyphs (dark photos otherwise fill up with `$ *`).
+ */
+export const INK_GAMMA = Number(process.env.COVERS_INK_GAMMA ?? 1.6);
+
+/** Lightness range (OKLab L) under which a face counts as flat (no contrast stretch). */
+const FLAT_SPAN = 0.05;
+
+/** Cells whose strongest sub-sample is under this are background: drawn as QUIET_GLYPH. */
+export const QUIET_INK = 0.14;
+
+interface ShapeGlyph {
+  char: string;
+  /** Coverage per sub-cell, normalized per sub-cell by the inkiest glyph there (0–1). */
+  shape: number[];
+}
+
+/**
+ * The glyph set, normalized so every sub-cell spans 0–1 across the set: a
+ * fully "inked" sub-cell of the image can then be matched by the glyph that
+ * puts the most ink there, not by some impossible 100%-coverage character.
+ */
+export const SHAPE_GLYPHS: readonly ShapeGlyph[] = (() => {
+  const usable = GLYPH_MASKS.filter(
+    ([char, mask]) => SHAPE_CHARSET.includes(char) && mask.reduce((a, b) => a + b, 0) > MIN_GLYPH_INK,
+  );
+  const size = GLYPH_GRID * GLYPH_GRID;
+  const max = Array.from({ length: size }, (_, i) => Math.max(...usable.map(([, mask]) => mask[i])));
+  return usable.map(([char, mask]) => ({ char, shape: mask.map((v, i) => v / max[i]) }));
+})();
+
+/**
+ * Sharpens a cell's sub-samples before matching: values are pushed away from
+ * the cell's own mean, so a soft edge picks a directional glyph (`/ ( _ |`)
+ * instead of a blurry mid-density one. 1 = off.
+ */
+export const SHAPE_CONTRAST = 1.6;
+
+/** Closest glyph (L2) to a 3×3 ink vector. */
+export function matchGlyph(ink: readonly number[]): string {
+  let best = SHAPE_GLYPHS[0];
+  let bestDistance = Infinity;
+  for (const glyph of SHAPE_GLYPHS) {
+    let d = 0;
+    for (let i = 0; i < ink.length; i++) {
+      const diff = ink[i] - glyph.shape[i];
+      d += diff * diff;
+      if (d >= bestDistance) break;
+    }
+    if (d < bestDistance) {
+      bestDistance = d;
+      best = glyph;
     }
   }
-  return sums;
+  return best.char;
 }
 
-/** Edge glyph for a gradient direction (image y grows downward). */
-export function edgeGlyph(gx: number, gy: number): string {
-  // The contour runs perpendicular to the gradient.
-  const angle = (Math.atan2(gy, gx) * 180) / Math.PI; // -180..180
-  const a = ((angle % 180) + 180) % 180; // 0..180, gradient orientation
-  if (a < 22.5 || a >= 157.5) return EDGE_GLYPHS.vertical; // gradient → horizontal
-  if (a < 67.5) return EDGE_GLYPHS.rising; // gradient ↘ : contour ↗
-  if (a < 112.5) return EDGE_GLYPHS.horizontal; // gradient ↓
-  return EDGE_GLYPHS.falling; // gradient ↙ : contour ↘
+function sharpen(ink: number[]): number[] {
+  const mean = ink.reduce((a, b) => a + b, 0) / ink.length;
+  return ink.map((v) => Math.min(1, Math.max(0, mean + (v - mean) * SHAPE_CONTRAST)));
 }
 
 /**
- * @param cells averaged color per cell (cols × rows)
- * @param fine  the same area at GRADIENT_SUBSAMPLES× resolution, for contours
+ * Every cell gets a character (the background is ASCII too), chosen by shape:
+ * the cell is sampled as a SUB×SUB grid of "ink" (lightness, contrast-stretched
+ * per cover; inverted on light covers) and matched against the measured shape
+ * of each DejaVu Sans Mono glyph. Its color is the ink-weighted color of those
+ * sub-samples, snapped to the detail palette — so an edge takes the color of
+ * the line, not a mud of line + background.
+ *
+ * @param fine the face area at (cols × SUB) × (rows × SUB) pixels
  */
 export function toAsciiFace(
-  cells: PixelGrid,
   fine: PixelGrid,
+  cols: number,
+  rows: number,
   detailPalette: readonly PaletteColor[],
   options: { paper?: boolean } = {},
 ): AsciiFace {
-  const { width: cols, height: rows } = cells;
-  if (cells.pixels.length !== cols * rows) {
-    throw new Error(`toAsciiFace: expected ${cols * rows} cells, got ${cells.pixels.length}`);
+  const sub = GLYPH_GRID;
+  if (fine.width !== cols * sub || fine.height !== rows * sub || fine.pixels.length !== fine.width * fine.height) {
+    throw new Error(`toAsciiFace: expected a ${cols * sub}×${rows * sub} grid, got ${fine.width}×${fine.height}`);
   }
   if (detailPalette.length > DIGITS.length) throw new Error("toAsciiFace: palette too large");
 
-  const labs = cells.pixels.map(rgbToOklab);
+  const labs = fine.pixels.map(rgbToOklab);
   const Ls = labs.map(luminance);
   const sorted = [...Ls].sort((a, b) => a - b);
-  // contrast stretch on the 2nd–98th percentile so a dim photo still uses the whole ramp
+  // contrast stretch on the 2nd–98th percentile so a dim photo still uses the whole range
   const lo = sorted[Math.floor(sorted.length * 0.02)];
   const hi = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.98))];
   const span = Math.max(hi - lo, 1e-6);
   const paper = options.paper ?? Ls.reduce((sum, l) => sum + l, 0) / Ls.length > PAPER_THRESHOLD;
-
-  const gradients = cellGradients(fine, cols, rows);
-  const magnitudes = gradients.map(([gx, gy]) => Math.hypot(gx, gy));
-  const magnitudeSorted = [...magnitudes].sort((a, b) => b - a);
-  const edgeThreshold = Math.max(
-    magnitudeSorted[Math.floor(magnitudeSorted.length * EDGE_SHARE)] ?? Infinity,
-    1e-3,
-  );
+  // A (nearly) flat face has nothing to stretch: use absolute lightness instead,
+  // so a plain cover reads as background rather than as solid ink.
+  const flat = hi - lo < FLAT_SPAN;
+  const inkAt = (i: number) => {
+    const level = flat ? Ls[i] : Math.min(Math.max((Ls[i] - lo) / span, 0), 1);
+    return (paper ? 1 - level : level) ** INK_GAMMA;
+  };
 
   const lines: string[] = [];
   const colors: string[] = [];
@@ -156,16 +195,27 @@ export function toAsciiFace(
     let line = "";
     let colorRow = "";
     for (let col = 0; col < cols; col++) {
-      const i = row * cols + col;
-      const [gx, gy] = gradients[i];
-      if (magnitudes[i] >= edgeThreshold) {
-        line += edgeGlyph(gx, gy);
-      } else {
-        const level = Math.min(Math.max((Ls[i] - lo) / span, 0), 1);
-        const t = paper ? 1 - level : level;
-        line += GLYPH_RAMP[Math.min(GLYPH_RAMP.length - 1, Math.floor(t * GLYPH_RAMP.length))];
+      const ink: number[] = [];
+      const indices: number[] = [];
+      for (let sy = 0; sy < sub; sy++) {
+        for (let sx = 0; sx < sub; sx++) {
+          const i = (row * sub + sy) * fine.width + col * sub + sx;
+          indices.push(i);
+          ink.push(inkAt(i));
+        }
       }
-      colorRow += DIGITS[nearestPaletteIndex(labs[i], detailPalette)];
+      line += Math.max(...ink) < QUIET_INK ? QUIET_GLYPH : matchGlyph(sharpen(ink));
+
+      // ink-weighted color (plain average when the cell is blank)
+      const weight = ink.reduce((a, b) => a + b, 0);
+      const lab: [number, number, number] = [0, 0, 0];
+      indices.forEach((i, k) => {
+        const w = weight > 1e-3 ? ink[k] / weight : 1 / indices.length;
+        lab[0] += labs[i][0] * w;
+        lab[1] += labs[i][1] * w;
+        lab[2] += labs[i][2] * w;
+      });
+      colorRow += DIGITS[nearestPaletteIndex(lab, detailPalette)];
     }
     lines.push(line);
     colors.push(colorRow);
@@ -208,7 +258,7 @@ export function overlaySpineText(
     if (row < 0 || row >= face.rows) continue;
     for (let col = start - 1; col < start + label.length + 1; col++) {
       if (col < 0 || col >= face.cols) continue;
-      lines[row][col] = row === mid ? " " : GLYPH_RAMP[0];
+      lines[row][col] = row === mid ? " " : QUIET_GLYPH;
     }
   }
   const inkDigit = DIGITS[ink.index];

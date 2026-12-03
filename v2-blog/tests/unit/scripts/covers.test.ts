@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   coverColumns,
-  EDGE_GLYPHS,
-  edgeGlyph,
   FACE_BACKING,
-  GLYPH_RAMP,
+  matchGlyph,
   overlaySpineText,
   type PixelGrid,
   pickSpineInk,
+  QUIET_GLYPH,
+  SHAPE_GLYPHS,
   spineColumns,
   toAsciiFace,
 } from "../../../scripts/covers/ascii.ts";
@@ -87,53 +87,74 @@ function solid(color: Rgb, width: number, height: number): PixelGrid {
   return { width, height, pixels: Array.from({ length: width * height }, () => color) };
 }
 
-/** Left half `a`, right half `b`. */
-function split(a: Rgb, b: Rgb, width: number, height: number): PixelGrid {
-  const pixels: Rgb[] = [];
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) pixels.push(x < width / 2 ? a : b);
-  return { width, height, pixels };
+/** Builds a grid from rows of characters: "#" = `ink`, anything else = `paper`. */
+function drawn(rows: string[], ink: Rgb, paper: Rgb): PixelGrid {
+  return {
+    width: rows[0].length,
+    height: rows.length,
+    pixels: rows.flatMap((row) => [...row].map((c) => (c === "#" ? ink : paper))),
+  };
 }
 
-describe("toAsciiFace", () => {
-  const palette = extractPalette(pixels([NAVY, 600], [YELLOW, 400]), { minShare: 0 });
+const WHITE: Rgb = [250, 250, 250];
+const WHITE_ROW: Rgb[] = [WHITE, WHITE, WHITE];
 
-  it("draws every cell — the background is ASCII too", () => {
-    const face = toAsciiFace(solid(NAVY, 4, 3), solid(NAVY, 16, 12), palette);
-    expect(face.lines.join("")).not.toMatch(/ /);
-    for (const char of face.lines.join("")) expect(GLYPH_RAMP).toContain(char);
+describe("glyph set", () => {
+  it("leaves out letters, digits and glyphs that don't show at line-height 1", () => {
+    const chars = SHAPE_GLYPHS.map((g) => g.char).join("");
+    expect(chars).not.toMatch(/[A-Za-np-wyz0-9_]/);
+    expect(chars).toContain("@");
+    expect(chars).toContain("/");
   });
 
-  it("turns a strong vertical contour into | glyphs", () => {
-    const face = toAsciiFace(split(NAVY, YELLOW, 4, 4), split(NAVY, YELLOW, 16, 16), palette);
-    expect(face.lines.every((line) => line.includes(EDGE_GLYPHS.vertical))).toBe(true);
-  });
-
-  it("colors cells with their nearest palette tone", () => {
-    const face = toAsciiFace(split(NAVY, YELLOW, 4, 1), split(NAVY, YELLOW, 16, 4), palette);
-    expect(face.colors[0]).toBe("0011");
-  });
-
-  it("flips density on light covers (ink on paper)", () => {
-    const white: Rgb = [250, 250, 250];
-    const pale = extractPalette(pixels([white, 600], [NAVY, 400]), { minShare: 0 });
-    const cells: PixelGrid = { width: 4, height: 1, pixels: [white, white, white, NAVY] };
-    const fine = solid(white, 16, 4); // flat gradient: no edge glyphs, only fill
-    const face = toAsciiFace(cells, fine, pale, { paper: true });
-    expect(face.paper).toBe(true);
-    expect(GLYPH_RAMP.indexOf(face.lines[0][3])).toBeGreaterThan(GLYPH_RAMP.indexOf(face.lines[0][0]));
-  });
-
-  it("rejects a cell count that doesn't match the grid", () => {
-    expect(() => toAsciiFace({ width: 2, height: 2, pixels: [NAVY] }, solid(NAVY, 8, 8), palette)).toThrow(/expected 4 cells/);
+  it("matches shapes to the glyph that looks like them", () => {
+    // a real stroke inks ~70% of a sub-cell, not 100%
+    const t = 0.7;
+    const column = [0, t, 0, 0, t, 0, 0, t, 0];
+    const slash = [0, 0, t, 0, t, 0, t, 0, 0];
+    const backslash = [t, 0, 0, 0, t, 0, 0, 0, t];
+    // at 3×3, | ( ) [ ] ! are all "a vertical stroke"
+    expect("|()[]!").toContain(matchGlyph(column));
+    expect(matchGlyph(slash)).toBe("/");
+    expect(matchGlyph(backslash)).toBe("\\");
+    expect(["@", "#", "&", "%", "$"]).toContain(matchGlyph(new Array(9).fill(1)));
   });
 });
 
-describe("edgeGlyph", () => {
-  it("draws the contour perpendicular to the gradient", () => {
-    expect(edgeGlyph(1, 0)).toBe("|");
-    expect(edgeGlyph(0, 1)).toBe("-");
-    expect(edgeGlyph(1, 1)).toBe("/");
-    expect(edgeGlyph(-1, 1)).toBe("\\");
+describe("toAsciiFace", () => {
+  const palette = extractPalette(pixels([WHITE, 700], [NAVY, 300]), { minShare: 0 });
+
+  it("draws every cell; blank areas become the quiet glyph", () => {
+    const face = toAsciiFace(solid(WHITE, 12, 6), 4, 2, palette);
+    expect(face.lines).toEqual([QUIET_GLYPH.repeat(4), QUIET_GLYPH.repeat(4)]);
+  });
+
+  it("draws a dark diagonal on a light cover as /", () => {
+    const fine = drawn(["..#", ".#.", "#.."], NAVY, WHITE);
+    const face = toAsciiFace(
+      { width: 6, height: 3, pixels: [...fine.pixels.slice(0, 3), ...WHITE_ROW, ...fine.pixels.slice(3, 6), ...WHITE_ROW, ...fine.pixels.slice(6), ...WHITE_ROW] },
+      2,
+      1,
+      palette,
+      { paper: true },
+    );
+    expect(face.lines[0][0]).toBe("/");
+    expect(face.lines[0][1]).toBe(QUIET_GLYPH);
+  });
+
+  it("colors a cell by its ink, not by the paper around it", () => {
+    const fine = drawn(["..#", ".#.", "#.."], NAVY, WHITE);
+    const face = toAsciiFace(fine, 1, 1, palette, { paper: true });
+    expect(palette[Number(face.colors[0])].hex).toBe("#141e50");
+  });
+
+  it("detects light covers and flips polarity", () => {
+    expect(toAsciiFace(solid(WHITE, 3, 3), 1, 1, palette).paper).toBe(true);
+    expect(toAsciiFace(solid(NAVY, 3, 3), 1, 1, palette).paper).toBe(false);
+  });
+
+  it("rejects a grid that isn't 3× the cell count", () => {
+    expect(() => toAsciiFace(solid(NAVY, 4, 4), 2, 2, palette)).toThrow(/expected a 6×6 grid/);
   });
 });
 
@@ -149,21 +170,21 @@ describe("spine", () => {
   });
 
   it("writes the title across the middle row in the ink color, on a calm band", () => {
-    const face = toAsciiFace(solid(NAVY, 30, 6), solid(NAVY, 120, 24), extractPalette(pixels([NAVY, 10])));
+    const face = toAsciiFace(solid(NAVY, 90, 18), 30, 6, extractPalette(pixels([NAVY, 10])));
     const spine = overlaySpineText(face, { title: "Ring", author: "Koji Suzuki" }, { hex: "#fac814", index: 5, isFallback: false });
     expect(spine.lines[2]).toContain("Ring  ·  Koji Suzuki");
     expect(spine.colors[2]).toContain("5555");
-    expect(spine.lines[1]).toContain(GLYPH_RAMP[0].repeat(10));
+    expect(spine.lines[1]).toContain(QUIET_GLYPH.repeat(10));
   });
 
   it("keeps a landscape grid as long as the cover is tall", () => {
-    expect(spineColumns(42)).toBe(70);
+    expect(spineColumns(56)).toBe(93);
   });
 });
 
 describe("coverColumns", () => {
   it("keeps a 2:3 cover proportional on 0.6-wide cells", () => {
-    expect(coverColumns(200, 300)).toBe(47);
+    expect(coverColumns(200, 300)).toBe(62);
   });
 });
 

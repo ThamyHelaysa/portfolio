@@ -161,13 +161,18 @@ Two palettes (`scripts/covers/palette.ts`), both k-means in OKLab:
 
 Faces (`scripts/covers/ascii.ts`), rendered at `line-height: 1` (0.6em cells):
 
-- **every cell has a glyph** — the background is ASCII too;
-- fill glyph from `.,:;-=+*oxX#%@` by luminance (contrast-stretched); light
-  covers flip polarity (dark = dense, like ink on paper);
-- the strongest ~16% gradients become contour glyphs `| / - \`;
-- cover: 42 rows; spine: the cover's left 14% turned into a landscape
-  70×6 grid (CSS rotates it), title + author across the middle row on a calm
-  band, ink ≥ 4.5:1 against the `#111114` backing (neutral fallback).
+- **every cell has a glyph** — the background is ASCII too (`.` where blank);
+- glyphs are picked **by shape**: each cell is sampled as a 3×3 grid of ink
+  and matched against the measured shape of each glyph
+  (`glyph-masks.ts`, generated from DejaVu Sans Mono by
+  `npx tsx scripts/covers/glyph-masks.gen.ts`). Letters and digits are left
+  out of the set — they read as text and turn texture into letter soup;
+- ink = lightness, contrast-stretched per cover, gamma 1.6 (keeps mid-tones
+  quiet); light covers flip polarity (dark = ink, like ink on paper);
+- each cell's color is its ink-weighted color, snapped to the detail palette;
+- cover: 56 rows; spine: the 4–18% slice of the cover (skips a photo's edge)
+  turned into a landscape 93×8 grid (CSS rotates it), title + author across
+  the middle row on a calm band, ink ≥ 4.5:1 against the `#111114` backing.
 
 Every run opens a local review sheet (OS temp dir) with the original, both
 palettes, the faces on the dark backing and on each theme, and a CSS-3D mock.

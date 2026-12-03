@@ -261,6 +261,18 @@ describe("terminal-shell startup phases", () => {
     expect(title?.textContent).toBe("A seca");
   });
 
+  it("opens a direct-book record at its top (the results area is bottom-anchored)", async () => {
+    const element = mountTerminalShell(detailMarkup());
+    await element.updateComplete;
+    const record = element.querySelector(".book-template") as HTMLElement;
+    const scrollIntoView = vi.fn();
+    record.scrollIntoView = scrollIntoView;
+
+    await (element as any).handleDirectAccessReveal();
+
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" });
+  });
+
   it("queues ascii rendering so listing output does not wait on art generation", async () => {
     prefersReducedMotionMock.mockReturnValueOnce(false);
     const element = mountTerminalShell(listingMarkup());

@@ -23,7 +23,7 @@ import {
   spineColumns,
   toAsciiFace,
 } from "./ascii.ts";
-import { GLYPH_GRID } from "./glyph-masks.ts";
+import { GLYPH_GRID } from "../../src/_helpers/asciiShapes.ts";
 import {
   DETAIL_PALETTE_OPTIONS,
   extractPalette,
@@ -34,7 +34,7 @@ import {
   rgbToOklab,
 } from "./palette.ts";
 
-export const ART_VERSION = 3;
+export const ART_VERSION = 4;
 /** Texture height in px; the book is never shown larger than this on screen. */
 export const TEXTURE_HEIGHT = 512;
 const IDENTITY_SAMPLE_SIZE = 96;
@@ -51,8 +51,10 @@ export interface BookArt {
   source: { from: string; origin: string } | null;
   /** Identity palette, ≤ 5, ranked by share. */
   palette: { hex: string; share: number }[];
-  /** Detail palette the faces' `colors` index into (base-36 digits). */
+  /** Detail palette the faces' `colors` index into (base-36 digits), lifted for the dark backing. */
   detailPalette: string[];
+  /** The same tones before lifting: what cells are matched against (the 3D shader needs these). */
+  detailPaletteRaw: string[];
   cover: AsciiFace;
   spine: SpineFace;
   texture: { src: string; width: number; height: number };
@@ -124,7 +126,7 @@ export async function buildBookArt(
     inkIndex = detail.length - 1;
   }
   const spine = overlaySpineText(
-    toAsciiFace(spineGrid, spineCols, SPINE_ROWS, detail, { paper: cover.paper }),
+    toAsciiFace(spineGrid, spineCols, SPINE_ROWS, detail, { paper: cover.levels.paper }),
     book,
     { hex: ink.hex, index: inkIndex, isFallback: ink.isFallback },
   );
@@ -145,6 +147,7 @@ export async function buildBookArt(
     palette: identity.map(({ hex, share }) => ({ hex, share: Math.round(share * 1000) / 1000 })),
     // ink keeps its checked contrast; every other tone is lifted for the dark backing
     detailPalette: detail.map((c, i) => (i === inkIndex ? c.hex : liftLightness(c.hex, GLYPH_LIGHTNESS_FLOOR))),
+    detailPaletteRaw: detail.map((c) => c.hex),
     cover,
     spine,
     texture: {

@@ -164,8 +164,10 @@ Faces (`scripts/covers/ascii.ts`), rendered at `line-height: 1` (0.6em cells):
 - **every cell has a glyph** — the background is ASCII too (`.` where blank);
 - glyphs are picked **by shape**: each cell is sampled as a 3×3 grid of ink
   and matched against the measured shape of each glyph
-  (`glyph-masks.ts`, generated from DejaVu Sans Mono by
-  `npx tsx scripts/covers/glyph-masks.gen.ts`). Letters and digits are left
+  (`src/_helpers/asciiGlyphMasks.ts`, generated from DejaVu Sans Mono — the
+  `#ascii-area` font — by `npx tsx scripts/covers/glyph-masks.gen.ts`). The
+  rules live in `src/_helpers/asciiShapes.ts`, shared with the 3D book shader
+  so both draw a cover the same way. Letters and digits are left
   out of the set — they read as text and turn texture into letter soup;
 - ink = lightness, contrast-stretched per cover, gamma 1.6 (keeps mid-tones
   quiet); light covers flip polarity (dark = ink, like ink on paper);

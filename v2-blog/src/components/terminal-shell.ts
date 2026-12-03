@@ -593,6 +593,11 @@ export class TerminalShell extends LitElement {
     if (titlePlaceholder) {
       titlePlaceholder.textContent = fullTitle;
     }
+
+    // #results-area is column-reverse (anchored at the bottom), so a record
+    // longer than the area opened scrolled to its end: title — and the 3D book
+    // above the text on mobile — out of view. Open the record at its top.
+    existingBook.scrollIntoView?.({ block: "start" });
   }
 
   private async loadAscii(url: string) {

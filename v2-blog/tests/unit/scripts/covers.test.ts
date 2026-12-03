@@ -149,8 +149,8 @@ describe("toAsciiFace", () => {
   });
 
   it("detects light covers and flips polarity", () => {
-    expect(toAsciiFace(solid(WHITE, 3, 3), 1, 1, palette).paper).toBe(true);
-    expect(toAsciiFace(solid(NAVY, 3, 3), 1, 1, palette).paper).toBe(false);
+    expect(toAsciiFace(solid(WHITE, 3, 3), 1, 1, palette).levels.paper).toBe(true);
+    expect(toAsciiFace(solid(NAVY, 3, 3), 1, 1, palette).levels.paper).toBe(false);
   });
 
   it("rejects a grid that isn't 3× the cell count", () => {

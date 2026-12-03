@@ -3,7 +3,7 @@
  *
  * Every cell gets a character (the background is ASCII too), picked by
  * *shape*: the cell is sampled as a 3×3 grid of "ink" and matched against the
- * measured shape of every printable ASCII glyph (glyph-masks.ts). Curves come
+ * measured shape of every printable ASCII glyph (src/_helpers/asciiGlyphMasks.ts). Curves come
  * out as `( )`, diagonals as `/ \`, baselines as `.`, solid areas as `@ #`.
  * Color: ink-weighted, snapped to the cover's detail palette (≤ 16 tones).
  *
@@ -11,7 +11,15 @@
  * (mean OKLab L above PAPER_THRESHOLD) it flips — dark = ink, like ink on
  * paper — otherwise the paper itself becomes the loudest thing on the face.
  */
-import { GLYPH_GRID, GLYPH_MASKS } from "./glyph-masks.ts";
+import {
+  GLYPH_GRID,
+  inkFromLightness,
+  type InkLevels,
+  matchGlyph,
+  QUIET_GLYPH,
+  QUIET_INK,
+  sharpen,
+} from "../../src/_helpers/asciiShapes.ts";
 import {
   contrastRatio,
   hexToRgb,
@@ -22,8 +30,7 @@ import {
   rgbToOklab,
 } from "./palette.ts";
 
-/** The lightest glyph; used for the calm band behind the spine title. */
-export const QUIET_GLYPH = ".";
+export { matchGlyph, QUIET_GLYPH, SHAPE_GLYPHS } from "../../src/_helpers/asciiShapes.ts";
 
 /** Faces are rendered at `line-height: 1`, so one cell is 0.6em × 1em (DejaVu Sans Mono). */
 export const FACE_CELL_ASPECT = 0.6;
@@ -60,8 +67,11 @@ export interface AsciiFace {
   lines: string[];
   /** One string per row: base-36 index into the art's `detailPalette` for each cell. */
   colors: string[];
-  /** True when drawn in "paper" polarity (light cover: dark = dense). */
-  paper: boolean;
+  /**
+   * How lightness became ink on this face (contrast window + polarity). The
+   * 3D shader replays it so the rotating book matches the flat art.
+   */
+  levels: InkLevels;
 }
 
 export interface PixelGrid {
@@ -75,80 +85,14 @@ function luminance(lab: Lab): number {
   return lab[0];
 }
 
-// --- shape matching ---------------------------------------------------------
+function round4(value: number): number {
+  return Math.round(value * 10000) / 10000;
+}
 
-/** Glyphs with less total ink than this can't be seen in a line-height:1 box (e.g. `_`). */
-const MIN_GLYPH_INK = 0.05;
-
-/**
- * Characters shape matching may use. Letters and digits are left out on
- * purpose: they match shapes well but read as *text* ("Z2S…") and turn
- * fine texture into letter soup. Override with COVERS_CHARSET to experiment.
- */
-export const SHAPE_CHARSET = process.env.COVERS_CHARSET ?? ".,'`^\"-~:;!|/\\()[]{}<>=+*#%@&$ox";
-
-/**
- * Gamma on ink before matching. > 1 pulls mid-tones toward the background so
- * only real marks get heavy glyphs (dark photos otherwise fill up with `$ *`).
- */
-export const INK_GAMMA = Number(process.env.COVERS_INK_GAMMA ?? 1.6);
+// --- shape matching (rules shared with the 3D shader: src/_helpers/asciiShapes.ts) ---
 
 /** Lightness range (OKLab L) under which a face counts as flat (no contrast stretch). */
 const FLAT_SPAN = 0.05;
-
-/** Cells whose strongest sub-sample is under this are background: drawn as QUIET_GLYPH. */
-export const QUIET_INK = 0.14;
-
-interface ShapeGlyph {
-  char: string;
-  /** Coverage per sub-cell, normalized per sub-cell by the inkiest glyph there (0–1). */
-  shape: number[];
-}
-
-/**
- * The glyph set, normalized so every sub-cell spans 0–1 across the set: a
- * fully "inked" sub-cell of the image can then be matched by the glyph that
- * puts the most ink there, not by some impossible 100%-coverage character.
- */
-export const SHAPE_GLYPHS: readonly ShapeGlyph[] = (() => {
-  const usable = GLYPH_MASKS.filter(
-    ([char, mask]) => SHAPE_CHARSET.includes(char) && mask.reduce((a, b) => a + b, 0) > MIN_GLYPH_INK,
-  );
-  const size = GLYPH_GRID * GLYPH_GRID;
-  const max = Array.from({ length: size }, (_, i) => Math.max(...usable.map(([, mask]) => mask[i])));
-  return usable.map(([char, mask]) => ({ char, shape: mask.map((v, i) => v / max[i]) }));
-})();
-
-/**
- * Sharpens a cell's sub-samples before matching: values are pushed away from
- * the cell's own mean, so a soft edge picks a directional glyph (`/ ( _ |`)
- * instead of a blurry mid-density one. 1 = off.
- */
-export const SHAPE_CONTRAST = 1.6;
-
-/** Closest glyph (L2) to a 3×3 ink vector. */
-export function matchGlyph(ink: readonly number[]): string {
-  let best = SHAPE_GLYPHS[0];
-  let bestDistance = Infinity;
-  for (const glyph of SHAPE_GLYPHS) {
-    let d = 0;
-    for (let i = 0; i < ink.length; i++) {
-      const diff = ink[i] - glyph.shape[i];
-      d += diff * diff;
-      if (d >= bestDistance) break;
-    }
-    if (d < bestDistance) {
-      bestDistance = d;
-      best = glyph;
-    }
-  }
-  return best.char;
-}
-
-function sharpen(ink: number[]): number[] {
-  const mean = ink.reduce((a, b) => a + b, 0) / ink.length;
-  return ink.map((v) => Math.min(1, Math.max(0, mean + (v - mean) * SHAPE_CONTRAST)));
-}
 
 /**
  * Every cell gets a character (the background is ASCII too), chosen by shape:
@@ -176,18 +120,17 @@ export function toAsciiFace(
   const labs = fine.pixels.map(rgbToOklab);
   const Ls = labs.map(luminance);
   const sorted = [...Ls].sort((a, b) => a - b);
-  // contrast stretch on the 2nd–98th percentile so a dim photo still uses the whole range
-  const lo = sorted[Math.floor(sorted.length * 0.02)];
-  const hi = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.98))];
-  const span = Math.max(hi - lo, 1e-6);
-  const paper = options.paper ?? Ls.reduce((sum, l) => sum + l, 0) / Ls.length > PAPER_THRESHOLD;
-  // A (nearly) flat face has nothing to stretch: use absolute lightness instead,
-  // so a plain cover reads as background rather than as solid ink.
-  const flat = hi - lo < FLAT_SPAN;
-  const inkAt = (i: number) => {
-    const level = flat ? Ls[i] : Math.min(Math.max((Ls[i] - lo) / span, 0), 1);
-    return (paper ? 1 - level : level) ** INK_GAMMA;
+  // contrast stretch on the 2nd–98th percentile so a dim photo still uses the whole range;
+  // a (nearly) flat face has nothing to stretch, so it keeps absolute lightness ([0, 1])
+  const p2 = sorted[Math.floor(sorted.length * 0.02)];
+  const p98 = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.98))];
+  const flat = p98 - p2 < FLAT_SPAN;
+  const levels: InkLevels = {
+    lo: flat ? 0 : round4(p2),
+    hi: flat ? 1 : round4(p98),
+    paper: options.paper ?? Ls.reduce((sum, l) => sum + l, 0) / Ls.length > PAPER_THRESHOLD,
   };
+  const inkAt = (i: number) => inkFromLightness(Ls[i], levels);
 
   const lines: string[] = [];
   const colors: string[] = [];
@@ -220,7 +163,7 @@ export function toAsciiFace(
     lines.push(line);
     colors.push(colorRow);
   }
-  return { cols, rows, lines, colors, paper };
+  return { cols, rows, lines, colors, levels };
 }
 
 export interface SpineFace extends AsciiFace {

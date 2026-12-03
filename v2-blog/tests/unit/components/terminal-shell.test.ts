@@ -374,47 +374,18 @@ describe("terminal-shell startup phases", () => {
     expect(navSpy).toHaveBeenCalledWith("/books/a-seca/");
   });
 
-  it("theme <value> sets the theme and confirms with an OK line", async () => {
+  // The books terminal is dark-only until it gets a theme of its own.
+  it("theme is locked to dark here: explains instead of switching", async () => {
     const element = mountTerminalShell(listingMarkup());
     await element.updateComplete;
 
-    await (element as any)._executeCommand("theme dark");
-
-    expect(setThemeMock).toHaveBeenCalledWith("dark");
-    expect(element.querySelector("#boot-log p.terminal-msg.status")?.textContent)
-      .toBe("theme → dark");
-  });
-
-  it("bare theme toggles away from the current theme", async () => {
-    const element = mountTerminalShell(listingMarkup());
-    await element.updateComplete;
-    getThemeMock.mockReturnValue("pinky");
-
-    await (element as any)._executeCommand("theme");
-
-    expect(setThemeMock).toHaveBeenCalledWith("dark");
-  });
-
-  it("theme rejects unknown values with an ERR line", async () => {
-    const element = mountTerminalShell(listingMarkup());
-    await element.updateComplete;
-
-    await (element as any)._executeCommand("theme neon");
+    for (const command of ["theme", "theme pinky", "theme light", "theme dark"]) {
+      await (element as any)._executeCommand(command);
+    }
 
     expect(setThemeMock).not.toHaveBeenCalled();
-    expect(element.querySelector("#boot-log p.terminal-msg.error")?.textContent)
-      .toBe('theme: unknown "neon" — try: dark, pinky');
-  });
-
-  // Drift guard: theme is a shared Command — the light alias must behave the
-  // same on this surface as on the overlay (see _helpers/terminal/commands.ts).
-  it("theme accepts light as an alias for pinky (shared Command contract)", async () => {
-    const element = mountTerminalShell(listingMarkup());
-    await element.updateComplete;
-
-    await (element as any)._executeCommand("theme light");
-
-    expect(setThemeMock).toHaveBeenCalledWith("pinky");
+    expect(element.querySelector("#boot-log p.terminal-msg.info")?.textContent)
+      .toBe("theme: locked to dark in this terminal — its own theme is on the way");
   });
 
   it("whoami answers with an INFO identity line", async () => {

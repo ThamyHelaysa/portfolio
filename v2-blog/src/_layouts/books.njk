@@ -1,7 +1,10 @@
 
 
 <!DOCTYPE html>
-<html lang="en">
+{# The books terminal is dark-only for now (it will get a theme of its own):
+   html.dark is static so inline-theme.js / a saved "pinky" can't flip it, and
+   terminal-shell pins the `theme` command (lockedTheme). #}
+<html lang="en" class="dark" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -23,7 +26,6 @@
 
     <link rel="preload" href="/assets/fonts/ibm-plex-mono-v20-latin/ibm-plex-mono-v20-latin-regular.woff2" as="font" type="font/woff2" crossorigin/>
 
-    <script type="module" src="/components/theme-toggle.js"></script>
     <script type="module" src="/components/terminal-shell.js"></script>
   </head>
   <body>
@@ -31,7 +33,6 @@
       <div class="wrapper">
         <terminal-shell>
           <header class="terminal-header">
-            <theme-toggle data-type="terminal" data-template-id="theme-toggle-tmpl"></theme-toggle>
             <span>Time: </span>
           </header>
           <div id="results-area">

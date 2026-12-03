@@ -259,6 +259,18 @@ describe("theme (shared Command)", () => {
     expect(lines.at(-1)).toEqual({ text: "theme → dark", kind: CommandType.status });
   });
 
+  it("a surface can pin the theme: explains the lock and never switches", async () => {
+    const { io, lines } = makeIo();
+    const commands = createSharedCommands(io, { lockedTheme: "dark" });
+    await run(commands, "theme pinky");
+    await run(commands, "theme");
+    expect(setThemeMock).not.toHaveBeenCalled();
+    expect(lines.at(-1)).toEqual({
+      text: "theme: locked to dark in this terminal — its own theme is on the way",
+      kind: CommandType.info,
+    });
+  });
+
   it("accepts light as an alias for pinky on every surface", async () => {
     const { io, lines } = makeIo();
     await run(createSharedCommands(io), "theme light");

@@ -109,8 +109,13 @@ export function renderPreview(entries: { art: BookArt; originalPath: string }[])
   .stage { perspective: 1400px; padding: 10px 40px; }
   .book { position: relative; transform-style: preserve-3d; transform: rotateY(32deg); width: max-content; }
   .b-front { position: relative; }
-  .b-spine { position: absolute; top: 0; left: 0; width: 60px; height: 420px; overflow: hidden;
-    transform-origin: left center; transform: rotateY(-90deg); }
+  /* The spine hinges on the cover's left edge and folds *backwards*, its
+     outer face looking left: sits just left of the cover, rotates -90° about
+     its own right edge (rotating about its left edge would push it toward the
+     viewer and turn the cover into the back of the book). */
+  .b-spine { position: absolute; top: 0; left: -60px; width: 60px; height: 420px; overflow: hidden;
+    transform-origin: right center; transform: rotateY(-90deg); backface-visibility: hidden; }
+  .b-front { backface-visibility: hidden; }
 </style>
 ${sections.join("\n")}
 </html>`;

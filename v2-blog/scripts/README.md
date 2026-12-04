@@ -10,8 +10,10 @@ Interactive local-only CLI for replacing the occupant of one fixed Favorite slot
 npm run fav -- set game
 ```
 
-Valid slot ids: `album`, `books`, `game`, `learning`. Album and book slots can
-search iTunes / OpenLibrary; every slot also takes a manual URL or local path.
+Valid slot ids: `album`, `books`, `game`, `learning`. Album, book and game
+slots can search iTunes / OpenLibrary / IGDB; every slot also takes a manual URL
+or local path. IGDB needs a Twitch app's keys in `.env` (names in
+`.env.example`); the build and CI never read them.
 
 Each candidate is copied to an OS temp directory, opened with macOS `open`, and
 needs explicit approval. Only then is it processed and written to the slot's

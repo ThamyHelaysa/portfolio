@@ -1,6 +1,9 @@
 const ITUNES_SEARCH = "https://itunes.apple.com/search";
 const OPENLIBRARY_SEARCH = "https://openlibrary.org/search.json";
 const OPENLIBRARY_COVERS = "https://covers.openlibrary.org/b";
+const IGDB_TOKEN = "https://id.twitch.tv/oauth2/token";
+const IGDB_GAMES = "https://api.igdb.com/v4/games";
+const IGDB_IMAGES = "https://images.igdb.com/igdb/image/upload";
 const CANDIDATE_LIMIT = 8;
 
 export interface SourceCandidate {
@@ -14,16 +17,19 @@ export interface SourceCandidate {
   imageUrl?: string;
   /** Audio excerpt to download, when the source offers one. */
   audioUrl?: string;
+  /** Full platform names, when the source knows them (the Game log reuses them). */
+  platforms?: string[];
 }
 
 /**
- * Reads a keyless JSON endpoint, failing with the source name on a bad status.
+ * Reads a JSON endpoint, failing with the source name on a bad status.
  */
 async function fetchSourceJson(
   sourceName: string,
   url: URL,
+  init?: RequestInit,
 ): Promise<unknown> {
-  const response = await fetch(url, { redirect: "follow" });
+  const response = await fetch(url, { redirect: "follow", ...init });
   if (!response.ok) {
     throw new Error(
       `${sourceName} search failed: ${response.status} ${response.statusText}`,
@@ -168,4 +174,110 @@ export async function searchOpenLibraryBooks(
         .join(" · "),
       imageUrl: `${OPENLIBRARY_COVERS}/id/${doc.cover_i}-L.jpg`,
     }));
+}
+
+interface IgdbGame {
+  name?: string;
+  first_release_date?: number;
+  platforms?: { name?: string; abbreviation?: string }[];
+  cover?: { image_id?: string };
+}
+
+/**
+ * Reads the Twitch app credentials IGDB requires, explaining where to get
+ * them when absent, since they are the one setup step the other sources lack.
+ */
+function igdbCredentials(env: NodeJS.ProcessEnv): {
+  clientId: string;
+  clientSecret: string;
+} {
+  const clientId = env.IGDB_CLIENT_ID?.trim();
+  const clientSecret = env.IGDB_CLIENT_SECRET?.trim();
+  if (!clientId || !clientSecret) {
+    throw new Error(
+      "IGDB search needs IGDB_CLIENT_ID and IGDB_CLIENT_SECRET in v2-blog/.env " +
+        "(names in .env.example). Create a Twitch app at " +
+        "https://dev.twitch.tv/console (the account needs 2FA), then copy its " +
+        "Client ID and a new secret.",
+    );
+  }
+  return { clientId, clientSecret };
+}
+
+/**
+ * Trades the Twitch app credentials for an app access token.
+ *
+ * A run searches only a handful of times, so a fresh token per search costs
+ * less than keeping one around.
+ */
+async function requestIgdbToken(
+  clientId: string,
+  clientSecret: string,
+): Promise<string> {
+  const response = await fetch(IGDB_TOKEN, {
+    method: "POST",
+    body: new URLSearchParams({
+      client_id: clientId,
+      client_secret: clientSecret,
+      grant_type: "client_credentials",
+    }),
+  });
+  const payload = response.ok
+    ? ((await response.json()) as { access_token?: unknown })
+    : {};
+  if (typeof payload.access_token !== "string") {
+    throw new Error(
+      `IGDB sign-in failed: ${response.status} ${response.statusText}. ` +
+        "Check IGDB_CLIENT_ID and IGDB_CLIENT_SECRET in .env.",
+    );
+  }
+  return payload.access_token;
+}
+
+/**
+ * Searches IGDB for games whose cover can fill the game slot.
+ *
+ * The pick prefills only the title: a game's details are the author's own
+ * blurb, so the CLI still asks for them.
+ */
+export async function searchIgdbGames(
+  query: string,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<SourceCandidate[]> {
+  const { clientId, clientSecret } = igdbCredentials(env);
+  const token = await requestIgdbToken(clientId, clientSecret);
+  // Keep the term from closing the quoted string in the query body.
+  const term = query.replace(/["\\]/g, "");
+
+  const games = (await fetchSourceJson("IGDB", new URL(IGDB_GAMES), {
+    method: "POST",
+    headers: { "Client-ID": clientId, Authorization: `Bearer ${token}` },
+    body:
+      `search "${term}"; ` +
+      "fields name,first_release_date,platforms.name,platforms.abbreviation,cover.image_id; " +
+      `limit ${CANDIDATE_LIMIT};`,
+  })) as IgdbGame[];
+
+  return games
+    .filter((game) => game.name && game.cover?.image_id)
+    .map((game) => {
+      const platforms = game.platforms ?? [];
+      const year = game.first_release_date
+        ? new Date(game.first_release_date * 1000).getUTCFullYear()
+        : undefined;
+      return {
+        title: game.name as string,
+        details: "",
+        // Platforms and year tell ports and fan remakes apart from the main game.
+        label: [
+          game.name,
+          platforms.map((p) => p.abbreviation ?? p.name).filter(Boolean).join(", "),
+          year,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        imageUrl: `${IGDB_IMAGES}/t_original/${game.cover?.image_id}.jpg`,
+        platforms: platforms.flatMap((p) => (p.name ? [p.name] : [])),
+      };
+    });
 }

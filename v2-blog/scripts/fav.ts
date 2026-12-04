@@ -192,6 +192,14 @@ async function checkRuntime(): Promise<void> {
  */
 async function main(): Promise<void> {
   await checkRuntime();
+  // Local-only source keys (IGDB); without a .env, keyed sources explain what is missing.
+  try {
+    process.loadEnvFile(path.join(PROJECT_ROOT, ".env"));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+      throw error;
+    }
+  }
 
   const [command, slotId, ...extraArgs] = process.argv.slice(2);
   if (command !== "set" || !slotId || extraArgs.length > 0) {

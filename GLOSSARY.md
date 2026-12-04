@@ -93,7 +93,7 @@ Acquired media that has not been approved yet — downloaded or copied into an O
 _Avoid_: upload, asset (that's the committed file), download
 
 **Source adapter**:
-A keyless lookup that turns a search query into Candidates for one Media kind — iTunes Search for `album`, OpenLibrary for `book`, RAWG for `game`. An adapter returns picks carrying prefilled occupant text and the media URLs to acquire; it never downloads, writes, or holds credentials beyond the gitignored RAWG key. Manual URL/local-path entry stays offered for every kind, so an adapter that finds nothing is never a dead end. See [ADR-0003](docs/adr/0003-preview-clips-committed-not-generated.md).
+A lookup that turns a search query into Candidates for one Media kind — iTunes Search for `album`, OpenLibrary for `book`, IGDB for `game`. An adapter returns picks carrying prefilled occupant text and the media URLs to acquire; it never downloads or writes. Only IGDB needs credentials (a Twitch app's client ID and secret in the gitignored `v2-blog/.env`). Manual URL/local-path entry stays offered for every kind, so an adapter that finds nothing is never a dead end. See [ADR-0003](docs/adr/0003-preview-clips-committed-not-generated.md).
 _Avoid_: provider, integration, API client, scraper
 
 **Audio excerpt**:

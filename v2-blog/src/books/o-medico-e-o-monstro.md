@@ -3,7 +3,7 @@ title: "O Médico E O Monstro"
 author: "Robert Louis Stevenson"
 edition: "2021 - Martin Claret"
 read: 2025
-isbn: "9788592795672"
+isbn: "9786559100675"
 type: "Mystery / Thriller"
 description: "A man drinks something from a dubious origin and do bad things."
 coverImage: ""

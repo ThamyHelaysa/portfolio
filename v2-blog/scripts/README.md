@@ -128,3 +128,53 @@ The cut point is encoded in the **source filename** with an `@<seconds>` suffix;
 | `feature-1@8.5.mov` | 8.5 s | `feature-1.preview.mp4` |
 
 To change a cut point, rename the source file (e.g. `feature-1@8.mp4` → `feature-1@12.mp4`) and re-run.
+
+## covers.ts — book cover → 3D/ASCII art for /books
+
+```bash
+npm run covers -- status          # books in src/books, which have an approved cover, ISBN problems
+npm run covers -- set <id>        # macOS: Open Library by ISBN, or your photo/URL → approve by eye → build
+npm run covers -- build [id...]   # rebuild art from approved originals (no network)
+```
+
+`set` downloads the cover for the frontmatter ISBN (Open Library), opens it with
+`open`, and asks whether it is **your** edition. If not, take a photo of the
+cover and give its path. The approved original is normalized into
+`media-src/covers/<id>.jpg` (local only — `media-src/` is gitignored) and its
+provenance into `media-src/covers/sources.json`.
+
+`build` writes, per book, what the site uses (commit these):
+
+```text
+src/assets/books/<id>/
+├── cover.webp   # ≤512px-tall texture for the 3D book on the book page
+└── art.json     # palettes, ASCII cover face, ASCII spine face
+```
+
+Two palettes (`scripts/covers/palette.ts`), both k-means in OKLab:
+
+- **identity** (≤ 5): merge tones closer than 0.09 → drop tones under 3% →
+  keep the 5 most used. Used for the spine ink and accents.
+- **detail** (≤ 16): what each ASCII cell is colored with, so shapes and
+  gradients survive. Glyph colors are lifted to OKLab L ≥ 0.42 (hue kept) so
+  dark parts of a cover stay visible on the dark backing.
+
+Faces (`scripts/covers/ascii.ts`), rendered at `line-height: 1` (0.6em cells):
+
+- **every cell has a glyph** — the background is ASCII too (`.` where blank);
+- glyphs are picked **by shape**: each cell is sampled as a 3×3 grid of ink
+  and matched against the measured shape of each glyph
+  (`src/_helpers/asciiGlyphMasks.ts`, generated from DejaVu Sans Mono — the
+  `#ascii-area` font — by `npx tsx scripts/covers/glyph-masks.gen.ts`). The
+  rules live in `src/_helpers/asciiShapes.ts`, shared with the 3D book shader
+  so both draw a cover the same way. Letters and digits are left
+  out of the set — they read as text and turn texture into letter soup;
+- ink = lightness, contrast-stretched per cover, gamma 1.6 (keeps mid-tones
+  quiet); light covers flip polarity (dark = ink, like ink on paper);
+- each cell's color is its ink-weighted color, snapped to the detail palette;
+- cover: 56 rows; spine: the 4–18% slice of the cover (skips a photo's edge)
+  turned into a landscape 93×8 grid (CSS rotates it), title + author across
+  the middle row on a calm band, ink ≥ 4.5:1 against the `#111114` backing.
+
+Every run opens a local review sheet (OS temp dir) with the original, both
+palettes, the faces on the dark backing and on each theme, and a CSS-3D mock.

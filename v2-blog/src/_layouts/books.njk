@@ -1,7 +1,10 @@
 
 
 <!DOCTYPE html>
-<html lang="en">
+{# The books terminal is dark-only for now (it will get a theme of its own):
+   html.dark is static so inline-theme.js / a saved "pinky" can't flip it, and
+   terminal-shell pins the `theme` command (lockedTheme). #}
+<html lang="en" class="dark" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -18,27 +21,43 @@
     {{ heads.head({
       scripts: ["inline-books-shell-css.js"].concat(inlineScripts or []),
       styles: ["css/term-palette.css"].concat(inlineStyles or []).concat(["css/terminal-fonts.css", "css/terminal.css", "css/buttons.css"]),
+      inlineCss: [bookArt[id].css] if (title and author and bookArt[id]) else [],
       extraStyleSrc: "https://use.typekit.net"
     }) }}
 
     <link rel="preload" href="/assets/fonts/ibm-plex-mono-v20-latin/ibm-plex-mono-v20-latin-regular.woff2" as="font" type="font/woff2" crossorigin/>
 
-    <script type="module" src="/components/theme-toggle.js"></script>
     <script type="module" src="/components/terminal-shell.js"></script>
+    {#- three.js is not in book-3d.js: <book-3d> imports /components/book-3d-scene.js on demand #}
+    {%- if title and author and bookArt[id] %}
+    <script type="module" src="/components/book-3d.js"></script>
+    {%- endif %}
   </head>
   <body>
     <main class="terminal">
       <div class="wrapper">
         <terminal-shell>
           <header class="terminal-header">
-            <theme-toggle data-type="terminal" data-template-id="theme-toggle-tmpl"></theme-toggle>
             <span>Time: </span>
+            {#- v2 note, in the terminal's own header: a bar above the terminal would
+                push its input out of the fixed-height shell. See partials/wip-banner.njk. #}
+            <span class="wip-tag">v2 · work in progress</span>
           </header>
           <div id="results-area">
             <pre aria-label="Ascii Art" id="ascii-area" class="ascii-art-container"></pre>
             {% if title and author %} 
               {# individual book pages #}
               <div class="book-template" data-title="{{ title }}">
+                  {#- Server-rendered flat cover: paints with the page (LCP) and works without JS;
+                      <book-3d> upgrades it to the 3D scene when it can. #}
+                  {%- if bookArt[id] %}
+                  <book-3d class="book-3d" art="{{ bookArt[id].url }}" label="{{ title }}">
+                    <div class="book-3d-frame" role="img" aria-label="ASCII art of the cover of {{ title }}">
+                      <pre class="book-3d-flat" aria-hidden="true"><code>{{ bookArt[id].flatHtml | safe }}</code></pre>
+                      <canvas class="book-3d-canvas" aria-hidden="true"></canvas>
+                    </div>
+                  </book-3d>
+                  {%- endif %}
                   <div class="book-info">
                       <h2 class="title-placeholder"></h2>
                       <p>AUTHOR: {{ author }}</p>

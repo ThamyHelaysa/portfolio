@@ -11,6 +11,7 @@ import {
   replaceFavoriteOccupant,
 } from "./helpers.ts";
 import {
+  searchIgdbGames,
   searchItunesTracks,
   searchOpenLibraryBooks,
   type SourceCandidate,
@@ -68,7 +69,7 @@ const ROLE_SPECS: Record<string, RoleSpec[]> = {
 };
 
 /**
- * Keyless search adapters, by the Favorite kind each one can fill.
+ * Search adapters, by the Favorite kind each one can fill.
  *
  * A kind absent here is manual-only. Manual stays offered for every kind, so
  * an adapter that returns nothing useful is never a dead end.
@@ -86,6 +87,11 @@ const KIND_SOURCES: Record<
     id: "openlibrary",
     label: "OpenLibrary search (title or ISBN)",
     search: searchOpenLibraryBooks,
+  },
+  game: {
+    id: "igdb",
+    label: "IGDB search (cover art, needs keys in .env)",
+    search: searchIgdbGames,
   },
 };
 

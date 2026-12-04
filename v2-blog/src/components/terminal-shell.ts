@@ -141,14 +141,18 @@ export class TerminalShell extends LitElement {
 
       // Shared Commands (theme, whoami, ls, grep, cat, random) — semantics
       // owned by the factory so this surface and the summoned overlay can
-      // never diverge. Only the whoami flavor line is books-specific.
+      // never diverge. Books-specific: the whoami flavor line and the theme lock.
       ...createSharedCommands(
         {
           append: (text, duration, kind) => this.appendToLog(text, duration ?? 0.2, kind ?? CommandType.log),
           render: (block) => this._core.render(block),
           navigate: (url) => this._navigateTo(url),
         },
-        { whoamiFlavor: (id) => `you are ${id} — guest of book_os υ.υ` }
+        {
+          whoamiFlavor: (id) => `you are ${id} — guest of book_os υ.υ`,
+          // dark-only until the terminal gets a theme of its own (books.njk renders html.dark)
+          lockedTheme: "dark",
+        }
       ),
 
       skip: async (ctx) => {
@@ -589,6 +593,11 @@ export class TerminalShell extends LitElement {
     if (titlePlaceholder) {
       titlePlaceholder.textContent = fullTitle;
     }
+
+    // #results-area is column-reverse (anchored at the bottom), so a record
+    // longer than the area opened scrolled to its end: title — and the 3D book
+    // above the text on mobile — out of view. Open the record at its top.
+    existingBook.scrollIntoView?.({ block: "start" });
   }
 
   private async loadAscii(url: string) {

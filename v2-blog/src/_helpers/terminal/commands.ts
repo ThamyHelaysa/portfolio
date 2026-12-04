@@ -44,6 +44,12 @@ export type SharedCommandOptions = {
    * identity unwrapped.
    */
   whoamiFlavor?: (identity: string) => string;
+  /**
+   * Pins this surface to one theme: `theme` explains the lock instead of
+   * switching (the books terminal is dark-only until it gets a theme of its
+   * own). Unset → the normal site-wide toggle.
+   */
+  lockedTheme?: Theme;
 };
 
 /**
@@ -65,6 +71,15 @@ export function createSharedCommands(
     // theme helper so the toggle component stays in sync.
     theme: async (ctx: ParsedCommand): Promise<void> => {
       await io.append(ctx.raw, 0.2, CommandType.command);
+
+      if (opts.lockedTheme) {
+        await io.append(
+          `theme: locked to ${opts.lockedTheme} in this terminal — its own theme is on the way`,
+          0.2,
+          CommandType.info
+        );
+        return;
+      }
 
       const arg = (ctx.positionals[0] ?? "").toLowerCase();
 

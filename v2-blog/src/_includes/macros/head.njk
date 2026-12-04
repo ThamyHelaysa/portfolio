@@ -10,6 +10,9 @@
                    rule (layout chrome + page `inlineStyles`), in cascade
                    order.
      extraStyleSrc extra style-src CSP sources (e.g. a font host), optional.
+     inlineCss     array of raw CSS strings computed at build time for this
+                   page (e.g. a book's cover colors), optional. Static per
+                   page, so hashed exactly like the included files.
 
    Every path is included, trimmed, sha256-hashed into the CSP, and its tag
    buffered; the macro then prints the CSP meta, the view-transition meta,
@@ -43,6 +46,13 @@
     {%- set content -%}{% include path %}{%- endset -%}
     {%- set cspStyleSrc = cspStyleSrc + " " + (content | trim | cspHash) -%}
     {%- set stylesOutput = stylesOutput + '<style>' + (content | safe | trim) + '</style>' -%}
+  {%- endfor -%}
+
+  {%- for css in (opts.inlineCss or []) -%}
+    {%- if css -%}
+      {%- set cspStyleSrc = cspStyleSrc + " " + (css | trim | cspHash) -%}
+      {%- set stylesOutput = stylesOutput + '<style>' + (css | safe | trim) + '</style>' -%}
+    {%- endif -%}
   {%- endfor -%}
 
   <meta

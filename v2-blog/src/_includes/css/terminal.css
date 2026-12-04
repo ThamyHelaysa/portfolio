@@ -153,6 +153,115 @@ terminal-shell {
   display: none;
 }
 
+/* Book page: the 3D ASCII book (<book-3d>) beside the text on desktop, above
+   it on mobile. Structural on purpose (inline): the frame reserves its box
+   before any JS runs, so the flat cover and then the 3D arrive without
+   shifting the text (CLS). */
+.book-template {
+  display: grid;
+  gap: 1rem 2rem;
+  align-items: start;
+  width: 100%;
+}
+
+@media (width >= 768px) {
+  .book-template:has(> book-3d) {
+    grid-template-columns: minmax(14rem, 22rem) 1fr;
+  }
+}
+
+/* Frame and pause button share one grid cell: the button sits on the frame's
+   bottom-right corner, so it is always on screen together with the book. */
+book-3d {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+}
+
+book-3d > * {
+  grid-area: 1 / 1;
+}
+
+.book-3d-toggle {
+  z-index: 1;
+  align-self: end;
+  justify-self: end;
+  padding-inline: .25rem;
+  background-color: var(--term-bg);
+  font-size: .75rem;
+}
+
+.book-3d-frame {
+  position: relative;
+  width: min(100%, calc(42svh * 3 / 4));
+  aspect-ratio: 3 / 4;
+  container-type: size;
+}
+
+/* Never taller than the results area (60svh) can show, or the pause button
+   on its bottom edge gets clipped. */
+@media (width >= 768px) {
+  .book-3d-frame {
+    width: min(100%, calc(48svh * 3 / 4));
+  }
+}
+
+.book-3d-flat,
+.book-3d-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+/* Same cell size as the 3D view (bookScene.ts SCENE_ROWS = 72 rows). The
+   colored runs live in one <code> so the grid centers a single block. */
+.book-3d-flat {
+  display: grid;
+  place-content: center;
+  overflow: hidden;
+  font-family: dejavu-sans-mono, monospace;
+  font-size: calc(100cqh / 72);
+  font-variant-ligatures: none;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: pre;
+  text-transform: none;
+  transition: opacity .4s ease;
+}
+
+/* Glyphs are generated content (see src/_config/bookArt.js): the cover is
+   a picture made of characters, not text. */
+.book-3d-flat i {
+  font-style: normal;
+}
+
+.book-3d-flat i::before {
+  content: attr(data-g);
+}
+
+.book-3d-canvas {
+  opacity: 0;
+  touch-action: pan-y;
+  transition: opacity .4s ease;
+}
+
+.book-3d-frame.is-live .book-3d-canvas {
+  opacity: 1;
+}
+
+.book-3d-frame.is-live .book-3d-flat {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .book-3d-flat,
+  .book-3d-canvas {
+    transition: none;
+  }
+}
+
 #terminal-cli {
   position: relative;
   display: flex;
@@ -169,6 +278,21 @@ terminal-shell {
      every descendant, whatever its font-size, sits on the same 1.25rem line. */
   line-height: var(--term-line, 1.25rem);
   hyphens: none;
+}
+
+/* Lit renders #terminal-cli, so it isn't there until the module script runs,
+   and space-between parks the log at the bottom meanwhile. A first paint that
+   beats the script then saw the log jump up when the CLI arrived (CLS 0.2 on
+   mobile). Hold the CLI's box until it exists: same size, same divider. */
+terminal-shell:not(:has(> #terminal-cli))::after {
+  content: "";
+  flex: auto;
+  width: 100%;
+  height: 50vh;
+  height: 50svh;
+  margin-block-start: 1rem;
+  padding-block-start: 1rem;
+  border-top: 1px solid var(--color-code-border);
 }
 
 .helpers {

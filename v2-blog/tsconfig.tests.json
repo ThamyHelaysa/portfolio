@@ -2,7 +2,7 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "types": ["node", "vitest/globals", "@playwright/test"],
-    "lib": ["DOM", "ESNext"]
+    "lib": ["DOM", "DOM.Iterable", "ESNext"]
   },
   "include": [
     "vitest.config.ts",

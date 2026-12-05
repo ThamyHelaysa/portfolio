@@ -515,6 +515,76 @@ a[data-scramble] {
   pointer-events: none;
 }
 
+/* Home title typewriter (#224). Before JS the real text paints under a
+   transparent fill (LCP lands at first paint); JS swaps it for the
+   ::highlight below and types by shrinking it. Same gate as
+   `_helpers/typewriter.ts`; reduced motion and no-JS get the static title. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  [data-typewriter=""] {
+    -webkit-text-fill-color: transparent;
+  }
+
+  /* Pointer only: keyboard still reaches the links (no `inert`). */
+  :is([data-typewriter=""], [data-typewriter="typing"]) a {
+    pointer-events: none;
+  }
+
+  :is([data-typewriter=""], [data-typewriter="typing"]) .link-glyph::after {
+    opacity: 0;
+  }
+
+  /* Fail-safe if JS never takes over; taking over ("typing") cancels it. */
+  [data-typewriter=""],
+  [data-typewriter=""] a,
+  [data-typewriter=""] .link-glyph::after {
+    animation: typewriter-failsafe 0s 4s forwards;
+  }
+}
+
+@keyframes typewriter-failsafe {
+  to {
+    -webkit-text-fill-color: currentcolor;
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+[data-typewriter] .link-glyph::after {
+  transition: opacity 300ms ease;
+}
+
+/* Caret containing block, also after "done": the resting caret stays inside. */
+[data-typewriter] {
+  position: relative;
+}
+
+::highlight(typewriter) {
+  color: transparent;
+}
+
+/* Out of flow: never touches wrapping. JS translates it after the last typed char;
+   steady while typing. */
+.typewriter-caret {
+  position: absolute;
+  inset: 0 auto auto 0;
+  inline-size: .06em;
+  block-size: 1lh;
+  background: currentcolor;
+  pointer-events: none;
+}
+
+/* Done: static position (right after the last char, through any reflow), blinking. */
+.typewriter-caret[data-idle] {
+  inset: auto;
+  animation: typewriter-blink 1s step-end infinite;
+}
+
+@keyframes typewriter-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
 /* "v2 — work in progress" note (partials/wip-banner.njk). Accent background
    with the inverse text token: ≥ 4.5:1 in both themes. */
 .wip-banner {

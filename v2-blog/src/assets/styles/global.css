@@ -342,8 +342,12 @@
 
 /* The visual channel media fills the round Face; blurred until it loads
    (SharedMediaPreview adds `is-loaded` on load/canplay, `visible` when active),
-   so the Face reads as a frosted accent circle instead of flashing empty. */
+   so the Face reads as a frosted accent circle instead of flashing empty.
+   Both channels (img + video) live in the Face, so they overlap absolutely;
+   in flow the video stacks below the image and the circle clips it away. */
 .channel-media {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;

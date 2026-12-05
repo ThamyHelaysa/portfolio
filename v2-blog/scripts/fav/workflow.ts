@@ -1,12 +1,15 @@
 import { copyFile, mkdir, mkdtemp, rename, rm, rmdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type {
-  AcquireCandidateOptions,
-  CandidateMediaType,
+import {
+  type AcquireCandidateOptions,
+  type CandidateMediaType,
+  MEDIA_NOUNS,
 } from "./acquisition.ts";
 import {
   type FavoriteOccupant,
+  type FavoritePreviewType,
+  parseTime,
   readFavoriteSlot,
   replaceFavoriteOccupant,
 } from "./helpers.ts";
@@ -14,7 +17,9 @@ import {
   searchIgdbGames,
   searchItunesTracks,
   searchOpenLibraryBooks,
+  searchYouTube,
   type SourceCandidate,
+  ytDlpPageCandidate,
 } from "./sources.ts";
 
 export interface SetFavoriteOptions {
@@ -22,7 +27,7 @@ export interface SetFavoriteOptions {
   slotId: string;
 }
 
-export type PromptField = "details" | "query" | "source" | "title";
+export type PromptField = "details" | "offset" | "query" | "source" | "title";
 
 export interface SourceChoice {
   id: string;
@@ -44,7 +49,16 @@ export interface FavoriteWorkflowPorts {
     mediaType: CandidateMediaType,
   ): Promise<boolean>;
   processImage(candidatePath: string, outputPath: string): Promise<void>;
-  processAudio(candidatePath: string, outputPath: string): Promise<void>;
+  processAudio(
+    candidatePath: string,
+    outputPath: string,
+    startSeconds: number,
+  ): Promise<void>;
+  processVideo(
+    candidatePath: string,
+    outputPath: string,
+    startSeconds: number,
+  ): Promise<void>;
   log(message: string): void;
 }
 
@@ -66,34 +80,64 @@ const ROLE_SPECS: Record<string, RoleSpec[]> = {
     { role: "cover", mediaType: "image", fileName: "cover.jpg" },
   ],
   image: [{ role: "preview", mediaType: "image", fileName: "preview.jpg" }],
+  video: [{ role: "preview", mediaType: "video", fileName: "preview.mp4" }],
 };
+
+interface SourceAdapter {
+  id: string;
+  label: string;
+  /** Preview type the slot takes when this source fills it. */
+  previewType: FavoritePreviewType;
+  search(query: string): Promise<SourceCandidate[]>;
+  /** Turns a pasted URL straight into the pick, skipping search. */
+  fromUrl?(url: string): SourceCandidate;
+}
+
+const YT_DLP = { id: "yt-dlp", search: searchYouTube, fromUrl: ytDlpPageCandidate };
 
 /**
  * Search adapters, by the Favorite kind each one can fill.
  *
  * A kind absent here is manual-only. Manual stays offered for every kind, so
- * an adapter that returns nothing useful is never a dead end.
+ * an adapter that returns nothing useful is never a dead end. When a kind has
+ * several, the author's pick also decides the slot's Preview type (a game
+ * shows IGDB box art or a yt-dlp gameplay clip).
  */
-const KIND_SOURCES: Record<
-  string,
-  { id: string; label: string; search(query: string): Promise<SourceCandidate[]> }
-> = {
-  album: {
-    id: "itunes",
-    label: "iTunes search (artwork + 30s excerpt)",
-    search: searchItunesTracks,
-  },
-  book: {
-    id: "openlibrary",
-    label: "OpenLibrary search (title or ISBN)",
-    search: searchOpenLibraryBooks,
-  },
-  game: {
-    id: "igdb",
-    label: "IGDB search (cover art, needs keys in .env)",
-    search: searchIgdbGames,
-  },
+const KIND_SOURCES: Record<string, SourceAdapter[]> = {
+  album: [
+    {
+      id: "itunes",
+      label: "iTunes search (artwork + 30s excerpt)",
+      previewType: "audio",
+      search: searchItunesTracks,
+    },
+    { ...YT_DLP, label: "yt-dlp search or URL (audio excerpt)", previewType: "audio" },
+  ],
+  book: [
+    {
+      id: "openlibrary",
+      label: "OpenLibrary search (title or ISBN)",
+      previewType: "image",
+      search: searchOpenLibraryBooks,
+    },
+  ],
+  game: [
+    {
+      id: "igdb",
+      label: "IGDB search (cover art, needs keys in .env)",
+      previewType: "image",
+      search: searchIgdbGames,
+    },
+    { ...YT_DLP, label: "yt-dlp search or URL (gameplay clip)", previewType: "video" },
+  ],
 };
+
+interface ApprovedCandidate {
+  spec: RoleSpec;
+  candidatePath: string;
+  /** Where timed media is cut from; 0 for images. */
+  startSeconds: number;
+}
 
 interface ProcessedAsset extends RoleSpec {
   /** Where the processed file waits before it enters the repo. */
@@ -122,27 +166,33 @@ async function moveAside(from: string, to: string): Promise<boolean> {
 async function resolveSource(
   kind: string,
   ports: FavoriteWorkflowPorts,
-): Promise<"manual" | { search(query: string): Promise<SourceCandidate[]> }> {
-  const adapter = KIND_SOURCES[kind];
-  if (!adapter) {
+): Promise<"manual" | SourceAdapter> {
+  const adapters = KIND_SOURCES[kind] ?? [];
+  if (adapters.length === 0) {
     return "manual";
   }
 
   const chosen = await ports.chooseSource([
-    { id: adapter.id, label: adapter.label },
+    ...adapters.map(({ id, label }) => ({ id, label })),
     { id: "manual", label: "Manual URL or local file" },
   ]);
-  return chosen === adapter.id ? adapter : "manual";
+  return adapters.find(({ id }) => id === chosen) ?? "manual";
 }
 
 /**
  * Searches a source and returns the picked candidate, or null to fall back.
  */
 async function pickFromSource(
-  adapter: { search(query: string): Promise<SourceCandidate[]> },
+  adapter: SourceAdapter,
   ports: FavoriteWorkflowPorts,
 ): Promise<SourceCandidate | null> {
-  const query = await ports.promptText("query", "Search");
+  const query = await ports.promptText(
+    "query",
+    adapter.fromUrl ? "Search or paste URL" : "Search",
+  );
+  if (adapter.fromUrl && /^https?:\/\//i.test(query)) {
+    return adapter.fromUrl(query);
+  }
   const candidates = await adapter.search(query);
   if (candidates.length === 0) {
     ports.log("No results. Falling back to a manual source.");
@@ -155,10 +205,7 @@ async function pickFromSource(
  * Names the media a source prompt is asking for.
  */
 function sourceLabel(spec: RoleSpec): string {
-  if (spec.role === "cover") {
-    return "Cover";
-  }
-  return spec.mediaType === "audio" ? "Audio" : "Image";
+  return spec.role === "cover" ? "Cover" : MEDIA_NOUNS[spec.mediaType];
 }
 
 /**
@@ -168,17 +215,19 @@ function sourceLabel(spec: RoleSpec): string {
  * `preview.jpg` is never both ffmpeg's input and output.
  */
 async function processApproved(
-  approved: { spec: RoleSpec; candidatePath: string }[],
+  approved: ApprovedCandidate[],
   processedDirectory: string,
   ports: FavoriteWorkflowPorts,
   signal: AbortSignal,
 ): Promise<ProcessedAsset[]> {
   await mkdir(processedDirectory, { recursive: true });
   const processed: ProcessedAsset[] = [];
-  for (const { spec, candidatePath } of approved) {
+  for (const { spec, candidatePath, startSeconds } of approved) {
     const processedPath = path.join(processedDirectory, spec.fileName);
     if (spec.mediaType === "audio") {
-      await ports.processAudio(candidatePath, processedPath);
+      await ports.processAudio(candidatePath, processedPath, startSeconds);
+    } else if (spec.mediaType === "video") {
+      await ports.processVideo(candidatePath, processedPath, startSeconds);
     } else {
       await ports.processImage(candidatePath, processedPath);
     }
@@ -225,12 +274,13 @@ export async function runSetFavorite(
   const sourceRoot = path.join(options.projectRoot, "src");
   const dataPath = path.join(sourceRoot, "_data", "personal.json");
   const slot = await readFavoriteSlot(dataPath, options.slotId);
-  const specs = ROLE_SPECS[slot.favorite.previewType];
 
   const temporaryDirectory = await mkdtemp(path.join(tmpdir(), "fav-"));
 
   try {
     const adapter = await resolveSource(slot.favorite.kind, ports);
+    const specs =
+      ROLE_SPECS[adapter === "manual" ? slot.favorite.previewType : adapter.previewType];
     const picked =
       adapter === "manual" ? null : await pickFromSource(adapter, ports);
 
@@ -241,10 +291,13 @@ export async function runSetFavorite(
 
     // Every prompt happens before the commit window opens, so Ctrl-C keeps
     // its usual meaning while the author is still answering questions.
-    const approved: { spec: RoleSpec; candidatePath: string }[] = [];
+    const approved: ApprovedCandidate[] = [];
     for (const spec of specs) {
-      const suggestedUrl =
-        spec.mediaType === "audio" ? picked?.audioUrl : picked?.imageUrl;
+      const suggestedUrl = {
+        audio: picked?.audioUrl,
+        image: picked?.imageUrl,
+        video: picked?.videoUrl,
+      }[spec.mediaType];
       const source =
         suggestedUrl ??
         (await ports.promptText("source", `${sourceLabel(spec)} URL or local path`));
@@ -252,14 +305,26 @@ export async function runSetFavorite(
       const candidatePath = await ports.acquireCandidate(
         source,
         temporaryDirectory,
-        { mediaType: spec.mediaType, name: spec.role },
+        {
+          mediaType: spec.mediaType,
+          name: spec.role,
+          ytDlp: suggestedUrl !== undefined && picked?.ytDlp === true,
+        },
       );
       await ports.previewCandidate(candidatePath);
       if (!(await ports.approveCandidate(candidatePath, spec.mediaType))) {
         ports.log("Candidate rejected. No repo files changed.");
         return "cancelled";
       }
-      approved.push({ spec, candidatePath });
+      // Asked after the preview, once the author has heard or seen the moment.
+      const startSeconds =
+        spec.mediaType === "image"
+          ? 0
+          : parseTime(await ports.promptText("offset", "Start at (seconds or m:ss)"));
+      if (Number.isNaN(startSeconds)) {
+        throw new Error("Start must be seconds or m:ss.");
+      }
+      approved.push({ spec, candidatePath, startSeconds });
     }
 
     const controller = new AbortController();

@@ -5,7 +5,15 @@ import {
   searchIgdbGames,
   searchItunesTracks,
   searchOpenLibraryBooks,
+  searchYouTube,
 } from "../../../scripts/fav/sources.ts";
+
+const { execFileMock } = vi.hoisted(() => ({ execFileMock: vi.fn() }));
+
+vi.mock("node:child_process", () => ({
+  default: { execFile: execFileMock },
+  execFile: execFileMock,
+}));
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -238,5 +246,41 @@ describe("IGDB game source", () => {
     await expect(searchIgdbGames("query", env)).rejects.toThrow(
       "IGDB search failed: 429 Too Many Requests",
     );
+  });
+});
+
+describe("yt-dlp YouTube source", () => {
+  it("lists search results by title, channel and duration", async () => {
+    const entries = [
+      {
+        title: "Chocolatier (2007) Full Story Playthrough",
+        channel: "Calvin Liu",
+        duration: 3098,
+        url: "https://www.youtube.com/watch?v=uzeO29PNpeQ",
+      },
+      { title: "Live now", uploader: "Some Uploader", url: "https://www.youtube.com/watch?v=live" },
+      { title: "No URL", channel: "Gone" },
+    ];
+    execFileMock.mockImplementation((_file, _args, callback) =>
+      callback(null, { stdout: JSON.stringify({ entries }), stderr: "" }));
+
+    const candidates = await searchYouTube("chocolatier gameplay");
+
+    expect(execFileMock).toHaveBeenCalledWith(
+      "yt-dlp",
+      ["--flat-playlist", "-J", "--", "ytsearch5:chocolatier gameplay"],
+      expect.any(Function),
+    );
+    expect(candidates).toEqual([
+      {
+        title: "",
+        details: "",
+        label: "Chocolatier (2007) Full Story Playthrough — Calvin Liu · 51:38",
+        audioUrl: "https://www.youtube.com/watch?v=uzeO29PNpeQ",
+        videoUrl: "https://www.youtube.com/watch?v=uzeO29PNpeQ",
+        ytDlp: true,
+      },
+      expect.objectContaining({ label: "Live now — Some Uploader · ?:??" }),
+    ]);
   });
 });

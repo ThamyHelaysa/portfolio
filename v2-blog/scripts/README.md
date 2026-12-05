@@ -1,6 +1,6 @@
 # scripts/
 
-Media preview generators. Both need `ffmpeg` on PATH; `audio-preview.js` also needs [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) (`brew install yt-dlp`).
+Media preview generators. All need `ffmpeg` on PATH; `audio-preview.js` also needs [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) (`brew install yt-dlp`), and `fav.ts` needs it only for its yt-dlp source.
 
 ## fav.ts — replace a Favorite occupant
 
@@ -15,6 +15,15 @@ slots can search iTunes / OpenLibrary / IGDB; every slot also takes a manual URL
 or local path. IGDB needs a Twitch app's keys in `.env` (names in
 `.env.example`); the build and CI never read them.
 
+Album and game slots also offer yt-dlp: paste a URL (skips the search) or
+search YouTube (`ytsearch5:`, listed by title, channel and duration). For an
+album it yields the Audio excerpt (the cover is asked for separately); for a
+game it yields a ~3s silent Preview clip and switches the slot to
+`previewType: video`. The source you pick decides the slot's Preview type, so
+IGDB switches a game back to box art. After approving audio or video, the CLI
+asks where to start the cut (seconds or `m:ss`, default `0`). yt-dlp downloads
+the whole media, so prefer short uploads over hour-long playthroughs.
+
 Each candidate is copied to an OS temp directory, opened with macOS `open`, and
 needs explicit approval. Only then is it processed and written to the slot's
 own folder under fixed names, and `src/_data/personal.json` updated. It
@@ -22,7 +31,7 @@ preserves each slot's `id`, `kind`, and `category`.
 
 ```text
 src/assets/favorites/<slot-id>/
-├── preview.jpg | preview.mp3   # the slot's Media preview
+├── preview.jpg | preview.mp3 | preview.mp4   # the slot's Media preview
 └── cover.jpg                   # only when the kind has a Cover
 ```
 
@@ -37,7 +46,7 @@ project root. Its slot folder, if present, contains the previous media.
 Compare the current media with `personal.json`, restore the backup if needed,
 then remove the recovery directory before retrying.
 
-Image sources are limited to 25 MiB. Downloads are capped while streaming;
+Manual sources are limited to 25 MiB. Downloads are capped while streaming;
 local file sizes are checked before copying to temp storage.
 
 The CLI never commits changes and refuses to run when `CI` is set.

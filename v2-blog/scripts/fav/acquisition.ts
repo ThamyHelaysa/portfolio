@@ -1,16 +1,19 @@
 import { copyFile, open, rm, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
+import { runTool } from "./ffmpeg.ts";
 
 const MAX_CANDIDATE_BYTES = 25 * 1024 * 1024;
 
-export type CandidateMediaType = "audio" | "image";
+export type CandidateMediaType = "audio" | "image" | "video";
 
 export interface AcquireCandidateOptions {
   /** Which media the source is expected to yield. Defaults to an image. */
   mediaType?: CandidateMediaType;
   /** Basename for the temp file, so one run can hold several candidates. */
   name?: string;
+  /** The source is a page yt-dlp downloads from, not a media file. */
+  ytDlp?: boolean;
 }
 
 /**
@@ -32,12 +35,60 @@ const MEDIA_SUFFIXES: Record<
     fallback: ".jpg",
     supported: new Set([".avif", ".gif", ".jpeg", ".jpg", ".png", ".webp"]),
   },
+  video: {
+    fallback: ".mp4",
+    supported: new Set([".m4v", ".mkv", ".mov", ".mp4", ".webm"]),
+  },
 };
 
-const MEDIA_NOUNS: Record<CandidateMediaType, string> = {
+export const MEDIA_NOUNS: Record<CandidateMediaType, string> = {
   audio: "Audio",
   image: "Image",
+  video: "Video",
 };
+
+/**
+ * yt-dlp arguments per timed media type. Audio mirrors scripts/audio-preview.js;
+ * video takes H.264 so the macOS viewer can play it, at the smallest size that
+ * still covers the 640px clip.
+ */
+const YT_DLP_FORMATS: Partial<Record<CandidateMediaType, string[]>> = {
+  audio: ["-x", "--audio-format", "mp3", "--audio-quality", "5"],
+  video: ["-f", "bv*/b", "-S", "vcodec:h264,res:480"],
+};
+
+/**
+ * Downloads a page's audio or video with yt-dlp into the temp area.
+ *
+ * shortcut: downloads the whole media with no size cap; switch to
+ * --download-sections if long videos make runs slow.
+ */
+async function downloadWithYtDlp(
+  url: string,
+  temporaryDirectory: string,
+  mediaType: CandidateMediaType,
+  name: string,
+): Promise<string> {
+  const format = YT_DLP_FORMATS[mediaType];
+  if (!format) {
+    throw new Error(`yt-dlp cannot supply ${MEDIA_NOUNS[mediaType].toLowerCase()}.`);
+  }
+  const stdout = await runTool("yt-dlp", [
+    ...format,
+    "--no-playlist",
+    "--print",
+    "after_move:filepath",
+    "-o",
+    path.join(temporaryDirectory, `${name}.%(ext)s`),
+    "--",
+    url,
+  ]);
+  const candidatePath = stdout.trim().split("\n").at(-1);
+  if (!candidatePath) {
+    throw new Error(`yt-dlp downloaded nothing from ${url}`);
+  }
+  return candidatePath;
+}
 
 /**
  * Returns a safe candidate suffix inferred from a source pathname.
@@ -65,7 +116,7 @@ function resolveLocalSource(source: string): string {
 }
 
 /**
- * Downloads or copies a manually supplied candidate into the OS temp area.
+ * Downloads or copies a candidate into the OS temp area.
  */
 export async function acquireCandidate(
   source: string,
@@ -75,6 +126,10 @@ export async function acquireCandidate(
   const mediaType = options.mediaType ?? "image";
   const name = options.name ?? "candidate";
   const noun = MEDIA_NOUNS[mediaType];
+
+  if (options.ytDlp) {
+    return downloadWithYtDlp(source, temporaryDirectory, mediaType, name);
+  }
 
   if (/^https?:\/\//i.test(source)) {
     const url = new URL(source);

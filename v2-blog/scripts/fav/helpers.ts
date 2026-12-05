@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { renameSync } from "node:fs";
 import { readFile, rm, writeFile } from "node:fs/promises";
 
-export type FavoritePreviewType = "audio" | "image";
+export type FavoritePreviewType = "audio" | "image" | "video";
 
 export interface FavoriteOccupant {
   title: string;
@@ -29,8 +29,18 @@ interface PersonalData {
 }
 
 /** Preview types the set workflow knows how to acquire and commit. */
-const SUPPORTED_PREVIEW_TYPES = new Set<string>(["audio", "image"]);
+const SUPPORTED_PREVIEW_TYPES = new Set<string>(["audio", "image", "video"]);
 export const FAVORITE_SLOT_IDS = ["album", "books", "game", "learning"];
+
+/**
+ * Parses a start offset in plain seconds or clock notation, like
+ * scripts/audio-preview.js: "115", "71.5", "1:55", "1:02:03.5". NaN otherwise.
+ */
+export function parseTime(value: string): number {
+  const time = value.trim();
+  if (!/^\d+(?::[0-5]?\d){0,2}(?:\.\d+)?$/.test(time)) return NaN;
+  return time.split(":").reduce((total, part) => total * 60 + Number(part), 0);
+}
 
 export interface FavoriteSlot {
   data: PersonalData;

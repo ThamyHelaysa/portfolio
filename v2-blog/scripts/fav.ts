@@ -1,5 +1,5 @@
 import { confirm, input, select } from "@inquirer/prompts";
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -9,6 +9,12 @@ import {
   MEDIA_NOUNS,
 } from "./fav/acquisition.ts";
 import { probeDuration, runFfmpeg } from "./fav/ffmpeg.ts";
+import {
+  offerGameLog,
+  offerPlaying,
+  parseYear,
+  runAddGame,
+} from "./fav/games.ts";
 import { FAVORITE_SLOT_IDS, parseTime } from "./fav/helpers.ts";
 import type { SourceCandidate } from "./fav/sources.ts";
 import {
@@ -46,20 +52,74 @@ function validateTime(value: string): true | string {
 }
 
 /**
+ * Rejects a year that is not four digits or lies in the future.
+ */
+function validateYear(value: string): true | string {
+  return Number.isNaN(parseYear(value)) ? "Use a four-digit year, not in the future." : true;
+}
+
+/** Field-specific checks; every other field only has to be non-blank. */
+const VALIDATORS: Partial<Record<PromptField, (value: string) => true | string>> = {
+  offset: validateTime,
+  yearPlayed: validateYear,
+};
+
+/**
  * Prompts for one required text field; a start offset defaults to the top.
  */
 async function promptRequiredText(
   field: PromptField,
   message: string,
+  defaultValue?: string,
 ): Promise<string> {
-  const offset = field === "offset";
   return (
     await input({
       message,
-      default: offset ? "0" : undefined,
-      validate: offset ? validateTime : validateRequired,
+      default: defaultValue ?? (field === "offset" ? "0" : undefined),
+      validate: VALIDATORS[field] ?? validateRequired,
     })
   ).trim();
+}
+
+/**
+ * Picks one value from a closed list, starting on the current one.
+ */
+async function selectOption(
+  message: string,
+  choices: SourceChoice[],
+  defaultId?: string,
+): Promise<string> {
+  return select({
+    message,
+    choices: choices.map(({ id, label }) => ({ name: label, value: id })),
+    default: defaultId,
+  });
+}
+
+/**
+ * Asks a yes/no question that defaults to no, like every other write offer.
+ */
+async function confirmOffer(message: string): Promise<boolean> {
+  return confirm({ message, default: false });
+}
+
+/**
+ * Opens a file in $VISUAL/$EDITOR and waits for it to close, or in the
+ * macOS default text editor when neither is set.
+ */
+async function openEditor(filePath: string): Promise<void> {
+  const editor = process.env.VISUAL || process.env.EDITOR;
+  if (!editor) {
+    await execFileAsync("open", ["-t", filePath]);
+    return;
+  }
+  // The variable may carry flags ("code --wait"), so a shell splits it; the
+  // path travels as $1 and is never parsed.
+  await new Promise<void>((resolve, reject) => {
+    spawn("/bin/sh", ["-c", `${editor} "$1"`, "sh", filePath], { stdio: "inherit" })
+      .on("error", reject)
+      .on("close", () => resolve());
+  });
 }
 
 /**
@@ -258,7 +318,8 @@ async function checkRuntime(): Promise<void> {
 }
 
 /**
- * Parses the CLI command and runs one Favorite replacement.
+ * Parses the CLI command and runs one Favorite replacement or Game log
+ * entry, then offers the other side of the Favorite↔Game log link.
  */
 async function main(): Promise<void> {
   await checkRuntime();
@@ -271,16 +332,18 @@ async function main(): Promise<void> {
     }
   }
 
-  const [command, slotId, ...extraArgs] = process.argv.slice(2);
-  if (command !== "set" || !slotId || extraArgs.length > 0) {
-    throw new Error(
-      `Usage: npm run fav -- set <${FAVORITE_SLOT_IDS.join("|")}>`,
-    );
+  const [command, target, ...extraArgs] = process.argv.slice(2);
+  const usage = `Usage: npm run fav -- set <${FAVORITE_SLOT_IDS.join("|")}> | games add`;
+  if (!target || extraArgs.length > 0) {
+    throw new Error(usage);
   }
 
   const ports: FavoriteWorkflowPorts = {
     promptText: promptRequiredText,
     chooseSource,
+    selectOption,
+    confirm: confirmOffer,
+    openEditor,
     pickCandidate,
     acquireCandidate,
     previewCandidate,
@@ -290,7 +353,15 @@ async function main(): Promise<void> {
     processVideo,
     log: logStatus,
   };
-  await runSetFavorite({ projectRoot: PROJECT_ROOT, slotId }, ports);
+  if (command === "set") {
+    const result = await runSetFavorite({ projectRoot: PROJECT_ROOT, slotId: target }, ports);
+    if (target === "game") await offerGameLog(PROJECT_ROOT, result, ports);
+  } else if (command === "games" && target === "add") {
+    const result = await runAddGame({ projectRoot: PROJECT_ROOT }, ports);
+    await offerPlaying(PROJECT_ROOT, result, ports);
+  } else {
+    throw new Error(usage);
+  }
 }
 
 main().catch((error: unknown) => {

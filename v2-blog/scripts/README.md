@@ -40,9 +40,37 @@ replacing an occupant clears the folder and writes the new files in place. The
 previous occupant's files stay in git history. `previewUrl` / `coverUrl` are
 constant per slot.
 
+### games add — add or update a Game log entry
+
+```bash
+npm run fav -- games add
+```
+
+Asks for the title, then checks `src/games/<slug>.md`. A new game runs the
+same source/approve pipeline as the game slot (IGDB box art, a yt-dlp clip or
+a manual source), then asks platform (IGDB's platforms are offered, plus free
+text), year played, status and Mood (closed sets from `src/_data/gameLog.js`).
+It writes the entry with an **empty body** and opens it in `$VISUAL` /
+`$EDITOR` (or the macOS default text editor): the content test fails until the
+prose is written, so a forgotten entry never ships. A game already in the log
+switches to update mode: status, Mood, platform and (on request) media change
+in place, every other line and the body stay untouched.
+
+Entry media lives in its own folder, mirroring the slot folders:
+
+```text
+src/assets/games/<slug>/preview.jpg | preview.mp4
+```
+
+The two sides offer each other at the end, never writing without a yes:
+`fav set game` offers to add/update the game in the Game log, and `games add`
+offers to make it the Playing Favorite. Either way the processed file is
+copied, not downloaded again, and never shared by URL.
+
 Only one update can write at a time. If a run is forcibly terminated, check
-that no `fav set` process is active before recovering `.fav-update/` in the
-project root. Its slot folder, if present, contains the previous media.
+that no `fav` process is active before recovering `.fav-update/` in the
+project root. Its slot (or `game-log-<slug>`) folder, if present, contains the
+previous media.
 Compare the current media with `personal.json`, restore the backup if needed,
 then remove the recovery directory before retrying.
 

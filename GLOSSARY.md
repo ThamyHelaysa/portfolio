@@ -101,7 +101,7 @@ A short (~5s) faded cut of a track — the thing an audio Media preview plays. T
 _Avoid_: song, track (that's the whole recording), sample, snippet
 
 **Game log**:
-The all-time record of games played — one entry per game, carrying its platform, factual play state (status), a single Mood, and freeform prose (opinions, tips). Distinct from the `Playing` Favorite, which only names the current game.
+The all-time record of games played — one entry per game, carrying its platform, factual play state (status), a single Mood, and freeform prose (opinions, tips). Distinct from the `Playing` Favorite, which only names the current game. Each entry owns its media folder, `src/assets/games/<slug>/`; `fav games add` writes entries and copies media to or from the Playing Favorite on request.
 _Avoid_: games list, collection (overloaded by Eleventy), library
 
 **Mood**:

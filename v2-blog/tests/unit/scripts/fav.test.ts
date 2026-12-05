@@ -44,6 +44,9 @@ function favoritePorts(
   return {
     promptText: async () => "",
     chooseSource: async () => "manual",
+    selectOption: async (_message, choices) => choices[0].id,
+    confirm: async () => false,
+    openEditor: async () => undefined,
     pickCandidate: async () => null,
     acquireCandidate: async (_source, directory) =>
       path.join(directory, "candidate.png"),
@@ -108,10 +111,10 @@ describe("Favorite CLI helpers", () => {
         await copyFile(...args);
         await expect(update("Second", otherSlot)).rejects.toThrow(/update.*in progress/i);
       });
-      await expect(update("First")).resolves.toBe("updated");
+      await expect(update("First")).resolves.toMatchObject({ status: "updated" });
       expect(JSON.parse(await readFile(dataPath, "utf8")).favorites[0].title).toBe("First");
       expect(await readFile(path.join(slotDirectory, "preview.jpg"), "utf8")).toBe("First");
-      await expect(update("Retry")).resolves.toBe("updated");
+      await expect(update("Retry")).resolves.toMatchObject({ status: "updated" });
     } finally {
       await rm(projectRoot, { recursive: true, force: true });
     }
@@ -281,7 +284,7 @@ describe("Favorite CLI helpers", () => {
         }),
       );
 
-      expect(result).toBe("cancelled");
+      expect(result).toEqual({ status: "cancelled" });
       expect(events).toEqual(["acquire", "preview", "approve"]);
       expect(processed).toBe(false);
       await expect(readFile(dataPath, "utf8")).resolves.toBe(before);
@@ -426,7 +429,7 @@ describe("Favorite CLI helpers", () => {
         }),
       );
 
-      await expect(update).resolves.toBe("updated");
+      await expect(update).resolves.toMatchObject({ status: "updated" });
       expect(logged.at(-1)).toBe('Updated Favorite slot "game".');
       expect(
         parse.mock.calls.filter(([contents]) => contents === initialContents),
@@ -670,7 +673,7 @@ describe("Favorite CLI helpers", () => {
           processImage: async (_candidatePath, outputPath) =>
             writeFile(outputPath, "new image"),
         }),
-      )).resolves.toBe("updated");
+      )).resolves.toMatchObject({ status: "updated" });
 
       await expect(fs.readdir(slotDirectory)).resolves.toEqual(["preview.jpg"]);
       await expect(
@@ -760,7 +763,7 @@ describe("Favorite CLI helpers", () => {
         }),
       );
 
-      expect(result).toBe("updated");
+      expect(result).toMatchObject({ status: "updated" });
       // The pick carries both media URLs, so only the search and cut were prompted.
       expect(prompts).toEqual(["query", "offset"]);
       expect(sources).toEqual([
@@ -860,7 +863,7 @@ describe("Favorite CLI helpers", () => {
         acquireCandidate,
         approveCandidate: async (_candidatePath, mediaType) => mediaType === "video",
         processVideo,
-      }))).resolves.toBe("updated");
+      }))).resolves.toMatchObject({ status: "updated" });
 
       // Both sources stay on offer: the pick decides box art or clip.
       expect(sourceChoices).toEqual(["igdb", "yt-dlp", "manual"]);
@@ -937,7 +940,7 @@ describe("Favorite CLI helpers", () => {
         processAudio,
         processImage: async (_candidatePath, outputPath) =>
           writeFile(outputPath, "cover"),
-      }))).resolves.toBe("updated");
+      }))).resolves.toMatchObject({ status: "updated" });
 
       expect(prompts).toEqual(["query", "title", "details", "offset", "source"]);
       expect(acquired).toEqual([[url, true], ["/tmp/cover.png", false]]);
@@ -1001,7 +1004,7 @@ describe("Favorite CLI helpers", () => {
         }),
       );
 
-      expect(result).toBe("updated");
+      expect(result).toMatchObject({ status: "updated" });
       expect(prompts).toEqual(["query", "title", "details"]);
       const written = JSON.parse(await readFile(dataPath, "utf8"));
       expect(written.favorites[0]).toMatchObject({
@@ -1067,7 +1070,7 @@ describe("Favorite CLI helpers", () => {
         }),
       );
 
-      expect(result).toBe("updated");
+      expect(result).toMatchObject({ status: "updated" });
       expect(prompts).toEqual(["query", "title", "details", "source"]);
     } finally {
       vi.unstubAllGlobals();

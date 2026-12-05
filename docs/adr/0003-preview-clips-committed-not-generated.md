@@ -44,6 +44,7 @@ src/assets/favorites/<slot-id>/
 
 - `fav set <slot>` clears the slot folder and writes the processed files in place, so a replaced occupant (or a Preview type change) never leaves an orphan, and no reference scan or deletion prompt is needed. `previewUrl` / `coverUrl` are constant per slot.
 - The folder is private to the Favorite: nothing outside it links into `assets/favorites/`. Reusing media between a Favorite and a Game log entry copies the processed file; it never shares a URL.
+- Game log entries follow the same rule with one folder per entry, `src/assets/games/<slug>/preview.jpg | preview.mp4`, written by `fav games add` (added 2026-12-04).
 - A replaced occupant's files are gone from disk and kept in git history. Same URL with new bytes is safe to cache: only `/assets/fonts/*` is `immutable`; everything else revalidates by ETag on Netlify.
 
 ## Amendment (2026-12-04): IGDB replaces RAWG for games

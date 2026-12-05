@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { keystrokeDelays, typewriter } from "../../../src/_helpers/typewriter.ts";
+import { keystrokeDelays, typewriter, typingBudget } from "../../../src/_helpers/typewriter.ts";
 
 const MARKUP = `Hello, <user-fakeid></user-fakeid><br>I like <a href="/blog">writing</a>.`;
 const TEXT = "Hello, I like writing.";
@@ -20,9 +20,10 @@ function setGate(matches: boolean) {
   });
 }
 
-/** Text the highlight no longer hides. */
+/** Text of `el` the highlight no longer hides. */
 function typedText(el: HTMLElement): string {
-  const [untyped] = highlights.get("typewriter")!;
+  const untyped = [...(highlights.get("typewriter") ?? [])].find((r) => el.contains(r.endContainer));
+  if (!untyped) return el.textContent ?? "";
   const range = document.createRange();
   range.setStart(el, 0);
   range.setEnd(untyped.startContainer, untyped.startOffset);
@@ -60,7 +61,7 @@ describe("typewriter", () => {
     setGate(false);
     const el = title();
 
-    await typewriter(el);
+    await typewriter([el]);
 
     expect(el.dataset.typewriter).toBe("done");
     expect(highlights.size).toBe(0);
@@ -71,7 +72,7 @@ describe("typewriter", () => {
     vi.stubGlobal("CSS", {});
     const el = title();
 
-    await typewriter(el);
+    await typewriter([el]);
 
     expect(el.dataset.typewriter).toBe("done");
   });
@@ -80,7 +81,7 @@ describe("typewriter", () => {
     vi.mocked(performance.now).mockReturnValue(4500);
     const el = title();
 
-    await typewriter(el);
+    await typewriter([el]);
 
     expect(el.dataset.typewriter).toBe("done");
     expect(highlights.size).toBe(0);
@@ -93,7 +94,7 @@ describe("typewriter", () => {
     const reveal = vi.fn(() => new Promise<void>((resolve) => (finishReveal = resolve)));
     Object.assign(fakeid, { reveal });
 
-    const done = typewriter(el);
+    const done = typewriter([el]);
 
     expect(el.dataset.typewriter).toBe("typing");
     expect(fakeid.hasAttribute("defer-reveal")).toBe(true);
@@ -116,10 +117,40 @@ describe("typewriter", () => {
     const el = title();
     const fakeid = el.querySelector("user-fakeid")!;
 
-    await typewriter(el);
+    await typewriter([el]);
 
     expect(fakeid.hasAttribute("defer-reveal")).toBe(false);
     expect(el.dataset.typewriter).toBe("done");
+  });
+
+  it("hides every element at once, then types them one after another", async () => {
+    document.body.innerHTML = `<h1 data-typewriter>Hi <user-fakeid></user-fakeid>there.</h1><p data-typewriter>Second line.</p>`;
+    const [first, second] = [...document.querySelectorAll<HTMLElement>("[data-typewriter]")];
+    let finishReveal!: () => void;
+    Object.assign(first.querySelector("user-fakeid")!, {
+      reveal: () => new Promise<void>((resolve) => (finishReveal = resolve)),
+    });
+
+    const done = typewriter([first, second]);
+
+    expect([first.dataset.typewriter, second.dataset.typewriter]).toEqual(["typing", "typing"]);
+    await vi.waitFor(() => expect(finishReveal).toBeDefined());
+    expect(typedText(first)).toBe("Hi ");
+    expect(typedText(second)).toBe("");
+
+    finishReveal();
+    await done;
+
+    expect([first.dataset.typewriter, second.dataset.typewriter]).toEqual(["done", "done"]);
+    expect(highlights.has("typewriter")).toBe(false);
+  });
+});
+
+describe("typingBudget", () => {
+  it("scales with length within its bounds", () => {
+    expect(typingBudget(150)).toBe(3150);
+    expect(typingBudget(5)).toBe(800);
+    expect(typingBudget(1000)).toBe(5000);
   });
 });
 

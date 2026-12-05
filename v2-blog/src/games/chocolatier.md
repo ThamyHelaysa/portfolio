@@ -4,7 +4,7 @@ platform: "PC"
 yearPlayed: 2026
 status: "replaying"
 mood: "loved"
-previewUrl: "/assets/images/previews/chocolatier-2.jpg"
+previewUrl: "/assets/games/chocolatier/preview.jpg"
 previewType: "image"
 ---
 

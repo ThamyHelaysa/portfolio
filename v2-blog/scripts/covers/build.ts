@@ -9,7 +9,7 @@
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import sharp from "sharp";
+import sharp, { type Sharp } from "sharp";
 import {
   type AsciiFace,
   COVER_ROWS,
@@ -68,7 +68,7 @@ export function artDirectory(projectRoot: string, id: string): string {
   return path.join(projectRoot, "src", "assets", "books", id);
 }
 
-async function grid(image: sharp.Sharp): Promise<PixelGrid> {
+async function grid(image: Sharp): Promise<PixelGrid> {
   const { data, info } = await image.removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const pixels: Rgb[] = [];
   for (let i = 0; i < info.width * info.height; i++) {

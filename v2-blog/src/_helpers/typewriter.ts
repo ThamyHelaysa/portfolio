@@ -14,33 +14,19 @@ import type { UserFakeID } from "../components/user-fake-id.ts";
 const GATE = "(scripting: enabled) and (prefers-reduced-motion: no-preference)";
 /** The CSS fail-safe delay: past it the real text already shows. */
 const FAILSAFE_MS = 4000;
-/** Average per key: lower and most keys land under one frame, flattening the rhythm. */
-const MS_PER_KEY = 21;
-const MIN_MS = 800;
-const MAX_MS = 5000;
+/** Base interval between keys; total time follows from the text length, uncapped. */
+const KEY_MS = 50;
+/** Each key picks a random interval within ±30% of the base. */
+const VARIANCE = 0.3;
 
-/** Per-element budget: short lines don't crawl, long ones don't lock their links for ages. */
-export const typingBudget = (keyCount: number): number =>
-  Math.min(MAX_MS, Math.max(MIN_MS, keyCount * MS_PER_KEY));
-
-/**
- * Human-ish rhythm: skewed jitter per key, slower shifted keys, a beat before
- * each word, longer pauses after punctuation, rare hesitations. Scaled to
- * `totalMs` so the run (and the links' pointer lock) stays predictable.
- */
-export function keystrokeDelays(keys: string[], totalMs: number): number[] {
-  const weights = keys.map((key, i) => {
-    const prev = keys[i - 1] ?? "";
-    let weight = Math.exp(Math.random() - 0.5); // 0.6–1.65, long tail like real intervals
-    if (/[A-Z*"]/.test(key)) weight *= 1.5; // shifted keys
-    if (/\s/.test(prev)) weight *= 2;
-    if (/[,;:]/.test(prev)) weight *= 8;
-    if (/[.!?]/.test(prev)) weight *= 14;
-    if (Math.random() < 0.03) weight *= 4;
-    return weight;
+/** Per-key intervals: varied around the base, a beat before each word, `.` and `;` slightly quicker. */
+export function keystrokeDelays(keys: string[]): number[] {
+  return keys.map((key, i) => {
+    let delay = KEY_MS * (1 + (Math.random() * 2 - 1) * VARIANCE);
+    if (/\s/.test(keys[i - 1] ?? "")) delay *= 2;
+    if (/[.;]/.test(key)) delay *= 0.8;
+    return delay;
   });
-  const scale = totalMs / weights.reduce((sum, weight) => sum + weight, 0);
-  return weights.map((weight) => weight * scale);
 }
 
 const nextFrame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
@@ -107,7 +93,7 @@ function prepare(title: HTMLElement, untyped: Highlight): () => Promise<void> {
       caret.style.height = `${rect.height}px`;
     };
 
-    const delays = keystrokeDelays(keys, typingBudget(keys.length));
+    const delays = keystrokeDelays(keys);
     let typed = 0;
     let carry = 0;
     let clock = await nextFrame();

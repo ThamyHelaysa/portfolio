@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { keystrokeDelays, typewriter, typingBudget } from "../../../src/_helpers/typewriter.ts";
+import { keystrokeDelays, typewriter } from "../../../src/_helpers/typewriter.ts";
 
 const MARKUP = `Hello, <user-fakeid></user-fakeid><br>I like <a href="/blog">writing</a>.`;
 const TEXT = "Hello, I like writing.";
@@ -146,27 +146,21 @@ describe("typewriter", () => {
   });
 });
 
-describe("typingBudget", () => {
-  it("scales with length within its bounds", () => {
-    expect(typingBudget(150)).toBe(3150);
-    expect(typingBudget(5)).toBe(800);
-    expect(typingBudget(1000)).toBe(5000);
-  });
-});
-
 describe("keystrokeDelays", () => {
-  it("pauses after punctuation and before words, slows shifted keys, and fits the budget", () => {
-    vi.spyOn(Math, "random").mockReturnValue(0.5); // no jitter, no hesitation
+  it("beats before each word and quickens only . and ;", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.5); // no variance
 
-    const delays = keystrokeDelays(["a", "b", ",", " ", "c", ".", " ", "D"], 3100);
+    const delays = keystrokeDelays(["a", ",", " ", "c", ".", " ", "D", ";"]);
 
-    expect(delays).toEqual([100, 100, 100, 800, 200, 100, 1400, 300]);
+    expect(delays).toEqual([60, 60, 60, 120, 48, 60, 120, 48]);
   });
 
-  it("always sums to the budget whatever the jitter", () => {
-    const keys = Array.from("Hello, I like games. Dont be shy");
-    const total = keystrokeDelays(keys, 3200).reduce((sum, delay) => sum + delay, 0);
+  it("varies each key within ±30% of the base", () => {
+    const random = vi.spyOn(Math, "random");
 
-    expect(total).toBeCloseTo(3200);
+    random.mockReturnValue(0);
+    expect(keystrokeDelays(["a"])[0]).toBeCloseTo(42);
+    random.mockReturnValue(0.999999);
+    expect(keystrokeDelays(["a"])[0]).toBeCloseTo(78);
   });
 });

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { typewriter } from "../../../src/_helpers/typewriter.ts";
+import { keystrokeDelays, typewriter } from "../../../src/_helpers/typewriter.ts";
 
 const MARKUP = `Hello, <user-fakeid></user-fakeid><br>I like <a href="/blog">writing</a>.`;
 const TEXT = "Hello, I like writing.";
@@ -120,5 +120,22 @@ describe("typewriter", () => {
 
     expect(fakeid.hasAttribute("defer-reveal")).toBe(false);
     expect(el.dataset.typewriter).toBe("done");
+  });
+});
+
+describe("keystrokeDelays", () => {
+  it("pauses after punctuation and before words, slows shifted keys, and fits the budget", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.5); // no jitter, no hesitation
+
+    const delays = keystrokeDelays(["a", "b", ",", " ", "c", ".", " ", "D"], 3100);
+
+    expect(delays).toEqual([100, 100, 100, 800, 200, 100, 1400, 300]);
+  });
+
+  it("always sums to the budget whatever the jitter", () => {
+    const keys = Array.from("Hello, I like games. Dont be shy");
+    const total = keystrokeDelays(keys, 3200).reduce((sum, delay) => sum + delay, 0);
+
+    expect(total).toBeCloseTo(3200);
   });
 });

@@ -13,7 +13,28 @@ import type { UserFakeID } from "../components/user-fake-id.ts";
 const GATE = "(scripting: enabled) and (prefers-reduced-motion: no-preference)";
 /** The CSS fail-safe delay: past it the real text already shows. */
 const FAILSAFE_MS = 4000;
-const TYPING_MS = 2000;
+/** Whole-title budget. Below ~3s most keys land under one frame and the rhythm flattens out. */
+const TYPING_MS = 3200;
+
+/**
+ * Human-ish rhythm: skewed jitter per key, slower shifted keys, a beat before
+ * each word, longer pauses after punctuation, rare hesitations. Scaled to
+ * `totalMs` so the run (and the links' pointer lock) stays predictable.
+ */
+export function keystrokeDelays(keys: string[], totalMs: number): number[] {
+  const weights = keys.map((key, i) => {
+    const prev = keys[i - 1] ?? "";
+    let weight = Math.exp(Math.random() - 0.5); // 0.6–1.65, long tail like real intervals
+    if (/[A-Z*"]/.test(key)) weight *= 1.5; // shifted keys
+    if (/\s/.test(prev)) weight *= 2;
+    if (/[,;:]/.test(prev)) weight *= 8;
+    if (/[.!?]/.test(prev)) weight *= 14;
+    if (Math.random() < 0.03) weight *= 4;
+    return weight;
+  });
+  const scale = totalMs / weights.reduce((sum, weight) => sum + weight, 0);
+  return weights.map((weight) => weight * scale);
+}
 
 const nextFrame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
 
@@ -28,13 +49,17 @@ export async function typewriter(title: HTMLElement): Promise<void> {
 
   // One keystroke per visible char or whitespace run (source indentation collapses).
   const stops: Array<[Text, number]> = [];
+  const keys: string[] = [];
   let pauseAt = -1;
   const walker = document.createTreeWalker(title, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
   while (walker.nextNode()) {
     const node = walker.currentNode;
     if (node === fakeid) pauseAt = stops.length;
     if (node instanceof Text) {
-      for (const match of node.data.matchAll(/\s+|\S/gu)) stops.push([node, match.index! + match[0].length]);
+      for (const match of node.data.matchAll(/\s+|\S/gu)) {
+        stops.push([node, match.index! + match[0].length]);
+        keys.push(match[0]);
+      }
     }
   }
 
@@ -65,7 +90,7 @@ export async function typewriter(title: HTMLElement): Promise<void> {
   // Same frame as the highlight: drops the hiding fill and cancels the fail-safe.
   title.dataset.typewriter = "typing";
 
-  const perStop = TYPING_MS / Math.max(1, stops.length);
+  const delays = keystrokeDelays(keys, TYPING_MS);
   let typed = 0;
   let carry = 0;
   let clock = await nextFrame();
@@ -82,9 +107,8 @@ export async function typewriter(title: HTMLElement): Promise<void> {
     const now = await nextFrame();
     carry += now - clock;
     clock = now;
-    const add = Math.floor(carry / perStop);
-    carry -= add * perStop;
-    typed = Math.min(pauseAt > typed ? pauseAt : stops.length, typed + add);
+    const limit = pauseAt > typed ? pauseAt : stops.length;
+    while (typed < limit && carry >= delays[typed]) carry -= delays[typed++];
     show(typed);
   }
 

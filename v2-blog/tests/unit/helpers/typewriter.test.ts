@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { keystrokeDelays, typewriter } from "../../../src/_helpers/typewriter.ts";
+import { KEY_MS, keystrokeDelays, typewriter } from "../../../src/_helpers/typewriter.ts";
 
 const MARKUP = `Hello, <user-fakeid></user-fakeid><br>I like <a href="/blog">writing</a>.`;
 const TEXT = "Hello, I like writing.";
@@ -99,7 +99,9 @@ describe("typewriter", () => {
     expect(el.dataset.typewriter).toBe("typing");
     expect(fakeid.hasAttribute("defer-reveal")).toBe(true);
     expect(typedText(el)).toBe("");
-    expect(el.querySelector(".typewriter-caret")?.getAttribute("aria-hidden")).toBe("true");
+    const caret = el.querySelector<HTMLElement>(".typewriter-caret")!;
+    expect(caret.getAttribute("aria-hidden")).toBe("true");
+    expect(caret.hasAttribute("data-idle")).toBe(false);
 
     await vi.waitFor(() => expect(reveal).toHaveBeenCalledOnce());
     expect(typedText(el)).toBe("Hello, ");
@@ -109,7 +111,9 @@ describe("typewriter", () => {
 
     expect(el.dataset.typewriter).toBe("done");
     expect(highlights.has("typewriter")).toBe(false);
-    expect(el.querySelector(".typewriter-caret")).toBeNull();
+    expect(caret.isConnected).toBe(true);
+    expect(caret.hasAttribute("data-idle")).toBe(true); // rests and blinks
+    expect(caret.style.translate).toBe("");
     expect(el.textContent).toBe(TEXT);
   });
 
@@ -142,6 +146,8 @@ describe("typewriter", () => {
     await done;
 
     expect([first.dataset.typewriter, second.dataset.typewriter]).toEqual(["done", "done"]);
+    expect(document.querySelectorAll(".typewriter-caret")).toHaveLength(1);
+    expect(second.querySelector(".typewriter-caret")).not.toBeNull();
     expect(highlights.has("typewriter")).toBe(false);
   });
 });
@@ -152,15 +158,15 @@ describe("keystrokeDelays", () => {
 
     const delays = keystrokeDelays(["a", ",", " ", "c", ".", " ", "D", ";"]);
 
-    expect(delays).toEqual([60, 60, 60, 120, 48, 60, 120, 48]);
+    expect(delays).toEqual([1, 1, 1, 2, 0.8, 1, 2, 0.8].map((factor) => factor * KEY_MS));
   });
 
   it("varies each key within ±30% of the base", () => {
     const random = vi.spyOn(Math, "random");
 
     random.mockReturnValue(0);
-    expect(keystrokeDelays(["a"])[0]).toBeCloseTo(42);
+    expect(keystrokeDelays(["a"])[0]).toBeCloseTo(KEY_MS * 0.7);
     random.mockReturnValue(0.999999);
-    expect(keystrokeDelays(["a"])[0]).toBeCloseTo(78);
+    expect(keystrokeDelays(["a"])[0]).toBeCloseTo(KEY_MS * 1.3);
   });
 });

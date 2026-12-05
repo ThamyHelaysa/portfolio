@@ -553,7 +553,8 @@ a[data-scramble] {
   transition: opacity 300ms ease;
 }
 
-[data-typewriter="typing"] {
+/* Caret containing block, also after "done": the resting caret stays inside. */
+[data-typewriter] {
   position: relative;
 }
 
@@ -561,13 +562,20 @@ a[data-scramble] {
   color: transparent;
 }
 
-/* Out of flow: never touches wrapping. JS translates it after the last typed char. */
+/* Out of flow: never touches wrapping. JS translates it after the last typed char;
+   steady while typing. */
 .typewriter-caret {
   position: absolute;
   inset: 0 auto auto 0;
   inline-size: .06em;
+  block-size: 1lh;
   background: currentcolor;
   pointer-events: none;
+}
+
+/* Done: static position (right after the last char, through any reflow), blinking. */
+.typewriter-caret[data-idle] {
+  inset: auto;
   animation: typewriter-blink 1s step-end infinite;
 }
 

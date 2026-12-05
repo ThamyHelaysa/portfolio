@@ -15,7 +15,7 @@ const GATE = "(scripting: enabled) and (prefers-reduced-motion: no-preference)";
 /** The CSS fail-safe delay: past it the real text already shows. */
 const FAILSAFE_MS = 4000;
 /** Base interval between keys; total time follows from the text length, uncapped. */
-const KEY_MS = 50;
+export const KEY_MS = 50;
 /** Each key picks a random interval within ±30% of the base. */
 const VARIANCE = 0.3;
 
@@ -39,14 +39,22 @@ export async function typewriter(titles: HTMLElement[]): Promise<void> {
 
   // One highlight, one range per element: all swap fill for highlight in this frame.
   const untyped = new Highlight();
-  const runs = titles.map((title) => prepare(title, untyped));
+  // One caret, handed from element to element; steady while typing.
+  const caret = document.createElement("span");
+  caret.className = "typewriter-caret";
+  caret.setAttribute("aria-hidden", "true");
+  const runs = titles.map((title) => prepare(title, untyped, caret));
   CSS.highlights.set("typewriter", untyped);
   for (const run of runs) await run();
   CSS.highlights.delete("typewriter");
+
+  // Rests after the last char at its static position (follows reflow) and blinks (CSS).
+  caret.style.translate = "";
+  caret.dataset.idle = "";
 }
 
 /** Hides `title` behind its own range now (cancelling the fail-safe); returns its typing run. */
-function prepare(title: HTMLElement, untyped: Highlight): () => Promise<void> {
+function prepare(title: HTMLElement, untyped: Highlight, caret: HTMLElement): () => Promise<void> {
   const fakeid = title.querySelector<UserFakeID>("user-fakeid");
   fakeid?.setAttribute("defer-reveal", "");
 
@@ -73,9 +81,6 @@ function prepare(title: HTMLElement, untyped: Highlight): () => Promise<void> {
   title.dataset.typewriter = "typing";
 
   return async () => {
-    const caret = document.createElement("span");
-    caret.className = "typewriter-caret";
-    caret.setAttribute("aria-hidden", "true");
     title.append(caret);
 
     const last = document.createRange();
@@ -89,8 +94,9 @@ function prepare(title: HTMLElement, untyped: Highlight): () => Promise<void> {
       const rect = Array.from(last.getClientRects()).at(-1);
       if (!rect?.height) return; // collapsed whitespace: the caret stays put
       const box = title.getBoundingClientRect();
-      caret.style.translate = `${rect.right - box.left}px ${rect.top - box.top}px`;
-      caret.style.height = `${rect.height}px`;
+      // Centred on the char like its line box (the caret is 1lh): no jump when it comes to rest.
+      const top = rect.top - box.top + (rect.height - caret.offsetHeight) / 2;
+      caret.style.translate = `${rect.right - box.left}px ${top}px`;
     };
 
     const delays = keystrokeDelays(keys);
@@ -115,7 +121,6 @@ function prepare(title: HTMLElement, untyped: Highlight): () => Promise<void> {
       show(typed);
     }
 
-    caret.remove();
     untyped.delete(range);
     title.dataset.typewriter = "done";
   };

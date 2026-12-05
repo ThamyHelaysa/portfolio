@@ -5,7 +5,7 @@ import { typewriter } from "../../../src/_helpers/typewriter.ts";
 const MARKUP = `Hello, <user-fakeid></user-fakeid><br>I like <a href="/blog">writing</a>.`;
 const TEXT = "Hello, I like writing.";
 
-let highlights: Map<string, Set<StaticRange>>;
+let highlights: Map<string, Set<Range>>;
 
 function title(): HTMLElement {
   document.body.innerHTML = `<h1 data-typewriter>${MARKUP}</h1>`;
@@ -34,7 +34,14 @@ beforeEach(() => {
   vi.spyOn(performance, "now").mockReturnValue(100);
   highlights = new Map();
   vi.stubGlobal("CSS", { highlights });
-  vi.stubGlobal("Highlight", class extends Set<StaticRange> {});
+  vi.stubGlobal(
+    "Highlight",
+    class extends Set<Range> {
+      constructor(...ranges: Range[]) {
+        super(ranges);
+      }
+    },
+  );
   Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
   let now = 0;
   vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {

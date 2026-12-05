@@ -43,14 +43,15 @@ export async function typewriter(title: HTMLElement): Promise<void> {
   caret.setAttribute("aria-hidden", "true");
   title.append(caret);
 
-  const untyped = new Highlight();
+  // Live Range, not StaticRange: WebKit accepts a StaticRange in a Highlight but never paints it.
+  const untyped = document.createRange();
+  untyped.selectNodeContents(title);
+  const last = document.createRange();
   const show = (typed: number) => {
-    const [node, offset] = typed ? stops[typed - 1] : [title, 0];
-    untyped.clear();
-    untyped.add(new StaticRange({ startContainer: node, startOffset: offset, endContainer: title, endOffset: title.childNodes.length }));
     if (!typed) return;
+    const [node, offset] = stops[typed - 1];
+    untyped.setStart(node, offset);
 
-    const last = document.createRange();
     last.setStart(node, offset - 1);
     last.setEnd(node, offset);
     const rect = Array.from(last.getClientRects()).at(-1);
@@ -60,8 +61,7 @@ export async function typewriter(title: HTMLElement): Promise<void> {
     caret.style.height = `${rect.height}px`;
   };
 
-  show(0);
-  CSS.highlights.set("typewriter", untyped);
+  CSS.highlights.set("typewriter", new Highlight(untyped));
   // Same frame as the highlight: drops the hiding fill and cancels the fail-safe.
   title.dataset.typewriter = "typing";
 

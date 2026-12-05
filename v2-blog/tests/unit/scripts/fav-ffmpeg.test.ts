@@ -44,7 +44,7 @@ describe("Favorite ffmpeg diagnostics", () => {
   });
 
   it("keeps successful ffmpeg runs quiet", async () => {
-    execFileMock.mockImplementation((_file, _args, callback) => callback(null));
+    execFileMock.mockImplementation((_file, _args, callback) => callback(null, { stdout: "", stderr: "" }));
     const stderr = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     await expect(runFfmpeg(["-version"])).resolves.toBeUndefined();

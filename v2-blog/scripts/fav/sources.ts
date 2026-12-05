@@ -1,3 +1,5 @@
+import { runTool } from "./ffmpeg.ts";
+
 const ITUNES_SEARCH = "https://itunes.apple.com/search";
 const OPENLIBRARY_SEARCH = "https://openlibrary.org/search.json";
 const OPENLIBRARY_COVERS = "https://covers.openlibrary.org/b";
@@ -5,6 +7,8 @@ const IGDB_TOKEN = "https://id.twitch.tv/oauth2/token";
 const IGDB_GAMES = "https://api.igdb.com/v4/games";
 const IGDB_IMAGES = "https://images.igdb.com/igdb/image/upload";
 const CANDIDATE_LIMIT = 8;
+/** The issue's `ytsearch5:`; each result costs yt-dlp a page parse. */
+const YT_SEARCH_LIMIT = 5;
 
 export interface SourceCandidate {
   /** Occupant title the pick prefills. */
@@ -17,6 +21,10 @@ export interface SourceCandidate {
   imageUrl?: string;
   /** Audio excerpt to download, when the source offers one. */
   audioUrl?: string;
+  /** Video to cut a Preview clip from, when the source offers one. */
+  videoUrl?: string;
+  /** The media URLs are pages yt-dlp downloads from, not media files. */
+  ytDlp?: boolean;
   /** Full platform names, when the source knows them (the Game log reuses them). */
   platforms?: string[];
 }
@@ -280,4 +288,51 @@ export async function searchIgdbGames(
         platforms: platforms.flatMap((p) => (p.name ? [p.name] : [])),
       };
     });
+}
+
+/**
+ * Builds the pick for a page yt-dlp can download, as audio or video.
+ *
+ * Occupant text stays blank so the CLI asks for it: a video's title names
+ * the upload ("… (Official Video)", "Part 1 of 2"), not the album or game.
+ */
+export function ytDlpPageCandidate(url: string, label = url): SourceCandidate {
+  return { title: "", details: "", label, audioUrl: url, videoUrl: url, ytDlp: true };
+}
+
+interface YtDlpEntry {
+  title?: string;
+  channel?: string;
+  uploader?: string;
+  duration?: number;
+  url?: string;
+}
+
+/**
+ * Searches YouTube through yt-dlp for audio or gameplay to cut from.
+ *
+ * `--flat-playlist` reads only the results page, so the search downloads no
+ * media and stays a pure lookup like the other adapters.
+ */
+export async function searchYouTube(query: string): Promise<SourceCandidate[]> {
+  const stdout = await runTool("yt-dlp", [
+    "--flat-playlist",
+    "-J",
+    "--",
+    `ytsearch${YT_SEARCH_LIMIT}:${query}`,
+  ]);
+  const payload = JSON.parse(stdout) as { entries?: YtDlpEntry[] };
+  return (payload.entries ?? [])
+    .filter((entry) => entry.title && entry.url)
+    .map((entry) =>
+      ytDlpPageCandidate(
+        entry.url as string,
+        [
+          `${entry.title} — ${entry.channel ?? entry.uploader ?? "unknown channel"}`,
+          formatTrackTime(
+            typeof entry.duration === "number" ? entry.duration * 1000 : undefined,
+          ),
+        ].join(" · "),
+      ),
+    );
 }

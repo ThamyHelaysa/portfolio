@@ -6,9 +6,10 @@ import { promisify } from "node:util";
 import {
   acquireCandidate,
   type CandidateMediaType,
+  MEDIA_NOUNS,
 } from "./fav/acquisition.ts";
-import { runFfmpeg } from "./fav/ffmpeg.ts";
-import { FAVORITE_SLOT_IDS } from "./fav/helpers.ts";
+import { probeDuration, runFfmpeg, runTool } from "./fav/ffmpeg.ts";
+import { FAVORITE_SLOT_IDS, parseTime } from "./fav/helpers.ts";
 import type { SourceCandidate } from "./fav/sources.ts";
 import {
   type FavoriteWorkflowPorts,
@@ -21,6 +22,8 @@ import {
 const AUDIO_EXCERPT_SECONDS = 5;
 /** Fade applied at both ends, matching scripts/audio-preview.js. */
 const AUDIO_FADE_SECONDS = 0.3;
+/** Seconds of the acquired video that become the Preview clip, as scripts/generate-previews.js. */
+const CLIP_SECONDS = 3;
 
 const execFileAsync = promisify(execFile);
 const PROJECT_ROOT = path.resolve(
@@ -36,16 +39,25 @@ function validateRequired(value: string): true | string {
 }
 
 /**
- * Prompts for one required text field.
+ * Rejects a start offset that is neither seconds nor clock notation.
+ */
+function validateTime(value: string): true | string {
+  return Number.isNaN(parseTime(value)) ? "Use seconds (71.5) or m:ss (1:55)." : true;
+}
+
+/**
+ * Prompts for one required text field; a start offset defaults to the top.
  */
 async function promptRequiredText(
-  _field: PromptField,
+  field: PromptField,
   message: string,
 ): Promise<string> {
+  const offset = field === "offset";
   return (
     await input({
       message,
-      validate: validateRequired,
+      default: offset ? "0" : undefined,
+      validate: offset ? validateTime : validateRequired,
     })
   ).trim();
 }
@@ -93,7 +105,7 @@ async function approveCandidate(
   mediaType: CandidateMediaType,
 ): Promise<boolean> {
   return confirm({
-    message: mediaType === "audio" ? "Use this audio?" : "Use this image?",
+    message: `Use this ${MEDIA_NOUNS[mediaType].toLowerCase()}?`,
     default: false,
   });
 }
@@ -125,16 +137,33 @@ async function processImage(
 }
 
 /**
- * Cuts a short faded excerpt from approved audio.
+ * Refuses a start past the end of the media, where ffmpeg would write an
+ * empty file and still exit 0.
+ */
+async function assertStartInside(
+  candidatePath: string,
+  startSeconds: number,
+): Promise<void> {
+  const duration = await probeDuration(candidatePath);
+  if (startSeconds >= duration) {
+    throw new Error(
+      `Start ${startSeconds}s is past the end of the candidate (${Math.floor(duration)}s).`,
+    );
+  }
+}
+
+/**
+ * Cuts a short faded excerpt from approved audio at the author's offset.
  *
  * Mirrors the bitrate, fade and duration of scripts/audio-preview.js so the
- * committed file sits beside the excerpts already in the repo. Choosing the
- * offset is #151's job; this takes the head of what the source handed over.
+ * committed file sits beside the excerpts already in the repo.
  */
 async function processAudio(
   candidatePath: string,
   outputPath: string,
+  startSeconds: number,
 ): Promise<void> {
+  await assertStartInside(candidatePath, startSeconds);
   const fadeOutStart = Math.max(
     0,
     AUDIO_EXCERPT_SECONDS - AUDIO_FADE_SECONDS,
@@ -145,7 +174,7 @@ async function processAudio(
     "error",
     "-y",
     "-ss",
-    "0",
+    String(startSeconds),
     "-t",
     String(AUDIO_EXCERPT_SECONDS),
     "-i",
@@ -154,6 +183,46 @@ async function processAudio(
     `afade=t=in:d=${AUDIO_FADE_SECONDS},afade=t=out:st=${fadeOutStart}:d=${AUDIO_FADE_SECONDS}`,
     "-b:a",
     "96k",
+    "-map_metadata",
+    "-1",
+    outputPath,
+  ]);
+}
+
+/**
+ * Cuts a short silent Preview clip from approved video at the author's offset.
+ *
+ * Same encoder settings as scripts/generate-previews.js, except the height
+ * rounds to an even number (-2), which libx264 requires.
+ */
+async function processVideo(
+  candidatePath: string,
+  outputPath: string,
+  startSeconds: number,
+): Promise<void> {
+  await assertStartInside(candidatePath, startSeconds);
+  await runFfmpeg([
+    "-hide_banner",
+    "-loglevel",
+    "error",
+    "-y",
+    "-ss",
+    String(startSeconds),
+    "-t",
+    String(CLIP_SECONDS),
+    "-i",
+    candidatePath,
+    "-vf",
+    "scale=640:-2:flags=lanczos",
+    "-an",
+    "-c:v",
+    "libx264",
+    "-preset",
+    "veryfast",
+    "-crf",
+    "28",
+    "-movflags",
+    "+faststart",
     "-map_metadata",
     "-1",
     outputPath,
@@ -178,12 +247,16 @@ async function checkRuntime(): Promise<void> {
     throw new Error("fav requires macOS for candidate preview via open.");
   }
 
-  try {
-    await runFfmpeg(["-version"], { silent: true });
-  } catch {
-    throw new Error(
-      "Missing system dependency: ffmpeg. Install it with `brew install ffmpeg`.",
-    );
+  for (const tool of ["ffmpeg", "yt-dlp"]) {
+    try {
+      await runTool(tool, [tool === "ffmpeg" ? "-version" : "--version"], {
+        silent: true,
+      });
+    } catch {
+      throw new Error(
+        `Missing system dependency: ${tool}. Install it with \`brew install ${tool}\`.`,
+      );
+    }
   }
 }
 
@@ -217,6 +290,7 @@ async function main(): Promise<void> {
     approveCandidate,
     processImage,
     processAudio,
+    processVideo,
     log: logStatus,
   };
   await runSetFavorite({ projectRoot: PROJECT_ROOT, slotId }, ports);

@@ -1,6 +1,6 @@
 # scripts/
 
-Media preview generators. All need `ffmpeg` on PATH; `audio-preview.js` and `fav.ts` also need [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) (`brew install yt-dlp`).
+Media preview generators. All need `ffmpeg` on PATH; `audio-preview.js` also needs [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) (`brew install yt-dlp`), and `fav.ts` needs it only for its yt-dlp source.
 
 ## fav.ts — replace a Favorite occupant
 

@@ -8,7 +8,7 @@ import {
   type CandidateMediaType,
   MEDIA_NOUNS,
 } from "./fav/acquisition.ts";
-import { probeDuration, runFfmpeg, runTool } from "./fav/ffmpeg.ts";
+import { probeDuration, runFfmpeg } from "./fav/ffmpeg.ts";
 import { FAVORITE_SLOT_IDS, parseTime } from "./fav/helpers.ts";
 import type { SourceCandidate } from "./fav/sources.ts";
 import {
@@ -247,16 +247,13 @@ async function checkRuntime(): Promise<void> {
     throw new Error("fav requires macOS for candidate preview via open.");
   }
 
-  for (const tool of ["ffmpeg", "yt-dlp"]) {
-    try {
-      await runTool(tool, [tool === "ffmpeg" ? "-version" : "--version"], {
-        silent: true,
-      });
-    } catch {
-      throw new Error(
-        `Missing system dependency: ${tool}. Install it with \`brew install ${tool}\`.`,
-      );
-    }
+  // yt-dlp is checked when a yt-dlp source runs: most slots never need it.
+  try {
+    await runFfmpeg(["-version"], { silent: true });
+  } catch {
+    throw new Error(
+      "Missing system dependency: ffmpeg. Install it with `brew install ffmpeg`.",
+    );
   }
 }
 

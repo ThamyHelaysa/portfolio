@@ -10,7 +10,9 @@ export interface RunToolOptions {
 
 /**
  * Runs a local media tool (ffmpeg, ffprobe, yt-dlp) and returns its stdout,
- * printing its diagnostic output before propagating a failure.
+ * printing its diagnostic output before propagating a failure. A tool that is
+ * not installed fails with the install step instead, so a dependency only a
+ * few sources use (yt-dlp) is required only when one of them runs.
  */
 export async function runTool(
   command: string,
@@ -21,6 +23,14 @@ export async function runTool(
     const { stdout } = await execFileAsync(command, args);
     return stdout;
   } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      // ffprobe ships inside the ffmpeg formula.
+      const formula = command === "ffprobe" ? "ffmpeg" : command;
+      throw new Error(
+        `Missing system dependency: ${command}. Install it with \`brew install ${formula}\`.`,
+        { cause: error },
+      );
+    }
     if (!options.silent) {
       const failure = error as Error & { stderr?: string };
       console.error(`${command} error:`, failure.stderr || failure);

@@ -12,9 +12,44 @@ vi.mock("node:fs/promises", async (importOriginal) => {
   return { ...mocked, default: mocked };
 });
 
+const { execFileMock } = vi.hoisted(() => ({ execFileMock: vi.fn() }));
+
+vi.mock("node:child_process", () => ({
+  default: { execFile: execFileMock },
+  execFile: execFileMock,
+}));
+
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Favorite candidate acquisition", () => {
+  it.each([
+    ["audio", ["-x", "--audio-format", "mp3"]],
+    ["video", ["-f", "bv*/b", "-S", "vcodec:h264,res:480"]],
+  ] as const)("downloads %s pages through yt-dlp, never a playlist", async (mediaType, format) => {
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    execFileMock.mockImplementation((_file, _args, callback) =>
+      callback(null, { stdout: "/tmp/fav-x/preview.mp4\n", stderr: "" }));
+
+    await expect(acquireCandidate(
+      "https://www.youtube.com/watch?v=abc",
+      "/tmp/fav-x",
+      { mediaType, name: "preview", ytDlp: true },
+    )).resolves.toBe("/tmp/fav-x/preview.mp4");
+
+    const [command, args] = execFileMock.mock.lastCall ?? [];
+    expect(command).toBe("yt-dlp");
+    expect(args).toEqual(expect.arrayContaining([...format, "--no-playlist"]));
+    // The URL sits after "--" so it can never be read as an option.
+    expect(args.slice(-4)).toEqual([
+      "-o",
+      "/tmp/fav-x/preview.%(ext)s",
+      "--",
+      "https://www.youtube.com/watch?v=abc",
+    ]);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it.each([undefined, "1"])("caps streaming downloads with Content-Length %s", async (length) => {
     const directory = await mkdtemp(path.join(tmpdir(), "fav-acquisition-"));
     let chunksRead = 0;

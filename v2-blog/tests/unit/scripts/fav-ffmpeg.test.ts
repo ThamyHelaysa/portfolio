@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { runFfmpeg } from "../../../scripts/fav/ffmpeg.ts";
+import { runFfmpeg, runTool } from "../../../scripts/fav/ffmpeg.ts";
 
 const { execFileMock } = vi.hoisted(() => ({ execFileMock: vi.fn() }));
 
@@ -43,8 +43,22 @@ describe("Favorite ffmpeg diagnostics", () => {
     expect(stderr).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["yt-dlp", "yt-dlp"],
+    ["ffprobe", "ffmpeg"],
+  ])("names the install step when %s is missing", async (command, formula) => {
+    const failure = Object.assign(new Error(`spawn ${command} ENOENT`), { code: "ENOENT" });
+    execFileMock.mockImplementation((_file, _args, callback) => callback(failure));
+    const stderr = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    await expect(runTool(command, ["--version"])).rejects.toThrow(
+      `Missing system dependency: ${command}. Install it with \`brew install ${formula}\`.`,
+    );
+    expect(stderr).not.toHaveBeenCalled();
+  });
+
   it("keeps successful ffmpeg runs quiet", async () => {
-    execFileMock.mockImplementation((_file, _args, callback) => callback(null));
+    execFileMock.mockImplementation((_file, _args, callback) => callback(null, { stdout: "", stderr: "" }));
     const stderr = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     await expect(runFfmpeg(["-version"])).resolves.toBeUndefined();

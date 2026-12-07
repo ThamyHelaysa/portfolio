@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
+  parseTime,
   readFavoriteSlot,
   replaceFavoriteOccupant,
 } from "../../../scripts/fav/helpers.ts";
@@ -43,6 +44,9 @@ function favoritePorts(
   return {
     promptText: async () => "",
     chooseSource: async () => "manual",
+    selectOption: async (_message, choices) => choices[0].id,
+    confirm: async () => false,
+    openEditor: async () => undefined,
     pickCandidate: async () => null,
     acquireCandidate: async (_source, directory) =>
       path.join(directory, "candidate.png"),
@@ -50,6 +54,7 @@ function favoritePorts(
     approveCandidate: async () => true,
     processImage: async () => undefined,
     processAudio: async () => undefined,
+    processVideo: async () => undefined,
     log: () => undefined,
     ...overrides,
   };
@@ -106,10 +111,10 @@ describe("Favorite CLI helpers", () => {
         await copyFile(...args);
         await expect(update("Second", otherSlot)).rejects.toThrow(/update.*in progress/i);
       });
-      await expect(update("First")).resolves.toBe("updated");
+      await expect(update("First")).resolves.toMatchObject({ status: "updated" });
       expect(JSON.parse(await readFile(dataPath, "utf8")).favorites[0].title).toBe("First");
       expect(await readFile(path.join(slotDirectory, "preview.jpg"), "utf8")).toBe("First");
-      await expect(update("Retry")).resolves.toBe("updated");
+      await expect(update("Retry")).resolves.toMatchObject({ status: "updated" });
     } finally {
       await rm(projectRoot, { recursive: true, force: true });
     }
@@ -279,7 +284,7 @@ describe("Favorite CLI helpers", () => {
         }),
       );
 
-      expect(result).toBe("cancelled");
+      expect(result).toEqual({ status: "cancelled" });
       expect(events).toEqual(["acquire", "preview", "approve"]);
       expect(processed).toBe(false);
       await expect(readFile(dataPath, "utf8")).resolves.toBe(before);
@@ -291,8 +296,8 @@ describe("Favorite CLI helpers", () => {
   it.each([
     [
       "album",
-      "video",
-      'Favorite slot "album" holds an unsupported preview type: video.',
+      "embed",
+      'Favorite slot "album" holds an unsupported preview type: embed.',
     ],
     ["missing", "audio", "Unknown Favorite slot: missing"],
   ])(
@@ -424,7 +429,7 @@ describe("Favorite CLI helpers", () => {
         }),
       );
 
-      await expect(update).resolves.toBe("updated");
+      await expect(update).resolves.toMatchObject({ status: "updated" });
       expect(logged.at(-1)).toBe('Updated Favorite slot "game".');
       expect(
         parse.mock.calls.filter(([contents]) => contents === initialContents),
@@ -668,7 +673,7 @@ describe("Favorite CLI helpers", () => {
           processImage: async (_candidatePath, outputPath) =>
             writeFile(outputPath, "new image"),
         }),
-      )).resolves.toBe("updated");
+      )).resolves.toMatchObject({ status: "updated" });
 
       await expect(fs.readdir(slotDirectory)).resolves.toEqual(["preview.jpg"]);
       await expect(
@@ -731,12 +736,13 @@ describe("Favorite CLI helpers", () => {
         favoritePorts({
           promptText: async (field) => {
             prompts.push(field);
-            return "audioslave cochise";
+            return field === "offset" ? "0:12" : "audioslave cochise";
           },
           chooseSource: async (choices) => choices[0].id,
           pickCandidate: async (candidates) => candidates[0],
           acquireCandidate: async (source, directory, options) => {
             sources.push(source);
+            expect(options?.ytDlp).toBe(false);
             const candidatePath = path.join(
               directory,
               `${options?.name}.${options?.mediaType}`,
@@ -750,14 +756,16 @@ describe("Favorite CLI helpers", () => {
           },
           processImage: async (_candidatePath, outputPath) =>
             writeFile(outputPath, "cover jpeg"),
-          processAudio: async (_candidatePath, outputPath) =>
-            writeFile(outputPath, "excerpt mp3"),
+          processAudio: async (_candidatePath, outputPath, startSeconds) => {
+            expect(startSeconds).toBe(12);
+            await writeFile(outputPath, "excerpt mp3");
+          },
         }),
       );
 
-      expect(result).toBe("updated");
-      // The pick carries both media URLs, so only the search was prompted.
-      expect(prompts).toEqual(["query"]);
+      expect(result).toMatchObject({ status: "updated" });
+      // The pick carries both media URLs, so only the search and cut were prompted.
+      expect(prompts).toEqual(["query", "offset"]);
       expect(sources).toEqual([
         "https://audio.example/preview.m4a",
         "https://images.example/a.jpg/600x600bb.jpg",
@@ -783,6 +791,172 @@ describe("Favorite CLI helpers", () => {
       ).resolves.toBe("cover jpeg");
     } finally {
       vi.unstubAllGlobals();
+      await rm(projectRoot, { recursive: true, force: true });
+    }
+  });
+
+  it.each([
+    ["115", 115],
+    ["71.5", 71.5],
+    ["1:55", 115],
+    ["1:02:03.5", 3723.5],
+    [" 0 ", 0],
+    ["1:75", NaN],
+    ["-5", NaN],
+    ["", NaN],
+  ])("parses start offset %j", (value, seconds) => {
+    expect(parseTime(value)).toBe(seconds);
+  });
+
+  it("turns the game slot into a Preview clip from a pasted yt-dlp URL", async () => {
+    const projectRoot = await mkdtemp(path.join(tmpdir(), "fav-clip-"));
+    const dataDirectory = path.join(projectRoot, "src", "_data");
+    const dataPath = path.join(dataDirectory, "personal.json");
+    const slotDirectory = path.join(projectRoot, "src", "assets", "favorites", "game");
+    const url = "https://www.youtube.com/watch?v=uzeO29PNpeQ";
+    const answers: Record<string, string> = {
+      query: url,
+      title: "Chocolatier",
+      details: "All time favorite",
+      offset: "1:05",
+    };
+    const prompts: string[] = [];
+    const sourceChoices: string[] = [];
+    const pickCandidate = vi.fn();
+    const acquireCandidate = vi.fn<FavoriteWorkflowPorts["acquireCandidate"]>(
+      async (_source, directory) => {
+        const candidatePath = path.join(directory, "preview.mp4");
+        await writeFile(candidatePath, "full video");
+        return candidatePath;
+      },
+    );
+    const processVideo = vi.fn<FavoriteWorkflowPorts["processVideo"]>(
+      async (_candidatePath, outputPath) => writeFile(outputPath, "clip"),
+    );
+
+    try {
+      await mkdir(dataDirectory, { recursive: true });
+      await mkdir(slotDirectory, { recursive: true });
+      await writeFile(path.join(slotDirectory, "preview.jpg"), "box art");
+      await writeFile(dataPath, JSON.stringify({
+        favorites: [{
+          id: "game",
+          kind: "game",
+          category: "Playing",
+          title: "Old game",
+          details: "Old details",
+          previewUrl: "/assets/favorites/game/preview.jpg",
+          previewType: "image",
+        }],
+      }));
+
+      await expect(runSetFavorite({ projectRoot, slotId: "game" }, favoritePorts({
+        promptText: async (field) => {
+          prompts.push(field);
+          return answers[field];
+        },
+        chooseSource: async (choices) => {
+          sourceChoices.push(...choices.map(({ id }) => id));
+          return "yt-dlp";
+        },
+        pickCandidate,
+        acquireCandidate,
+        approveCandidate: async (_candidatePath, mediaType) => mediaType === "video",
+        processVideo,
+      }))).resolves.toMatchObject({ status: "updated" });
+
+      // Both sources stay on offer: the pick decides box art or clip.
+      expect(sourceChoices).toEqual(["igdb", "yt-dlp", "manual"]);
+      expect(pickCandidate).not.toHaveBeenCalled();
+      expect(prompts).toEqual(["query", "title", "details", "offset"]);
+      expect(acquireCandidate).toHaveBeenCalledWith(url, expect.any(String), {
+        mediaType: "video",
+        name: "preview",
+        ytDlp: true,
+      });
+      expect(processVideo).toHaveBeenCalledWith(
+        expect.stringMatching(/preview\.mp4$/),
+        expect.any(String),
+        65,
+      );
+      await expect(fs.readdir(slotDirectory)).resolves.toEqual(["preview.mp4"]);
+      const written = JSON.parse(await readFile(dataPath, "utf8"));
+      expect(written.favorites[0]).toMatchObject({
+        title: "Chocolatier",
+        details: "All time favorite",
+        previewUrl: "/assets/favorites/game/preview.mp4",
+        previewType: "video",
+      });
+    } finally {
+      await rm(projectRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("cuts album audio from yt-dlp and asks for the cover it cannot supply", async () => {
+    const projectRoot = await mkdtemp(path.join(tmpdir(), "fav-ytdlp-album-"));
+    const dataDirectory = path.join(projectRoot, "src", "_data");
+    const dataPath = path.join(dataDirectory, "personal.json");
+    const url = "https://www.youtube.com/watch?v=abc";
+    const answers: Record<string, string> = {
+      query: url,
+      title: "Cochise",
+      details: "Audioslave",
+      offset: "63",
+      source: "/tmp/cover.png",
+    };
+    const prompts: string[] = [];
+    const acquired: [string, boolean | undefined][] = [];
+    const processAudio = vi.fn<FavoriteWorkflowPorts["processAudio"]>(
+      async (_candidatePath, outputPath) => writeFile(outputPath, "excerpt"),
+    );
+
+    try {
+      await mkdir(dataDirectory, { recursive: true });
+      await writeFile(dataPath, JSON.stringify({
+        favorites: [{
+          id: "album",
+          kind: "album",
+          category: "On Repeat",
+          title: "Old song",
+          details: "Old artist",
+          previewUrl: "/assets/favorites/album/preview.mp3",
+          previewType: "audio",
+          coverUrl: "/assets/favorites/album/cover.jpg",
+        }],
+      }));
+
+      await expect(runSetFavorite({ projectRoot, slotId: "album" }, favoritePorts({
+        promptText: async (field) => {
+          prompts.push(field);
+          return answers[field];
+        },
+        chooseSource: async () => "yt-dlp",
+        acquireCandidate: async (source, directory, options) => {
+          acquired.push([source, options?.ytDlp]);
+          const candidatePath = path.join(directory, `${options?.name}.bin`);
+          await writeFile(candidatePath, "candidate");
+          return candidatePath;
+        },
+        processAudio,
+        processImage: async (_candidatePath, outputPath) =>
+          writeFile(outputPath, "cover"),
+      }))).resolves.toMatchObject({ status: "updated" });
+
+      expect(prompts).toEqual(["query", "title", "details", "offset", "source"]);
+      expect(acquired).toEqual([[url, true], ["/tmp/cover.png", false]]);
+      expect(processAudio).toHaveBeenCalledWith(
+        expect.stringMatching(/preview\.bin$/),
+        expect.any(String),
+        63,
+      );
+      const written = JSON.parse(await readFile(dataPath, "utf8"));
+      expect(written.favorites[0]).toMatchObject({
+        title: "Cochise",
+        previewUrl: "/assets/favorites/album/preview.mp3",
+        previewType: "audio",
+        coverUrl: "/assets/favorites/album/cover.jpg",
+      });
+    } finally {
       await rm(projectRoot, { recursive: true, force: true });
     }
   });
@@ -830,7 +1004,7 @@ describe("Favorite CLI helpers", () => {
         }),
       );
 
-      expect(result).toBe("updated");
+      expect(result).toMatchObject({ status: "updated" });
       expect(prompts).toEqual(["query", "title", "details"]);
       const written = JSON.parse(await readFile(dataPath, "utf8"));
       expect(written.favorites[0]).toMatchObject({
@@ -896,7 +1070,7 @@ describe("Favorite CLI helpers", () => {
         }),
       );
 
-      expect(result).toBe("updated");
+      expect(result).toMatchObject({ status: "updated" });
       expect(prompts).toEqual(["query", "title", "details", "source"]);
     } finally {
       vi.unstubAllGlobals();

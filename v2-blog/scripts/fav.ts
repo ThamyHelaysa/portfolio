@@ -1,14 +1,21 @@
 import { confirm, input, select } from "@inquirer/prompts";
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import {
   acquireCandidate,
   type CandidateMediaType,
+  MEDIA_NOUNS,
 } from "./fav/acquisition.ts";
-import { runFfmpeg } from "./fav/ffmpeg.ts";
-import { FAVORITE_SLOT_IDS } from "./fav/helpers.ts";
+import { probeDuration, runFfmpeg } from "./fav/ffmpeg.ts";
+import {
+  offerGameLog,
+  offerPlaying,
+  parseYear,
+  runAddGame,
+} from "./fav/games.ts";
+import { FAVORITE_SLOT_IDS, parseTime } from "./fav/helpers.ts";
 import type { SourceCandidate } from "./fav/sources.ts";
 import {
   type FavoriteWorkflowPorts,
@@ -21,6 +28,8 @@ import {
 const AUDIO_EXCERPT_SECONDS = 5;
 /** Fade applied at both ends, matching scripts/audio-preview.js. */
 const AUDIO_FADE_SECONDS = 0.3;
+/** Seconds of the acquired video that become the Preview clip, as scripts/generate-previews.js. */
+const CLIP_SECONDS = 3;
 
 const execFileAsync = promisify(execFile);
 const PROJECT_ROOT = path.resolve(
@@ -36,18 +45,81 @@ function validateRequired(value: string): true | string {
 }
 
 /**
- * Prompts for one required text field.
+ * Rejects a start offset that is neither seconds nor clock notation.
+ */
+function validateTime(value: string): true | string {
+  return Number.isNaN(parseTime(value)) ? "Use seconds (71.5) or m:ss (1:55)." : true;
+}
+
+/**
+ * Rejects a year that is not four digits or lies in the future.
+ */
+function validateYear(value: string): true | string {
+  return Number.isNaN(parseYear(value)) ? "Use a four-digit year, not in the future." : true;
+}
+
+/** Field-specific checks; every other field only has to be non-blank. */
+const VALIDATORS: Partial<Record<PromptField, (value: string) => true | string>> = {
+  offset: validateTime,
+  yearPlayed: validateYear,
+};
+
+/**
+ * Prompts for one required text field; a start offset defaults to the top.
  */
 async function promptRequiredText(
-  _field: PromptField,
+  field: PromptField,
   message: string,
+  defaultValue?: string,
 ): Promise<string> {
   return (
     await input({
       message,
-      validate: validateRequired,
+      default: defaultValue ?? (field === "offset" ? "0" : undefined),
+      validate: VALIDATORS[field] ?? validateRequired,
     })
   ).trim();
+}
+
+/**
+ * Picks one value from a closed list, starting on the current one.
+ */
+async function selectOption(
+  message: string,
+  choices: SourceChoice[],
+  defaultId?: string,
+): Promise<string> {
+  return select({
+    message,
+    choices: choices.map(({ id, label }) => ({ name: label, value: id })),
+    default: defaultId,
+  });
+}
+
+/**
+ * Asks a yes/no question that defaults to no, like every other write offer.
+ */
+async function confirmOffer(message: string): Promise<boolean> {
+  return confirm({ message, default: false });
+}
+
+/**
+ * Opens a file in $VISUAL/$EDITOR and waits for it to close, or in the
+ * macOS default text editor when neither is set.
+ */
+async function openEditor(filePath: string): Promise<void> {
+  const editor = process.env.VISUAL || process.env.EDITOR;
+  if (!editor) {
+    await execFileAsync("open", ["-t", filePath]);
+    return;
+  }
+  // The variable may carry flags ("code --wait"), so a shell splits it; the
+  // path travels as $1 and is never parsed.
+  await new Promise<void>((resolve, reject) => {
+    spawn("/bin/sh", ["-c", `${editor} "$1"`, "sh", filePath], { stdio: "inherit" })
+      .on("error", reject)
+      .on("close", () => resolve());
+  });
 }
 
 /**
@@ -93,7 +165,7 @@ async function approveCandidate(
   mediaType: CandidateMediaType,
 ): Promise<boolean> {
   return confirm({
-    message: mediaType === "audio" ? "Use this audio?" : "Use this image?",
+    message: `Use this ${MEDIA_NOUNS[mediaType].toLowerCase()}?`,
     default: false,
   });
 }
@@ -125,16 +197,33 @@ async function processImage(
 }
 
 /**
- * Cuts a short faded excerpt from approved audio.
+ * Refuses a start past the end of the media, where ffmpeg would write an
+ * empty file and still exit 0.
+ */
+async function assertStartInside(
+  candidatePath: string,
+  startSeconds: number,
+): Promise<void> {
+  const duration = await probeDuration(candidatePath);
+  if (startSeconds >= duration) {
+    throw new Error(
+      `Start ${startSeconds}s is past the end of the candidate (${Math.floor(duration)}s).`,
+    );
+  }
+}
+
+/**
+ * Cuts a short faded excerpt from approved audio at the author's offset.
  *
  * Mirrors the bitrate, fade and duration of scripts/audio-preview.js so the
- * committed file sits beside the excerpts already in the repo. Choosing the
- * offset is #151's job; this takes the head of what the source handed over.
+ * committed file sits beside the excerpts already in the repo.
  */
 async function processAudio(
   candidatePath: string,
   outputPath: string,
+  startSeconds: number,
 ): Promise<void> {
+  await assertStartInside(candidatePath, startSeconds);
   const fadeOutStart = Math.max(
     0,
     AUDIO_EXCERPT_SECONDS - AUDIO_FADE_SECONDS,
@@ -145,7 +234,7 @@ async function processAudio(
     "error",
     "-y",
     "-ss",
-    "0",
+    String(startSeconds),
     "-t",
     String(AUDIO_EXCERPT_SECONDS),
     "-i",
@@ -154,6 +243,46 @@ async function processAudio(
     `afade=t=in:d=${AUDIO_FADE_SECONDS},afade=t=out:st=${fadeOutStart}:d=${AUDIO_FADE_SECONDS}`,
     "-b:a",
     "96k",
+    "-map_metadata",
+    "-1",
+    outputPath,
+  ]);
+}
+
+/**
+ * Cuts a short silent Preview clip from approved video at the author's offset.
+ *
+ * Same encoder settings as scripts/generate-previews.js, except the height
+ * rounds to an even number (-2), which libx264 requires.
+ */
+async function processVideo(
+  candidatePath: string,
+  outputPath: string,
+  startSeconds: number,
+): Promise<void> {
+  await assertStartInside(candidatePath, startSeconds);
+  await runFfmpeg([
+    "-hide_banner",
+    "-loglevel",
+    "error",
+    "-y",
+    "-ss",
+    String(startSeconds),
+    "-t",
+    String(CLIP_SECONDS),
+    "-i",
+    candidatePath,
+    "-vf",
+    "scale=640:-2:flags=lanczos",
+    "-an",
+    "-c:v",
+    "libx264",
+    "-preset",
+    "veryfast",
+    "-crf",
+    "28",
+    "-movflags",
+    "+faststart",
     "-map_metadata",
     "-1",
     outputPath,
@@ -178,6 +307,7 @@ async function checkRuntime(): Promise<void> {
     throw new Error("fav requires macOS for candidate preview via open.");
   }
 
+  // yt-dlp is checked when a yt-dlp source runs: most slots never need it.
   try {
     await runFfmpeg(["-version"], { silent: true });
   } catch {
@@ -188,30 +318,50 @@ async function checkRuntime(): Promise<void> {
 }
 
 /**
- * Parses the CLI command and runs one Favorite replacement.
+ * Parses the CLI command and runs one Favorite replacement or Game log
+ * entry, then offers the other side of the Favorite↔Game log link.
  */
 async function main(): Promise<void> {
   await checkRuntime();
+  // Local-only source keys (IGDB); without a .env, keyed sources explain what is missing.
+  try {
+    process.loadEnvFile(path.join(PROJECT_ROOT, ".env"));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+      throw error;
+    }
+  }
 
-  const [command, slotId, ...extraArgs] = process.argv.slice(2);
-  if (command !== "set" || !slotId || extraArgs.length > 0) {
-    throw new Error(
-      `Usage: npm run fav -- set <${FAVORITE_SLOT_IDS.join("|")}>`,
-    );
+  const [command, target, ...extraArgs] = process.argv.slice(2);
+  const usage = `Usage: npm run fav -- set <${FAVORITE_SLOT_IDS.join("|")}> | games add`;
+  if (!target || extraArgs.length > 0) {
+    throw new Error(usage);
   }
 
   const ports: FavoriteWorkflowPorts = {
     promptText: promptRequiredText,
     chooseSource,
+    selectOption,
+    confirm: confirmOffer,
+    openEditor,
     pickCandidate,
     acquireCandidate,
     previewCandidate,
     approveCandidate,
     processImage,
     processAudio,
+    processVideo,
     log: logStatus,
   };
-  await runSetFavorite({ projectRoot: PROJECT_ROOT, slotId }, ports);
+  if (command === "set") {
+    const result = await runSetFavorite({ projectRoot: PROJECT_ROOT, slotId: target }, ports);
+    if (target === "game") await offerGameLog(PROJECT_ROOT, result, ports);
+  } else if (command === "games" && target === "add") {
+    const result = await runAddGame({ projectRoot: PROJECT_ROOT }, ports);
+    await offerPlaying(PROJECT_ROOT, result, ports);
+  } else {
+    throw new Error(usage);
+  }
 }
 
 main().catch((error: unknown) => {

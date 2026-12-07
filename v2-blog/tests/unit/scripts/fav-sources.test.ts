@@ -2,9 +2,18 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   normalizeIsbn,
   openLibraryIsbnCover,
+  searchIgdbGames,
   searchItunesTracks,
   searchOpenLibraryBooks,
+  searchYouTube,
 } from "../../../scripts/fav/sources.ts";
+
+const { execFileMock } = vi.hoisted(() => ({ execFileMock: vi.fn() }));
+
+vi.mock("node:child_process", () => ({
+  default: { execFile: execFileMock },
+  execFile: execFileMock,
+}));
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -158,5 +167,120 @@ describe("ISBN recognition", () => {
     expect(openLibraryIsbnCover("9780140328721")).toBe(
       "https://covers.openlibrary.org/b/isbn/9780140328721-L.jpg",
     );
+  });
+});
+
+describe("IGDB game source", () => {
+  const env = { IGDB_CLIENT_ID: "client-id", IGDB_CLIENT_SECRET: "client-secret" };
+
+  /** Stubs the Twitch token exchange, then one IGDB games payload. */
+  function stubIgdb(games: unknown, gamesInit?: ResponseInit) {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ access_token: "token" }))
+      .mockResolvedValueOnce(new Response(JSON.stringify(games), gamesInit));
+    vi.stubGlobal("fetch", fetch);
+    return fetch;
+  }
+
+  it("maps a game onto its title, original cover and platforms", async () => {
+    const fetch = stubIgdb([{
+      name: "Chocolatier",
+      first_release_date: 1172707200,
+      platforms: [
+        { name: "PC (Microsoft Windows)", abbreviation: "PC" },
+        { name: "Mac" },
+      ],
+      cover: { image_id: "co1abc" },
+    }]);
+
+    const [candidate] = await searchIgdbGames('choco"latier', env);
+
+    expect(candidate).toEqual({
+      title: "Chocolatier",
+      details: "",
+      label: "Chocolatier · PC, Mac · 2007",
+      imageUrl: "https://images.igdb.com/igdb/image/upload/t_original/co1abc.jpg",
+      platforms: ["PC (Microsoft Windows)", "Mac"],
+    });
+    const [, tokenInit] = fetch.mock.calls[0];
+    expect(String(tokenInit.body)).toContain("grant_type=client_credentials");
+    const [gamesUrl, gamesInit] = fetch.mock.calls[1];
+    expect(String(gamesUrl)).toBe("https://api.igdb.com/v4/games");
+    expect(gamesInit.headers).toEqual({
+      "Client-ID": "client-id",
+      Authorization: "Bearer token",
+    });
+    expect(gamesInit.body).toMatch(/^search "chocolatier";/);
+  });
+
+  it("drops a game with no cover, since the cover is the point", async () => {
+    stubIgdb([{ name: "Coverless" }]);
+
+    await expect(searchIgdbGames("query", env)).resolves.toEqual([]);
+  });
+
+  it("explains where to get the keys before calling anything", async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+
+    await expect(
+      searchIgdbGames("query", { IGDB_CLIENT_ID: "client-id" }),
+    ).rejects.toThrow("https://dev.twitch.tv/console");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("names the keys, never their values, when sign-in fails", async () => {
+    stubJson({ message: "invalid client secret" }, { status: 403, statusText: "Forbidden" });
+
+    const error = await searchIgdbGames("query", env).catch((e: Error) => e);
+
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).message).toContain("IGDB sign-in failed: 403 Forbidden");
+    expect((error as Error).message).not.toContain("client-secret");
+  });
+
+  it("names the source when the search fails", async () => {
+    stubIgdb({}, { status: 429, statusText: "Too Many Requests" });
+
+    await expect(searchIgdbGames("query", env)).rejects.toThrow(
+      "IGDB search failed: 429 Too Many Requests",
+    );
+  });
+});
+
+describe("yt-dlp YouTube source", () => {
+  it("lists search results by title, channel and duration", async () => {
+    const entries = [
+      {
+        title: "Chocolatier (2007) Full Story Playthrough",
+        channel: "Calvin Liu",
+        duration: 3098,
+        url: "https://www.youtube.com/watch?v=uzeO29PNpeQ",
+      },
+      { title: "Live now", uploader: "Some Uploader", url: "https://www.youtube.com/watch?v=live" },
+      { title: "No URL", channel: "Gone" },
+    ];
+    execFileMock.mockImplementation((_file, _args, callback) =>
+      callback(null, { stdout: JSON.stringify({ entries }), stderr: "" }));
+
+    const candidates = await searchYouTube("chocolatier gameplay");
+
+    expect(execFileMock).toHaveBeenCalledWith(
+      "yt-dlp",
+      ["--flat-playlist", "-J", "--", "ytsearch5:chocolatier gameplay"],
+      expect.any(Function),
+    );
+    expect(candidates).toEqual([
+      {
+        title: "",
+        details: "",
+        label: "Chocolatier (2007) Full Story Playthrough — Calvin Liu · 51:38",
+        audioUrl: "https://www.youtube.com/watch?v=uzeO29PNpeQ",
+        videoUrl: "https://www.youtube.com/watch?v=uzeO29PNpeQ",
+        ytDlp: true,
+      },
+      expect.objectContaining({ label: "Live now — Some Uploader · ?:??" }),
+    ]);
   });
 });

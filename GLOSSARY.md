@@ -93,7 +93,7 @@ Acquired media that has not been approved yet — downloaded or copied into an O
 _Avoid_: upload, asset (that's the committed file), download
 
 **Source adapter**:
-A keyless lookup that turns a search query into Candidates for one Media kind — iTunes Search for `album`, OpenLibrary for `book`, RAWG for `game`. An adapter returns picks carrying prefilled occupant text and the media URLs to acquire; it never downloads, writes, or holds credentials beyond the gitignored RAWG key. Manual URL/local-path entry stays offered for every kind, so an adapter that finds nothing is never a dead end. See [ADR-0003](docs/adr/0003-preview-clips-committed-not-generated.md).
+A lookup that turns a search query into Candidates for one Media kind — iTunes Search for `album`, OpenLibrary for `book`, IGDB for `game`, plus yt-dlp (YouTube search or a pasted URL) for `album` audio and `game` Preview clips. An adapter returns picks carrying prefilled occupant text and the media URLs to acquire; it never downloads or writes. When a kind has several adapters, the one the author picks decides the Favorite's Preview type. Only IGDB needs credentials (a Twitch app's client ID and secret in the gitignored `v2-blog/.env`). Manual URL/local-path entry stays offered for every kind, so an adapter that finds nothing is never a dead end. See [ADR-0003](docs/adr/0003-preview-clips-committed-not-generated.md).
 _Avoid_: provider, integration, API client, scraper
 
 **Audio excerpt**:
@@ -101,7 +101,7 @@ A short (~5s) faded cut of a track — the thing an audio Media preview plays. T
 _Avoid_: song, track (that's the whole recording), sample, snippet
 
 **Game log**:
-The all-time record of games played — one entry per game, carrying its platform, factual play state (status), a single Mood, and freeform prose (opinions, tips). Distinct from the `Playing` Favorite, which only names the current game.
+The all-time record of games played — one entry per game, carrying its platform, factual play state (status), a single Mood, and freeform prose (opinions, tips). Distinct from the `Playing` Favorite, which only names the current game. Each entry owns its media folder, `src/assets/games/<slug>/`; `fav games add` writes entries and copies media to or from the Playing Favorite on request.
 _Avoid_: games list, collection (overloaded by Eleventy), library
 
 **Mood**:

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { renameSync } from "node:fs";
 import { readFile, rm, writeFile } from "node:fs/promises";
 
-export type FavoritePreviewType = "audio" | "image";
+export type FavoritePreviewType = "audio" | "image" | "video";
 
 export interface FavoriteOccupant {
   title: string;
@@ -29,8 +29,18 @@ interface PersonalData {
 }
 
 /** Preview types the set workflow knows how to acquire and commit. */
-const SUPPORTED_PREVIEW_TYPES = new Set<string>(["audio", "image"]);
+const SUPPORTED_PREVIEW_TYPES = new Set<string>(["audio", "image", "video"]);
 export const FAVORITE_SLOT_IDS = ["album", "books", "game", "learning"];
+
+/**
+ * Parses a start offset in plain seconds or clock notation, like
+ * scripts/audio-preview.js: "115", "71.5", "1:55", "1:02:03.5". NaN otherwise.
+ */
+export function parseTime(value: string): number {
+  const time = value.trim();
+  if (!/^\d+(?::[0-5]?\d){0,2}(?:\.\d+)?$/.test(time)) return NaN;
+  return time.split(":").reduce((total, part) => total * 60 + Number(part), 0);
+}
 
 export interface FavoriteSlot {
   data: PersonalData;
@@ -85,18 +95,48 @@ export async function replaceFavoriteOccupant(
     ),
   };
 
-  const temporaryPath = `${dataPath}.${randomUUID()}.tmp`;
+  await replaceFileIfUnchanged(
+    dataPath,
+    `${JSON.stringify(nextData, null, 2)}\n`,
+    slot.originalContents,
+    "Favorite data changed during selection; run fav again.",
+    signal,
+  );
+}
+
+/**
+ * Reads a text file, or null when it does not exist.
+ */
+export async function readOptionalFile(filePath: string): Promise<string | null> {
   try {
-    await writeFile(temporaryPath, `${JSON.stringify(nextData, null, 2)}\n`, {
-      signal,
-    });
+    return await readFile(filePath, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
+  }
+}
+
+/**
+ * Atomically writes a file the CLI read earlier, refusing when someone edited
+ * it meanwhile. `original` null means the file must still not exist.
+ */
+export async function replaceFileIfUnchanged(
+  filePath: string,
+  contents: string,
+  original: string | null,
+  changedMessage: string,
+  signal?: AbortSignal,
+): Promise<void> {
+  const temporaryPath = `${filePath}.${randomUUID()}.tmp`;
+  try {
+    await writeFile(temporaryPath, contents, { signal });
     // The CLI lock coordinates fav writers. Check separately for hand edits.
-    if ((await readFile(dataPath, "utf8")) !== slot.originalContents) {
-      throw new Error("Favorite data changed during selection; run fav again.");
+    if ((await readOptionalFile(filePath)) !== original) {
+      throw new Error(changedMessage);
     }
     signal?.throwIfAborted();
     // Keep the abort check and commit in one turn so SIGINT cannot race the rename.
-    renameSync(temporaryPath, dataPath);
+    renameSync(temporaryPath, filePath);
   } finally {
     await rm(temporaryPath, { force: true });
   }

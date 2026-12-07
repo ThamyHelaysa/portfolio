@@ -2,7 +2,7 @@ import { css, html, LitElement, nothing, PropertyValues } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
 
 import { getIdentity, getStoredIdentity, nextRandomIdentity, setIdentity } from "../_helpers/identity.ts";
-import { animateIdentityReveal } from "../_helpers/identityReveal.ts";
+import { animateIdentityReveal, IDENTITY_REVEAL_MS } from "../_helpers/identityReveal.ts";
 
 @customElement('user-fakeid')
 export class UserFakeID extends LitElement {
@@ -20,6 +20,7 @@ export class UserFakeID extends LitElement {
   };
 
   private hasUserName = getStoredIdentity();
+  private _revealed?: Promise<void>;
 
   static styles = css`
     :host {
@@ -27,6 +28,11 @@ export class UserFakeID extends LitElement {
       line-height: 1.1;
       text-transform: lowercase;
       white-space: nowrap;
+    }
+
+    /* Held by the home typewriter (#224) until reveal(). */
+    :host([defer-reveal]) {
+      visibility: hidden;
     }
 
     .hidden {
@@ -88,17 +94,26 @@ export class UserFakeID extends LitElement {
     return this.isDesktop && !reduce;
   }
 
-  protected async firstUpdated(_changedProperties: PropertyValues): Promise<void> {
-    if (!this.allowReveal) return;
+  protected firstUpdated(): void {
+    if (!this.hasAttribute("defer-reveal")) void this.reveal();
+  }
 
-    if (this.hasUserName) {
-      animateIdentityReveal(this._userElID, this.hasUserName);
-      return;
-    }
+  /**
+   * Plays the identity reveal once; resolves when the scramble settles. The home
+   * typewriter (#224) sets `defer-reveal` and calls this after typing "Hello, ".
+   */
+  reveal(): Promise<void> {
+    return (this._revealed ??= this._reveal());
+  }
 
-    if (this._userElID) {
-      this.userID = getIdentity();
-    }
+  private async _reveal(): Promise<void> {
+    this.removeAttribute("defer-reveal");
+    await this.updateComplete;
+    if (!this.allowReveal || !this._userElID) return;
+
+    if (this.hasUserName) animateIdentityReveal(this._userElID, this.hasUserName);
+    else this.userID = getIdentity(); // `updated` animates it
+    await new Promise((resolve) => setTimeout(resolve, IDENTITY_REVEAL_MS));
   }
 
   protected updated(_changedProperties: PropertyValues): void {

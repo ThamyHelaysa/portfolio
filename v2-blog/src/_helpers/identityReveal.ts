@@ -12,6 +12,9 @@
 import { prefersReducedMotion } from "./motion.ts";
 import { scrambleFrame } from "./scramble.ts";
 
+/** Scramble length; the home typewriter (#224) waits this long for the reveal. */
+export const IDENTITY_REVEAL_MS = 800;
+
 const revealRaf = new WeakMap<HTMLElement, number>();
 const glitchAnim = new WeakMap<HTMLElement, Animation>();
 
@@ -108,8 +111,6 @@ export function animateIdentityReveal(element: HTMLElement, finalText: string): 
     return;
   }
 
-  const durationMs = 800;
-
   const prev = revealRaf.get(element);
   if (prev != null) cancelAnimationFrame(prev);
   cancelGlitchAnimation(element);
@@ -133,7 +134,7 @@ export function animateIdentityReveal(element: HTMLElement, finalText: string): 
     if (!start) start = now;
     const elapsed = now - start;
 
-    const t = Math.min(1, elapsed / durationMs);
+    const t = Math.min(1, elapsed / IDENTITY_REVEAL_MS);
     element.textContent = scrambleFrame(finalChars, t);
 
     if (t < 1) {

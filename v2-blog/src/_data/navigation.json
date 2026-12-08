@@ -1,6 +1,7 @@
 {
   "links": [
     { "label": "Home", "url": "/", "open": "" },
+    { "label": "Work", "url": "/work/", "open": "" },
     { "label": "About", "url": "/about/", "open": "" },
     { "label": "Blog", "url": "/blog/", "open": "" }
   ]

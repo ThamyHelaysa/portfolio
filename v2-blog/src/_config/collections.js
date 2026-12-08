@@ -1,12 +1,14 @@
 export default {
-  projects: function (collectionApi) {
-    return collectionApi.getFilteredByGlob('src/projects/**/*.md');
+  work: function (collectionApi) {
+    // Case studies, ordered by their `case.index` ("01", "02", …).
+    return collectionApi.getFilteredByGlob('src/work/**/*.md')
+      .sort((a, b) => String(a.data.case?.index ?? "").localeCompare(String(b.data.case?.index ?? "")));
   },
   games: function (collectionApi) {
     return collectionApi.getFilteredByGlob('src/games/**/*.md');
   },
   pages: function (collectionApi) {
-    // Top-level pages (home, blog, notes, books, about, games, copyright).
+    // Top-level pages (home, blog, notes, books, about, games, work, copyright).
     return collectionApi.getFilteredByGlob('src/pages/**/*.{njk,md}');
   },
   published: function (collectionApi) {

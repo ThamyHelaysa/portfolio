@@ -1,0 +1,25 @@
+{#- A case as a book: the spread that holds the current page, with links to the spreads
+    around it. Pages 1 and 2 are the opening (partials/case-opening.njk); the text starts
+    on page 3. Odd pages sit on the left (verso), even pages on the right (recto).
+    <book-pages> loads the next spreads below as the reader scrolls; without JS the links
+    work as they are. Expects `spread` (from the `bookSpread` filter). -#}
+{%- set c = spread.pages[0].data -%}
+<book-pages class="book">
+  {%- if spread.previous %}<p class="book-more"><a href="{{ spread.previous }}" rel="prev">Previous pages</a></p>{% endif %}
+  <div class="book-grid" data-book-pages>
+    {%- for entry in spread.pages %}
+    {%- set side = "verso" if entry.number % 2 == 1 else "recto" %}
+    <section class="book-page page-{{ side }}" data-url="{{ entry.url }}" aria-label="Page {{ entry.number }} of {{ entry.total }}">
+      {%- if entry.opening %}
+      {%- if entry.number == 1 and c.case.index %}<p class="chapter-num" aria-hidden="true">{{ c.case.index | int }}</p>{% endif %}
+      {%- include "partials/case-opening.njk" %}
+      {%- else %}
+      <p class="running-head" aria-hidden="true">{% if side == "verso" %}{{ c.title }}{% else %}{{ c.case.client }}{% if c.case.year %} · {{ c.case.year }}{% endif %}{% endif %}</p>
+      <div class="page-text">{{ entry.html | safe }}</div>
+      {%- endif %}
+      <p class="folio" aria-hidden="true">{{ entry.number }}</p>
+    </section>
+    {%- endfor %}
+  </div>
+  {%- if spread.next %}<p class="book-more"><a href="{{ spread.next }}" rel="next" data-book-more>Next pages</a></p>{% endif %}
+</book-pages>

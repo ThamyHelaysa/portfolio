@@ -16,14 +16,23 @@ case:
   fullPost: ""
 ---
 
+<<<<<<< HEAD
 Cadence is the design system at Stretto. In March 2026, it lived in three places that disagreed, and it had almost no governance. Nobody could say where anything lived. Products that should have used it didn't, or drifted away while they solved their problems on their own.
 
 Fixing it meant changing how we worked and how we used AI. The change had to serve the products already on the system, the ones coming, and one that had already left. I looked at what the community was doing and narrowed the options to two approaches. One treats Figma as the single source of truth, with Code Connect, MCP and plugins. The other treats code as the source and documents it in Storybook.
 
 Both approaches work, and they solve different problems, but treating them as rivals was the mistake. A designer uses Figma to describe what the product should do. An engineer uses code to describe where it runs.
+=======
+Around April 2026, the design system had three primary colors. Not three brands with three primaries; that part is on purpose. But one brand, one "primary", three slightly different teals scattered throughout different resources: one in the legacy CSS, one in the Figma variables, one in the MUI theme. All three were shipping.
+
+<!-- page -->
+
+Fixing it meant changing how we worked, and how we used AI, for the products already on the system, the ones coming, and one that had already left. I looked at what the community was doing and narrowed it down to two approaches: Figma as the single source of truth (with Code Connect, MCP and plugins), or code as the source, documented in Storybook.
+>>>>>>> feat/v2-book-layout
 
 So I kept both and connected them. I made the connection explicit enough for AI to stay consistent with both sides. Now the design system has layers, with intent on one side, engineering on the other and checks between them. Designers and engineers can both fail faster, because a check catches a mistake in its own layer before it spreads.
 
+<!-- page -->
 
 ## Three sources that disagreed
 
@@ -35,11 +44,15 @@ Anyone who worked with the system found its components, tokens and documents in 
 
 Each source was reasonable on its own. The connections between them were wrong, so finding anything, or building with it, was a pain.
 
+<!-- page -->
+
 ## Connect them all we must
 
 Code is only one way to materialize intent, and some Stretto products had already picked a different one. That ruled out picking either code or Figma. I advocate for design systems that stay independent of their implementation. So I separated what the brand owns from what the code owns and tied the two together. Products on different stacks can now use the company's brand language without a rewrite.
 
 I stopped asking _"what's the source of truth?"_ and started asking _"how does one system serve many products without drifting, and stay readable enough that AI doesn't hallucinate the basics?"_ The answer was four layers. Each layer has one owner and one check:
+
+<!-- page -->
 
 | Layer | Owner | How it's checked |
 |---|---|---|
@@ -54,6 +67,8 @@ Brand, anatomy and API are the language every product shares. Mechanics stay wit
 
 **We provide the language. You own the brand.**
 
+<!-- page -->
+
 ## How it's done
  
 **Brand.** Figma owns the token values. The designer exports them, and generators turn the export into a contract of **139 slots** per theme that legacy variables also point to. When a value changes in Figma, even legacy components repaint, which is how each brand ended up with one primary color value everywhere. The same build stops on any new or worse contrast failure.
@@ -66,6 +81,8 @@ Brand, anatomy and API are the language every product shares. Mechanics stay wit
 
 **The bridge.** AI reads all four layers through Code Connect for the new components, and through an MCP server I built on Cadence, which also serves the legacy ones.
 
+<!-- page -->
+
 ## People and agents
 
 Agents propose changes, people make the decisions, and CI enforces them. A decision only exists once a person ratifies it. CI fails a change when the component lacks a property that the Figma mirror declares. Only the checks make agent output trustworthy.
@@ -75,6 +92,8 @@ Agents propose changes, people make the decisions, and CI enforces them. A decis
 On December 2, I gave an agent a single screen to build. A designer had prototyped it in Claude and exported it to Figma, and it was dense with nested components. The agent read the design through Figma's MCP server and Code Connect. It also used the MCP server I built on Cadence, which gave it the legacy components. It rebuilt the screen using only Cadence components.
 
 The agent flagged three gaps as comments. Most of them were missing documentation on Figma components. Each comment came to me first, and I passed the real gaps to the designer. It was a test, and the first of several. The AI did not fix itself. It reported where the system had failed it in each layer, and each owner fixed their part.
+
+<!-- page -->
 
 ## Outcomes
 
@@ -89,6 +108,8 @@ The agent flagged three gaps as comments. Most of them were missing documentatio
 Reviewers check visual parity by eye on pull requests. Chromatic only runs on merges to main, within the free plan's snapshot limit. The mirror only catches Figma changes at the next manual refresh. Twelve contrast pairs are still waiting on design. This list should get shorter.
 
 Adoption happens as a gradual migration. One product runs a very old legacy version, one is still in design, and one is moving from legacy components to `/next`.
+
+<!-- page -->
 
 ## Reflection
 

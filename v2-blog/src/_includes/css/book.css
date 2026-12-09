@@ -1,0 +1,135 @@
+/* Book layout for case studies. Layout only: colours, fonts and sizes come from the site.
+   The page is measured in ch, so its proportions follow the site's body font.
+   Page 60ch × 90ch (2:3), u = 5ch, margins inner u, top u, outer 2u, bottom 3u (1:1:2:3),
+   mirrored on verso and recto. A page never clips: 90ch is its minimum height, and it
+   grows when the text needs more; the site scrolls, not the page. */
+
+/* Registered as a length so 5ch is resolved once, on the page, in the body font.
+   Unregistered, each element would read it in its own font size. */
+@property --u {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@layer app {
+  book-pages {
+    display: block;
+    container-type: inline-size;
+  }
+
+  .book-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 60ch);
+    align-items: start;
+    justify-content: center;
+    gap: 4ch;
+  }
+
+  .book-more {
+    margin-block: 4ch;
+    text-align: center;
+  }
+
+  /* Narrow: each page is a block. */
+  .book-page {
+    --u: 5ch;
+
+    position: relative;
+    box-sizing: border-box;
+    padding: 3ch 2ch;
+    background: var(--color-background);
+  }
+
+  .page-text > :first-child {
+    margin-block-start: 0;
+  }
+
+  .running-head,
+  .folio {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--color-muted);
+  }
+
+  .running-head {
+    margin-block-end: 3ch;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  .folio {
+    margin-block-start: 3ch;
+  }
+
+  .chapter-num {
+    margin: 0;
+    color: var(--color-muted);
+  }
+
+  .case-opening {
+    margin-block-end: 4ch;
+  }
+
+  /* One whole page fits: 2:3 page with mirrored margins. */
+  @container (width >= 60ch) {
+    .book-page {
+      width: 60ch;
+      min-height: 90ch;
+      padding: var(--u) calc(var(--u) * 2) calc(var(--u) * 3) var(--u);
+    }
+
+    .page-verso {
+      padding-inline: calc(var(--u) * 2) var(--u);
+    }
+
+    .running-head,
+    .folio {
+      position: absolute;
+      inset-inline: var(--u) calc(var(--u) * 2);
+      margin: 0;
+    }
+
+    .running-head {
+      inset-block-start: calc(var(--u) * 0.4);
+    }
+
+    .folio {
+      inset-block-end: calc(var(--u) * 1.4);
+    }
+
+    .page-verso :is(.running-head, .folio) {
+      inset-inline: calc(var(--u) * 2) var(--u);
+    }
+
+    .page-recto :is(.running-head, .folio) {
+      text-align: end;
+    }
+
+    /* The chapter number only opens page 1, a verso: it sits in that page's outer (left) margin. */
+    .chapter-num {
+      position: absolute;
+      inset-block-start: var(--u);
+      inset-inline-start: 1ch;
+      width: calc(var(--u) * 2 - 2ch);
+      margin: 0;
+      font-size: var(--text-3xl);
+      line-height: 1;
+    }
+  }
+
+  /* Two pages fit: verso (odd) on the left, recto (even) on the right; a last odd page sits alone on its row. */
+  @container (width >= 124ch) {
+    .book-grid {
+      grid-template-columns: repeat(2, 60ch);
+    }
+
+    .page-verso {
+      grid-column: 1;
+    }
+
+    .page-recto {
+      grid-column: 2;
+    }
+  }
+}

@@ -1,0 +1,24 @@
+---js
+{
+  // The text pages of every case (3+). The opening spread (1, 2) is the case's own URL (src/_layouts/work.njk).
+  pagination: {
+    data: "collections.workPages",
+    size: 1,
+    alias: "entry",
+    before: (pages) => pages.filter((page) => !page.opening),
+  },
+  permalink: "{{ entry.url }}",
+  layout: "base.njk",
+  mainWidth: "max-w-none",
+  inlineStyles: ["css/markdown.css", "css/book.css"],
+  pageModules: ["/components/book-pages.js"],
+  eleventyExcludeFromCollections: true,
+  eleventyComputed: {
+    title: (data) => `${data.entry.data.title} · page ${data.entry.number} of ${data.entry.total}`,
+    description: (data) => data.entry.data.description,
+  },
+}
+---
+<h1 class="visually-hidden">{{ entry.data.title }}, page {{ entry.number }}</h1>
+{% set spread = collections.workPages | bookSpread(entry.caseUrl, entry.number) %}
+{% include "partials/book-spread.njk" %}

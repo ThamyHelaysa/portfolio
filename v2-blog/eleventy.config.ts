@@ -20,6 +20,7 @@ import tocPlugin from './src/_config/toc/index.js';
 // Exemplar of a plugin that is not published to npm, but is used in this project.
 // It is located in the `lib` folder and is imported directly from there.
 // import typetron from "<path>/eleventy-plugin-typetron/lib/index.js";
+import { bookPagesFor, bookSpread } from './src/_config/bookPages.js';
 
 export default function (eleventyConfig: any) {
   // eleventyConfig.addPlugin(typetron);
@@ -123,6 +124,10 @@ export default function (eleventyConfig: any) {
 
 
   eleventyConfig.addCollection("work", collections.work);
+  // Each case split into book pages at its `<!-- page -->` markers, rendered with the site's markdown.
+  eleventyConfig.addCollection("workPages", (collectionApi: Parameters<typeof collections.work>[0]) =>
+    bookPagesFor(collections.work(collectionApi), (markdown: string) => mdLib.render(markdown)),
+  );
   eleventyConfig.addCollection("games", collections.games);
   eleventyConfig.addCollection("pages", collections.pages);
   eleventyConfig.addCollection("published", collections.published);
@@ -138,6 +143,7 @@ export default function (eleventyConfig: any) {
   eleventyConfig.addFilter("readingTimeMeter", filters.readingTimeMeter);
   eleventyConfig.addFilter("readingTimeCells", filters.readingTimeCells);
   eleventyConfig.addFilter("editions", filters.editions);
+  eleventyConfig.addFilter("bookSpread", bookSpread);
 
   // Shortcodes
   eleventyConfig.addPairedShortcode("sectionBlock", shortcodes.sectionBlock);

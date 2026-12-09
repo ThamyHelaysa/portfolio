@@ -1,0 +1,86 @@
+// Book pages for case studies. The author breaks a case into pages by writing
+// `<!-- page -->` on its own line in the markdown; each piece becomes its own
+// URL. Breaks are fixed in the source: nothing is measured at build time.
+
+const PAGE_MARKER = /^[ \t]*<!--\s*page\s*-->[ \t]*$/im;
+
+/**
+ * Splits markdown at every page marker that stands on its own line.
+ *
+ * @param {string} markdown - The case body, without front matter.
+ * @returns {string[]} The pages, trimmed, with empty ones dropped.
+ */
+export function splitPages(markdown) {
+  return String(markdown ?? "")
+    .replace(/\r\n?/g, "\n")
+    .split(new RegExp(PAGE_MARKER.source, "gim"))
+    .map((chunk) => chunk.trim())
+    .filter(Boolean);
+}
+
+/** Pages every case opens with: its front matter, laid out over one spread. */
+export const OPENING_PAGES = 2;
+
+/**
+ * Turns case items into a flat list of book pages, in the order given.
+ * Pages 1 and 2 are the opening (the case's front matter) and live at the case URL;
+ * the text starts on page 3, and page N lives at `<case URL>N/`.
+ *
+ * @param {Array<{url: string | false, rawInput?: string, data: object}>} items - Collection items, already sorted.
+ * @param {(markdown: string) => string} render - Renders one page of markdown to HTML.
+ * @returns {Array<{url: string, caseUrl: string, number: number, total: number, opening: boolean, html: string, data: object}>}
+ */
+export function bookPagesFor(items, render) {
+  return items.flatMap((item) => {
+    if (!item.url) return [];
+    const caseUrl = item.url;
+    const chunks = splitPages(item.rawInput);
+    const total = OPENING_PAGES + chunks.length;
+    const opening = Array.from({ length: OPENING_PAGES }, (_, index) => ({
+      url: caseUrl,
+      caseUrl,
+      number: index + 1,
+      total,
+      opening: true,
+      html: "",
+      data: item.data,
+    }));
+    const text = chunks.map((chunk, index) => ({
+      url: `${caseUrl}${OPENING_PAGES + index + 1}/`,
+      caseUrl,
+      number: OPENING_PAGES + index + 1,
+      total,
+      opening: false,
+      html: render(chunk),
+      data: item.data,
+    }));
+    return [...opening, ...text];
+  });
+}
+
+/**
+ * Finds the spread a page belongs to: each odd page (left) pairs with the even
+ * page after it (right), so the opening (1, 2) is the first spread.
+ *
+ * @param {ReturnType<typeof bookPagesFor>} allPages - Every book page, from `bookPagesFor`.
+ * @param {string} caseUrl - The case whose spread to find.
+ * @param {number} number - Any page number inside the spread.
+ * @returns {{pages: ReturnType<typeof bookPagesFor>, previous: string | null, next: string | null, total: number}}
+ *   The spread's pages in order, and the URL of the spreads around it.
+ */
+export function bookSpread(allPages, caseUrl, number) {
+  const own = allPages.filter((page) => page.caseUrl === caseUrl);
+  const total = own.length;
+  if (!total) return { pages: [], previous: null, next: null, total: 0 };
+
+  const first = Math.max(1, number - ((number - 1) % 2));
+  const last = Math.min(first + 1, total);
+  const urlOf = (n) => own.find((page) => page.number === n)?.url ?? null;
+
+  return {
+    pages: own.filter((page) => page.number >= first && page.number <= last),
+    previous: first > 1 ? urlOf(first - 2) : null,
+    next: last < total ? urlOf(last + 1) : null,
+    total,
+  };
+}

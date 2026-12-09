@@ -17,6 +17,7 @@ import filters from './src/_config/filters.js';
 import { headingSlug } from './src/_config/headingSlug.js';
 import { classifyTsInput, cssTargets } from './src/_config/buildConventions.js';
 import tocPlugin from './src/_config/toc/index.js';
+import { bookPagesFor, bookSpread } from './src/_config/bookPages.js';
 
 export default function (eleventyConfig: any) {
 
@@ -119,6 +120,10 @@ export default function (eleventyConfig: any) {
 
 
   eleventyConfig.addCollection("work", collections.work);
+  // Each case split into book pages at its `<!-- page -->` markers, rendered with the site's markdown.
+  eleventyConfig.addCollection("workPages", (collectionApi: Parameters<typeof collections.work>[0]) =>
+    bookPagesFor(collections.work(collectionApi), (markdown: string) => mdLib.render(markdown)),
+  );
   eleventyConfig.addCollection("games", collections.games);
   eleventyConfig.addCollection("pages", collections.pages);
   eleventyConfig.addCollection("published", collections.published);
@@ -133,6 +138,7 @@ export default function (eleventyConfig: any) {
   eleventyConfig.addFilter("meterBar", filters.meterBar);
   eleventyConfig.addFilter("readingTimeMeter", filters.readingTimeMeter);
   eleventyConfig.addFilter("readingTimeCells", filters.readingTimeCells);
+  eleventyConfig.addFilter("bookSpread", bookSpread);
 
   // Shortcodes
   eleventyConfig.addPairedShortcode("sectionBlock", shortcodes.sectionBlock);

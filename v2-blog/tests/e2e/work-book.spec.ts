@@ -2,7 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 // Cases read as books: one spread per URL, the next spreads loading below.
 // The page breaks are written by hand (`<!-- page -->` in the case markdown),
-// so the last test here is the one that says where a page ran past 2:3.
+// so the 2:3 test is the one that says where a page ran past 2:3. It measures with
+// whatever fonts are installed: run it in a checkout that has the licensed `fonts/`.
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -26,11 +27,11 @@ async function caseUrls(page: Page): Promise<string[]> {
  * @param page - The Playwright page, on a case.
  */
 async function loadWholeCase(page: Page): Promise<void> {
-  for (let i = 0; i < 50 && (await page.locator("[data-book-more]").count()); i++) {
-    await page.locator("[data-book-more]").scrollIntoViewIfNeeded();
-    await page.waitForTimeout(100);
-  }
-  await expect(page.locator("[data-book-more]")).toHaveCount(0);
+  // Scroll to the bottom and retry: the link can vanish between a check and a scroll to it.
+  await expect(async () => {
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(page.locator("[data-book-more]")).toHaveCount(0, { timeout: 500 });
+  }).toPass({ timeout: 20_000 });
 }
 
 test("a case opens on a full spread: two 2:3 pages, left and right", async ({ page }) => {
@@ -53,38 +54,30 @@ test("a case opens on a full spread: two 2:3 pages, left and right", async ({ pa
 });
 
 test("the next spreads load below, in order, without leaving the page", async ({ page }) => {
-  const urls = await caseUrls(page);
-  let paginated: string | undefined;
-  for (const url of urls) {
-    await page.goto(url);
-    if (await page.locator("[data-book-more]").count()) {
-      paginated = url;
-      break;
-    }
-  }
-  test.skip(!paginated, "No case has page markers yet.");
+  // Every case has a text page after its opening, so every case has a "Next pages" link.
+  const [first] = await caseUrls(page);
+  await page.goto(first);
 
   await loadWholeCase(page);
 
   const labels = await page.locator(".book-page").evaluateAll((pages) => pages.map((p) => p.getAttribute("aria-label")));
   const total = Number(/of (\d+)/.exec(labels[0] ?? "")?.[1]);
+  expect(total).toBeGreaterThan(2);
   expect(labels).toEqual(Array.from({ length: total }, (_, i) => `Page ${i + 1} of ${total}`));
-  expect(new URL(page.url()).pathname.startsWith(paginated!)).toBe(true);
+  expect(new URL(page.url()).pathname.startsWith(first)).toBe(true);
 });
 
 test("without JS, Next pages is a plain link", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
-  for (const url of await caseUrls(page)) {
-    await page.goto(url);
-    const more = page.locator("[data-book-more]");
-    if (!(await more.count())) continue;
-    const href = await more.getAttribute("href");
-    await more.click();
-    await expect(page).toHaveURL(new RegExp(`${href}$`));
-    await expect(page.locator(".book-page").first()).toBeVisible();
-    break;
-  }
+  const [first] = await caseUrls(page);
+  await page.goto(first);
+
+  const more = page.locator("[data-book-more]");
+  const href = await more.getAttribute("href");
+  await more.click();
+  await expect(page).toHaveURL(new RegExp(`${href}$`));
+  await expect(page.locator(".book-page").first()).toBeVisible();
   await context.close();
 });
 

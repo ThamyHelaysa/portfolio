@@ -71,14 +71,6 @@
     margin-block-end: 4ch;
   }
 
-  .margin-note {
-    margin-block: 2ch;
-    padding-inline-start: 1.5ch;
-    border-inline-start: 1px solid currentcolor;
-    font-size: var(--text-xs);
-    color: var(--color-muted);
-  }
-
   /* One whole page fits: 2:3 page with mirrored margins. */
   @container (width >= 60ch) {
     .book-page {
@@ -114,35 +106,19 @@
       text-align: end;
     }
 
-    /* Notes and the chapter number sit in the outer margin, level with where they are written. */
-    .margin-note,
+    /* The chapter number only opens page 1, a verso: it sits in that page's outer (left) margin. */
     .chapter-num {
       position: absolute;
+      inset-block-start: var(--u);
+      inset-inline-start: 1ch;
       width: calc(var(--u) * 2 - 2ch);
       margin: 0;
-    }
-
-    .margin-note {
-      padding: 0;
-      border: 0;
-    }
-
-    .page-recto :is(.margin-note, .chapter-num) {
-      inset-inline-start: calc(100% - var(--u) * 2 + 1ch);
-    }
-
-    .page-verso :is(.margin-note, .chapter-num) {
-      inset-inline-start: 1ch;
-    }
-
-    .chapter-num {
-      inset-block-start: var(--u);
       font-size: var(--text-3xl);
       line-height: 1;
     }
   }
 
-  /* Two pages fit: verso on the left, recto on the right. Page 1 is a recto, alone on its row. */
+  /* Two pages fit: verso (odd) on the left, recto (even) on the right; a last odd page sits alone on its row. */
   @container (width >= 124ch) {
     .book-grid {
       grid-template-columns: repeat(2, 60ch);

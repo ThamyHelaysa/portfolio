@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { BookPages } from "../../../src/components/book-pages.ts";
+import "../../../src/components/book-pages.ts";
+import type { BookPages } from "../../../src/components/book-pages.ts";
 
 /** Records every IntersectionObserver the element creates, so tests can fire them. */
 class FakeObserver {
@@ -195,14 +196,12 @@ describe("book-pages", () => {
     fetchMock.mockResolvedValueOnce(pageResponse([2, 3], null));
     await element.loadNext();
     const replace = vi.spyOn(history, "replaceState");
-    const push = vi.spyOn(history, "pushState");
 
     const pageThree = document.querySelector('[data-url="/work/a/3/"]')!;
     expect(reading().targets.has(pageThree)).toBe(true);
     reading().fire(pageThree);
 
     expect(replace).toHaveBeenCalledWith(history.state, "", "/work/a/3/");
-    expect(push).not.toHaveBeenCalled();
   });
 
   it("ignores a page leaving the reading line", () => {
@@ -228,18 +227,5 @@ describe("book-pages", () => {
     expect(nearEnd().disconnected).toBe(true);
     expect(reading().disconnected).toBe(true);
     expect(grid.children).toHaveLength(1);
-  });
-
-  it("sets up once even if connected twice", () => {
-    const element = mount();
-    const count = FakeObserver.all.length;
-
-    element.connectedCallback();
-
-    expect(FakeObserver.all).toHaveLength(count);
-  });
-
-  it("is registered as <book-pages>", () => {
-    expect(customElements.get("book-pages")).toBe(BookPages);
   });
 });

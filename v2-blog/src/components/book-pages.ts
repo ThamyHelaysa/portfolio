@@ -16,9 +16,8 @@ export class BookPages extends HTMLElement {
   #abort: AbortController | null = null;
   #loading: Promise<void> | null = null;
 
-  /** Starts watching the link and the pages. Safe to call more than once. */
+  /** Starts watching the link and the pages. */
   connectedCallback(): void {
-    if (this.#reading) return;
     this.#grid = this.querySelector<HTMLElement>(PAGES);
     if (!this.#grid) return;
 

@@ -34,6 +34,7 @@ export function bookPagesFor(items, render) {
   return items.flatMap((item) => {
     if (!item.url) return [];
     const caseUrl = item.url;
+    // shortcut: rawInput skips the Nunjucks pass, so `{% %}`/`{{ }}` in a case print as text and relative links break; render through Eleventy if a case needs them.
     const chunks = splitPages(item.rawInput);
     const total = OPENING_PAGES + chunks.length;
     const opening = Array.from({ length: OPENING_PAGES }, (_, index) => ({

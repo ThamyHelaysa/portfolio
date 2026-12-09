@@ -1,5 +1,6 @@
 export default {
   gameLogByMood,
+  editions,
 
   formatYear: function () {
     return new Date().getFullYear();
@@ -76,4 +77,27 @@ function gameLogByMood(entries, mood) {
 
 function readingCells(minutes, total) {
   return Math.min(total, Math.round((Number(minutes) || 0) / 15 * total));
+}
+
+const EDITION_WORDS = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth"];
+
+/**
+ * Turns the experience list (newest job first) into a book's edition history:
+ * the newest job is the latest edition, labelled with the year it started.
+ *
+ * @param {Array<{ company?: string, role?: string, period?: string }> | undefined} experience Jobs, newest first.
+ * @returns {Array<{ label: string, company?: string, role?: string }>} One edition per job, in the same order.
+ */
+function editions(experience) {
+  const jobs = Array.isArray(experience) ? experience : [];
+  return jobs.map((job, i) => {
+    const number = jobs.length - i;
+    const ordinal = EDITION_WORDS[number - 1] ?? `${number}th`;
+    const year = /\d{4}/.exec(String(job.period ?? ""))?.[0];
+    return {
+      label: year ? `${ordinal} edition, ${year}` : `${ordinal} edition`,
+      company: job.company,
+      role: job.role,
+    };
+  });
 }

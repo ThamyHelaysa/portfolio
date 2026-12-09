@@ -2,8 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 // Cases read as books: one spread per URL, the next spreads loading below.
 // The page breaks are written by hand (`<!-- page -->` in the case markdown),
-// so the 2:3 test is the one that says where a page ran past 2:3. It measures with
-// whatever fonts are installed: run it in a checkout that has the licensed `fonts/`.
+// so the 2:3 test is the one that says where a page ran past 2:3. The licensed fonts
+// don't change its result: their fallbacks in fonts.css are metric-matched.
 
 test.use({ viewport: { width: 1440, height: 900 } });
 

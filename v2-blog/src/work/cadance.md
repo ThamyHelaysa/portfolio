@@ -16,19 +16,11 @@ case:
   fullPost: ""
 ---
 
-<<<<<<< HEAD
 Cadence is the design system at Stretto. In March 2026, it lived in three places that disagreed, and it had almost no governance. Nobody could say where anything lived. Products that should have used it didn't, or drifted away while they solved their problems on their own.
 
 Fixing it meant changing how we worked and how we used AI. The change had to serve the products already on the system, the ones coming, and one that had already left. I looked at what the community was doing and narrowed the options to two approaches. One treats Figma as the single source of truth, with Code Connect, MCP and plugins. The other treats code as the source and documents it in Storybook.
 
 Both approaches work, and they solve different problems, but treating them as rivals was the mistake. A designer uses Figma to describe what the product should do. An engineer uses code to describe where it runs.
-=======
-Around April 2026, the design system had three primary colors. Not three brands with three primaries; that part is on purpose. But one brand, one "primary", three slightly different teals scattered throughout different resources: one in the legacy CSS, one in the Figma variables, one in the MUI theme. All three were shipping.
-
-<!-- page -->
-
-Fixing it meant changing how we worked, and how we used AI, for the products already on the system, the ones coming, and one that had already left. I looked at what the community was doing and narrowed it down to two approaches: Figma as the single source of truth (with Code Connect, MCP and plugins), or code as the source, documented in Storybook.
->>>>>>> feat/v2-book-layout
 
 So I kept both and connected them. I made the connection explicit enough for AI to stay consistent with both sides. Now the design system has layers, with intent on one side, engineering on the other and checks between them. Designers and engineers can both fail faster, because a check catches a mistake in its own layer before it spreads.
 

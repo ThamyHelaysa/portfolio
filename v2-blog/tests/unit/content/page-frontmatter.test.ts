@@ -24,6 +24,7 @@ describe("page frontmatter", () => {
       { file: "src/pages/blog.njk", permalink: "/blog/" },
       { file: "src/pages/notes.njk", permalink: "/notes/" },
       { file: "src/pages/games.njk", permalink: "/games-that-i-may-or-may-not-play/" },
+      { file: "src/pages/work.njk", permalink: "/work/" },
       { file: "src/pages/copyright.md", permalink: "/copyrighty/" },
     ];
 

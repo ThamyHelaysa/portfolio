@@ -12,19 +12,26 @@ permalink: /about/
       Despite being in the field for almost a decade, my interests remain delightfully unoriginal:
       Frontend & Design =D. I got started in e-commerce and slowly evolved into a full-time web romantic.
       As lucky as I consider myself to be, it wasn't always like that. There was a time that a very wise
-      wobiwan-kenobi once told me, "Frontend is lame. Dont do it". Naturally, I ignored him and joined the rebellion. And now I fight daily battles on the dark side of the DOM.
+      wobiwan-kenobi once told me, "Frontend is lame. Don't do it". Naturally, I ignored him and joined the rebellion. And now I fight daily battles on the dark side of the DOM.
     </p>
   </div>
 </div>
 
-{# <div class="space-y-4">
+<div class="max-w-4xl mx-auto mt-24 space-y-4">
   <!-- Personal Experience -->
   <h2 class="text-2xl md:text-2xl text-accent/80 font-serif italic leading-relaxed">Where I've been</h2>
   {% for job in personal.experience %}
-  {% sectionBlock job.company, job.period %}
+  {% sectionBlock job.company | escape, job.period %}
     <div class="mb-4">
-      <strong class="block text-muted-2 font-medium mb-2 text-xl">{{job.role}}</strong>
-      <p>{{job.description}}</p>
+      <strong class="block text-muted-2 font-medium mb-1 text-xl">{{ job.role }}</strong>
+      {% if job.location %}<p class="text-sm opacity-60 mb-4">{{ job.location }}</p>{% endif %}
+      {% if job.highlights %}
+      <ul class="list-disc pl-5 space-y-2">
+        {% for item in job.highlights %}<li>{{ item }}</li>{% endfor %}
+      </ul>
+      {% else %}
+      <p>{{ job.description }}</p>
+      {% endif %}
     </div>
     <div class="flex flex-wrap gap-2 mt-6">
       {% for tech in job.technologies %}
@@ -47,4 +54,4 @@ permalink: /about/
         </li>
       {% endfor %}
     </ul>{% endsectionBlock %}
-</div> #}
+</div>

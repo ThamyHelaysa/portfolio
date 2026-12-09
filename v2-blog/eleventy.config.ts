@@ -17,8 +17,12 @@ import filters from './src/_config/filters.js';
 import { headingSlug } from './src/_config/headingSlug.js';
 import { classifyTsInput, cssTargets } from './src/_config/buildConventions.js';
 import tocPlugin from './src/_config/toc/index.js';
+// Exemplar of a plugin that is not published to npm, but is used in this project.
+// It is located in the `lib` folder and is imported directly from there.
+// import typetron from "<path>/eleventy-plugin-typetron/lib/index.js";
 
 export default function (eleventyConfig: any) {
+  // eleventyConfig.addPlugin(typetron);
 
   // Plugin defaults match site policy; it also publishes `tocConfig`
   // global data for templates rendering their own TOC.
@@ -118,7 +122,7 @@ export default function (eleventyConfig: any) {
   });
 
 
-  eleventyConfig.addCollection("projects", collections.projects);
+  eleventyConfig.addCollection("work", collections.work);
   eleventyConfig.addCollection("games", collections.games);
   eleventyConfig.addCollection("pages", collections.pages);
   eleventyConfig.addCollection("published", collections.published);
@@ -133,6 +137,7 @@ export default function (eleventyConfig: any) {
   eleventyConfig.addFilter("meterBar", filters.meterBar);
   eleventyConfig.addFilter("readingTimeMeter", filters.readingTimeMeter);
   eleventyConfig.addFilter("readingTimeCells", filters.readingTimeCells);
+  eleventyConfig.addFilter("editions", filters.editions);
 
   // Shortcodes
   eleventyConfig.addPairedShortcode("sectionBlock", shortcodes.sectionBlock);

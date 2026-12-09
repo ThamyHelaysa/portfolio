@@ -1,0 +1,22 @@
+---
+layout: base.njk
+title: Selected work
+description: Case studies of things I designed and built, and what it took to ship them.
+permalink: /work/
+---
+
+<div class="max-w-4xl mx-auto">
+
+  <h1 data-scramble>{{ title }}</h1>
+
+  <ul class="space-y-6 border-y border-accent/10">
+    {% for item in collections.work %}
+      <li class="border-t border-accent/10 first:border-0 last:pb-0 mb-0">
+        {% blogSectionBlock item.url, item.data.title, item.data.case.year, item.data.tags, item.data.case.index %}
+          <p>{{ item.data.description }}</p>
+        {% endblogSectionBlock %}
+      </li>
+    {% endfor %}
+  </ul>
+
+</div>

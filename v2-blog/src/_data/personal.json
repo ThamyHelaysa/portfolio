@@ -2,105 +2,195 @@
   "info": {
     "name": "Thamires Helaysa dos Santos",
     "displayName": "Thamires Helaysa",
-    "role": "Front-End Developer & UX Engineer",
+    "role": "Senior Front-End Engineer & UX Engineer",
     "location": "Marília, SP, Brazil",
     "email": "thamy@t-helaysa.com",
     "phone": "+55 14 99900-7043",
     "linkedin": "https://www.linkedin.com/in/thamy-helaysa",
-    "website": "https://t-helaysa.com"
+    "website": "https://t-helaysa.com",
+    "github": "https://github.com/ThamyHelaysa"
   },
   "experience": [
     {
+      "company": "CI&T",
+      "role": "Senior UX Engineer",
+      "period": "February 2026 – Present",
+      "location": "Remote",
+      "description": "At Stretto, I maintain and evolve a multi-tenant design system and the AI agent platform around it.",
+      "highlights": [
+        "At Stretto: Maintain and evolve their multi-tenant Design System using React and TypeScript, with documentation in Storybook.",
+        "Working on a new framework-agnostic styling layer decoupled from component implementations, enabling adoption across React, Vue, shadcn/ui- and chakra UI–style component kits and SSR, while establishing foundations for future native mobile adoption.",
+        "Designed, built, and maintain an internal AI agent platform integrating Jira and Azure DevOps, using TypeScript, Node.js, SQLite, and MCP-based agents (Claude Code) to automate the path from task specification to pull request; now in daily use by the product design team.",
+        "Orchestrated 5+ specialized agents (spec, development, code review, CI fixes, design prototyping), reducing average task-to-PR time to ~60 minutes and shipping 40+ improvements in production."
+      ],
+      "technologies": [
+        "React",
+        "TypeScript",
+        "Storybook",
+        "Tailwind",
+        "Node.js",
+        "MCP",
+        "Claude Code"
+      ]
+    },
+    {
       "company": "Interfocus Tecnologia",
-      "role": "React/UI Developer",
-      "period": "March 2023 – Present",
-      "location": "Marília, SP",
-      "description": "As a designer and developer, I led the redesign of the company's website (UX and UI in Adobe XD and Figma) and developed it in Next.js, in alignment with the new brand identity. Co-created the company's component library (React and TypeScript), which is now adopted in over 20 web applications.",
+      "role": "Senior Front-End Engineer",
+      "period": "March 2023 – July 2026",
+      "location": "Remote · Contract",
+      "description": "I designed and built the corporate website and the front-end of the company's design system.",
+      "highlights": [
+        "Designed and evolved a Design System using React and TypeScript, with reusable components documented in Storybook, supporting multiple products and reducing development time by approximately 40%.",
+        "Led the design and development of the corporate website, integrating Figma and Adobe XD into the development workflow, building with Next.js, implementing animations with Framer Motion, and applying performance optimizations that increased Lighthouse scores from 45 to 90+ and improved lead conversion.",
+        "Acted as the bridge between design, product, and engineering, partnering closely with stakeholders."
+      ],
       "technologies": [
         "React",
         "Next.js",
-        "Styled-components",
         "TypeScript",
+        "Framer Motion",
         "Storybook",
-        "Design System"
+        "Figma"
       ]
     },
     {
       "company": "Digital Hub and WEBJUMP",
-      "role": "Front-End Developer (Magento)",
+      "role": "Senior Front-End Developer",
       "period": "September 2021 – February 2023",
-      "location": "Home Office",
-      "description": "Maintained and customized Magento 2 themes using PHTML, XML, HTML, CSS, and JavaScript (jQuery). Served as a technical reference for the team. Responsible for maintaining and discussing better solutions for Magento 2 with the team.",
+      "location": "Remote",
+      "description": "I built and maintained front-end interfaces for high-traffic Magento 2 e-commerce.",
+      "highlights": [
+        "Developed and maintained front-end interfaces for high-traffic e-commerce (Magento 2), delivering responsive layouts, cross-browser compatibility, and modern CSS (Flexbox and Grid).",
+        "Customized themes and optimized user interfaces, collaborating with multidisciplinary teams to improve performance, usability, and user experience.",
+        "At Digital Hub, implemented an existing design system within a client's Magento 2 theme, translating design specs into components using Magento 2 APIs and front-end patterns across the client's storefront."
+      ],
       "technologies": [
         "Magento 2",
         "JavaScript",
-        "HTML5",
         "CSS3 (LESS)",
         "Docker",
-        "JIRA",
         "Git"
       ]
     },
     {
       "company": "BizCommerce",
-      "role": "Front-End Jr/Mid and Senior",
+      "role": "Senior Front-End Developer",
       "period": "October 2017 – September 2021",
       "location": "Marília, SP",
-      "description": "Performed maintenance on themes in HTML and CSS, and jQuery. Maintained and evolved the component library using Vue.js, was responsible for conception and documentation of new projects.",
+      "description": "I grew from junior to senior and took on technical leadership of the front-end.",
+      "highlights": [
+        "Took ownership of technical leadership and architectural decisions, growing into a senior role over 4 years.",
+        "Implemented automated testing (Jest and Cypress) and continuous performance improvements, reducing development time for new stores and achieving Lighthouse scores above 90.",
+        "Led the modernization of the component library, adopting a microfrontend architecture integrated with microservices, using Vue.js, REST APIs, and modular front-end practices."
+      ],
       "technologies": [
+        "Vue.js",
         "JavaScript (ES6+)",
         "REST",
         "Jest",
-        "Cypress",
-        "Git",
-        "Scrum"
+        "Cypress"
       ]
     }
   ],
   "education": [
     {
-      "degree": "Post degree in UX Engineering",
+      "degree": "Postgraduate in Software Engineering with Applied AI",
+      "institution": "Anhanguera",
+      "period": "July 2026 – July 2027"
+    },
+    {
+      "degree": "Postgraduate Degree in UX Engineering",
       "institution": "PUC Minas",
       "period": "March 2024 – September 2025"
     },
     {
-      "degree": "Associate Degree in Graphic Design",
+      "degree": "Bachelor of Technology in Graphic Design",
       "institution": "Centro Universitário Eurípides de Marília (UNIVEM)",
       "period": "January 2018 – December 2020"
     }
   ],
   "skills": [
     {
-      "category": "Front-end",
+      "category": "Front-End Architecture",
       "items": [
-        "HTML5",
-        "CSS3 (Flexbox, Grid)",
-        "JavaScript (ES6+)",
-        "TypeScript"
-      ]
-    },
-    {
-      "category": "Frameworks/Libs",
-      "items": [
-        "React.js",
+        "React",
         "Next.js",
-        "jQuery"
+        "Node.js",
+        "Microfrontends",
+        "AI-assisted development"
       ]
     },
     {
-      "category": "Tools & Design",
+      "category": "UX Engineering / Design Engineering",
       "items": [
-        "Storybook",
-        "Git",
-        "Docker",
+        "UX heuristics",
+        "UI patterns",
+        "Typography",
+        "Design patterns",
         "Figma",
-        "Adobe Illustrator"
+        "Adobe XD"
+      ]
+    },
+    {
+      "category": "Reusable Components & Design Systems",
+      "items": [
+        "React",
+        "Storybook",
+        "TypeScript",
+        "Tailwind",
+        "Lit",
+        "Web Components"
+      ]
+    },
+    {
+      "category": "Styling & Layout",
+      "items": [
+        "CSS",
+        "TailwindCSS",
+        "CSS-in-JS"
+      ]
+    },
+    {
+      "category": "State Management",
+      "items": [
+        "React hooks",
+        "context",
+        "patterns"
+      ]
+    },
+    {
+      "category": "API Integration",
+      "items": [
+        "REST",
+        "GraphQL"
+      ]
+    },
+    {
+      "category": "Performance & Accessibility",
+      "items": [
+        "Web Vitals",
+        "Lighthouse",
+        "WCAG",
+        "keyboard navigation",
+        "focus management",
+        "ARIA"
+      ]
+    },
+    {
+      "category": "CI/CD, Tooling & Testing",
+      "items": [
+        "Git",
+        "GitHub Actions",
+        "Vite",
+        "Jest",
+        "Cypress",
+        "Playwright"
       ]
     }
   ],
   "languages": [
     "Portuguese (native)",
-    "English (intermediate – B1/B2)"
+    "English (advanced, C1)"
   ],
   "favorites": [
     {

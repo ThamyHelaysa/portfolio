@@ -1,9 +1,11 @@
+import { SUMMON_EVENT } from "../_helpers/terminal/summon.ts";
+
 // <site-contents>: wraps the full-screen contents <dialog>. The header button
 // opens it with an invoker command (commandfor / command="show-modal"), so the
 // browser alone opens it as a modal: focus moves in, the page behind is inert,
 // Esc closes it and focus returns to the button. This element only fills two gaps:
 //   - browsers without invoker commands: it runs those buttons itself;
-//   - the console entry: summoning the terminal closes the contents first.
+//   - the Terminal: every Summon (shortcut or button) closes the contents first.
 
 export class SiteContents extends HTMLElement {
   #dialog: HTMLDialogElement | null = null;
@@ -17,7 +19,7 @@ export class SiteContents extends HTMLElement {
     this.#abort = new AbortController();
     const { signal } = this.#abort;
 
-    dialog.addEventListener("click", this.#onSummon, { signal });
+    document.addEventListener(SUMMON_EVENT, this.#onSummon, { signal });
     if (!("command" in HTMLButtonElement.prototype)) document.addEventListener("click", this.#onInvoker, { signal });
   }
 
@@ -28,14 +30,9 @@ export class SiteContents extends HTMLElement {
     this.#dialog = null;
   }
 
-  /**
-   * Closes the contents when the console is summoned from inside them; the
-   * summoner, a document-level listener, opens the terminal on the same click.
-   *
-   * @param event - A click inside the dialog.
-   */
-  #onSummon = (event: Event): void => {
-    if ((event.target as Element | null)?.closest?.("[data-terminal-summon]")) this.#dialog?.close();
+  /** Closes the contents when the Terminal is summoned (the summoner opens it right after). */
+  #onSummon = (): void => {
+    this.#dialog?.close();
   };
 
   /**

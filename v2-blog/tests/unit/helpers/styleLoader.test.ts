@@ -51,11 +51,11 @@ describe("styleLoader", () => {
     const { adoptTailwind } = await import("../../../src/_helpers/styleLoader.ts");
     const root = document.createElement("div").attachShadow({ mode: "open" });
 
-    await expect(adoptTailwind(root, "menu-mobile-shadow.css")).rejects.toThrow(
-      "Failed to fetch /assets/css/menu-mobile-shadow.css: 500"
+    await expect(adoptTailwind(root, "terminal-overlay-shadow.css")).rejects.toThrow(
+      "Failed to fetch /assets/css/terminal-overlay-shadow.css: 500"
     );
 
-    await adoptTailwind(root, "menu-mobile-shadow.css");
+    await adoptTailwind(root, "terminal-overlay-shadow.css");
 
     expect(globalThis.fetch).toHaveBeenCalledTimes(2);
     expect(root.adoptedStyleSheets).toHaveLength(1);

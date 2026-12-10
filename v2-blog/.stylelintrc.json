@@ -22,6 +22,9 @@
     "comment-empty-line-before": null,
     "custom-property-empty-line-before": null,
     "custom-property-pattern": null,
+    "declaration-property-unit-disallowed-list": {
+      "font-size": ["px", "rem"]
+    },
     "declaration-block-no-redundant-longhand-properties": null,
     "declaration-block-single-line-max-declarations": null,
     "declaration-empty-line-before": null,
@@ -39,5 +42,18 @@
     "selector-id-pattern": null,
     "selector-no-vendor-prefix": null,
     "value-keyword-case": null
-  }
+  },
+  "overrides": [
+    {
+      "files": [
+        "src/assets/styles/config-theme.css",
+        "src/assets/styles/books-terminal-deferred.css",
+        "src/_includes/css/default.css",
+        "src/_includes/css/terminal.css"
+      ],
+      "rules": {
+        "declaration-property-unit-disallowed-list": null
+      }
+    }
+  ]
 }

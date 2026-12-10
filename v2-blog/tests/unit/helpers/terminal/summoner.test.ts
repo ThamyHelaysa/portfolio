@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createSummoner } from "../../../../src/_helpers/terminal/summon.ts";
+import { createSummoner, SUMMON_EVENT } from "../../../../src/_helpers/terminal/summon.ts";
 
 let dispose: (() => void) | undefined;
 
@@ -38,6 +38,22 @@ describe("createSummoner", () => {
     const overlay = document.querySelector("terminal-overlay");
     expect(overlay).not.toBeNull();
     expect(overlay?.hasAttribute("open")).toBe(true);
+  });
+
+  it("announces every Summon on the document before the overlay opens", () => {
+    dispose = createSummoner(window);
+    const openOnAnnounce: boolean[] = [];
+    document.addEventListener(SUMMON_EVENT, () => {
+      openOnAnnounce.push(document.querySelector("terminal-overlay")?.hasAttribute("open") ?? false);
+    });
+
+    pressCombo();
+    const trigger = document.createElement("button");
+    trigger.setAttribute("data-terminal-summon", "");
+    document.body.appendChild(trigger);
+    trigger.click();
+
+    expect(openOnAnnounce).toEqual([false, true]);
   });
 
   it("never calls preventDefault on the combo (DevTools must still open)", () => {

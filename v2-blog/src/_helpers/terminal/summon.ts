@@ -13,6 +13,12 @@ export function matchesSummonCombo(event: KeyboardEvent): boolean {
   return (event.ctrlKey || event.metaKey) && event.shiftKey && event.code === "KeyC";
 }
 
+/**
+ * Event the summoner dispatches on the document on every Summon, just before
+ * the overlay opens, so other modals (the site contents) can close first.
+ */
+export const SUMMON_EVENT = "terminal-summon";
+
 /** Custom element tag for the lazily-loaded overlay. */
 const OVERLAY_TAG = "terminal-overlay";
 /** Built URL of the overlay bundle, lazy-loaded on first summon. */
@@ -52,22 +58,28 @@ export function createSummoner(target: Window = window): () => void {
     return overlayEl;
   };
 
+  /**
+   * Announces the Summon, then opens the overlay. Announcing first lets another
+   * modal close (and hand focus back) before the Terminal takes focus.
+   */
+  const summon = (): void => {
+    doc.dispatchEvent(new Event(SUMMON_EVENT));
+    ensureOverlay().setAttribute("open", "");
+  };
+
   /** Opens the overlay on a matching combo without suppressing the event. */
   const onKeydown = (event: KeyboardEvent): void => {
-    if (!matchesSummonCombo(event)) return;
-    ensureOverlay().setAttribute("open", "");
+    if (matchesSummonCombo(event)) summon();
   };
 
   /**
    * Opens the overlay when a `[data-terminal-summon]` trigger is clicked — the
-   * header `>_` button and its mobile-menu twin, and the only summon path on
+   * `>_` button in the site contents, and the only summon path on
    * touch devices (no keyboard combo). Delegated (not an inline handler) so it
    * stays CSP-clean.
    */
   const onClick = (event: MouseEvent): void => {
-    const trigger = (event.target as Element | null)?.closest?.("[data-terminal-summon]");
-    if (!trigger) return;
-    ensureOverlay().setAttribute("open", "");
+    if ((event.target as Element | null)?.closest?.("[data-terminal-summon]")) summon();
   };
 
   target.addEventListener("keydown", onKeydown, true);

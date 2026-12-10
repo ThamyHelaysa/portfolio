@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import "../../../src/components/site-contents.ts";
+import { SUMMON_EVENT } from "../../../src/_helpers/terminal/summon.ts";
 
 /**
  * Puts the header button, and the contents dialog wrapped in <site-contents>, in the document.
@@ -14,7 +15,6 @@ function mount() {
     <site-contents>
       <dialog id="contents">
         <button type="button" id="close" commandfor="contents" command="close">Close</button>
-        <button type="button" id="console" data-terminal-summon>Console</button>
         <a href="/work/">Work</a>
       </dialog>
     </site-contents>`;
@@ -68,11 +68,11 @@ describe("site-contents", () => {
     expect(dialog.open).toBe(false);
   });
 
-  it("closes when the console is summoned from inside it", () => {
+  it("closes on a Summon of the Terminal", () => {
     const { dialog, click } = mount();
     click("open");
 
-    click("console");
+    document.dispatchEvent(new Event(SUMMON_EVENT));
 
     expect(dialog.open).toBe(false);
   });

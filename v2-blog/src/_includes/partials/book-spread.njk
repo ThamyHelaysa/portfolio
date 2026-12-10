@@ -15,7 +15,8 @@
       {%- include "partials/case-opening.njk" %}
       {%- else %}
       <p class="running-head small-caps" aria-hidden="true">{% if side == "verso" %}{{ c.title }}{% else %}{{ c.case.client }}{% if c.case.year %} · {{ c.case.year }}{% endif %}{% endif %}</p>
-      <div class="page-text">{{ entry.html | safe }}</div>
+      {#- Section numbers hang in the page's left margin, verso and recto, once the page is full size: 66ch, copied from book.css (tests/unit/config/sectionNumbers.test.ts keeps them in sync). #}
+      <div class="page-text @min-[66ch]:hang-section-numbers">{{ entry.html | safe }}</div>
       {%- endif %}
       <p class="folio small-caps" aria-hidden="true">{{ entry.number }}</p>
     </section>

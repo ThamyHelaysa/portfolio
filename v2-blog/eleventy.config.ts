@@ -3,8 +3,6 @@ import path from 'node:path';
 import esbuild from "esbuild";
 import { createHash } from 'node:crypto';
 
-import MarkdownIt from "markdown-it";
-import markdownItAnchor from "markdown-it-anchor";
 import Image, { ImageMetadata, ImageEntry } from "@11ty/eleventy-img";
 
 import cssnano from 'cssnano';
@@ -14,7 +12,7 @@ import tailwindcss from '@tailwindcss/postcss';
 import collections from './src/_config/collections.js';
 import shortcodes from "./src/_config/shortcodes.js";
 import filters from './src/_config/filters.js';
-import { headingSlug } from './src/_config/headingSlug.js';
+import { createMarkdown } from './src/_config/markdown.js';
 import { classifyTsInput, cssTargets } from './src/_config/buildConventions.js';
 import tocPlugin from './src/_config/toc/index.js';
 // Exemplar of a plugin that is not published to npm, but is used in this project.
@@ -65,19 +63,9 @@ export default function (eleventyConfig: any) {
 
   eleventyConfig.addTemplateFormats("ts");
 
-  const mdLib = MarkdownIt({ html: true })
-    .use(markdownItAnchor, {
-      slugify: headingSlug,
-      permalink: markdownItAnchor.permalink.linkInsideHeader({
-        symbol: "#",
-        placement: "after",
-        class: "header-anchor",
-        ariaHidden: false, // Keep visible for screen readers
-        // @ts-ignore
-        assistiveText: (title) => `Direct link to “${title}”`,
-        visuallyHiddenClass: "visually-hidden",
-      }),
-    });
+  // Eleventy hands each template's data to markdown-it as its env, so posts opt
+  // into section numbers through their data (posts.11tydata.js).
+  const mdLib = createMarkdown();
 
   eleventyConfig.setLibrary("md", mdLib);
 
@@ -124,9 +112,10 @@ export default function (eleventyConfig: any) {
 
 
   eleventyConfig.addCollection("work", collections.work);
-  // Each case split into book pages at its `<!-- page -->` markers, rendered with the site's markdown.
+  // Each case split into book pages at its `<!-- page -->` markers, rendered with the site's markdown
+  // (the env bookPagesFor passes carries the case's section count across its pages).
   eleventyConfig.addCollection("workPages", (collectionApi: Parameters<typeof collections.work>[0]) =>
-    bookPagesFor(collections.work(collectionApi), (markdown: string) => mdLib.render(markdown)),
+    bookPagesFor(collections.work(collectionApi), (markdown, env) => mdLib.render(markdown, env)),
   );
   eleventyConfig.addCollection("games", collections.games);
   eleventyConfig.addCollection("pages", collections.pages);

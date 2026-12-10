@@ -3,25 +3,27 @@
    leader dots, then client and year. The description stays visible; the
    numbers ride hover/focus on desktop (opacity, so the row never reflows)
    and are always shown on touch screens. #}
-<section aria-labelledby="work-heading" class="max-w-4xl mb-24 md:mb-32">
-  {% call metaLabel("p", "my-0 text-xs") %}Contents{% endcall %}
-  <h2 id="work-heading">Selected work</h2>
+<section aria-labelledby="work-heading" class="max-w-4xl">
+  <hgroup>
+    {% call metaLabel("p", "text-xs") %}Contents{% endcall %}
+    <h2 id="work-heading">Selected work</h2>
+  </hgroup>
 
   <ol class="mt-0 mb-0 p-0 bg-background border-y border-accent/10">
     {% for item in collections.work %}
       <li class="group list-none my-0 border-t border-accent/10 first:border-0 py-6 px-3">
         <div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3">
           <span aria-hidden="true" class="w-6 shrink-0 text-xs lining-nums tabular-nums text-accent/40 transition-colors group-hover:text-accent group-focus-within:text-accent">{{ item.data.case.index }}</span>
-          <h3 class="my-0 min-w-0 md:shrink-0 text-xl md:text-2xl leading-tight">
-            <a class="text-accent hover:text-accent-soft" href="{{ item.url }}">{{ item.data.title }}</a>
+          <h3 class="item-title min-w-0 md:shrink-0">
+            <a class="hover:text-accent focus-visible:text-accent" href="{{ item.url }}">{{ item.data.title }}</a>
           </h3>
           {# Leader dots; bg-origin-content keeps the padding dot-free. #}
           <span aria-hidden="true" class="hidden sm:block grow h-5 shrink pl-3 bg-origin-content bg-bottom bg-repeat-x bg-size-[20px_2px] bg-[radial-gradient(circle,currentColor_1px,transparent_1px)] text-accent/30"></span>
-          <p class="my-0 sm:shrink-0 text-sm text-text-gray/70">{{ item.data.case.client }}, {{ item.data.case.year }}</p>
+          <p class="my-0 sm:shrink-0 text-base text-text-gray/70">{{ item.data.case.client }}, {{ item.data.case.year }}</p>
         </div>
 
         {% if item.data.description %}
-          <p class="mt-2 mb-0 sm:ml-9 max-w-2xl text-sm text-text-gray">{{ item.data.description }}</p>
+          <p class="mt-2 mb-0 sm:ml-9 max-w-2xl text-base text-text-gray">{{ item.data.description }}</p>
         {% endif %}
 
         {% if item.data.case.numbers.length %}

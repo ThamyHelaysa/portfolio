@@ -52,3 +52,16 @@
   @keyframes dropIn { 0% { transform: translateY(-50px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
 }
 
+/* Heading scale (#250): hierarchy comes from form (italic, small caps, section
+   numbers, space), not from size. --text-title is the title page's h1 and the
+   ceiling: nothing on a base.njk page renders larger. --text-section sets h2 and
+   list item titles (the item-title utility, global.css). h3 and h4 run at body size.
+   Below md the two steps drop about 15% (-narrow). Static, so they are emitted even
+   when nothing Tailwind compiles uses them: default.css (inline, never compiled) reads them. */
+@theme static {
+  --text-title: 2.5rem;
+  --text-title-narrow: 2.125rem;
+  --text-section: 1.5rem;
+  --text-section-narrow: 1.25rem;
+}
+

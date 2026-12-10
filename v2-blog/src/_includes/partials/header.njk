@@ -39,7 +39,7 @@
         {%- set isCurrentPage = (page.url == link.url) %}
         <a
           href="{{ link.url }}"
-          class="{% if isCurrentPage %}pointer-events-none text-accent/50{% endif %} -translate-x-8 opacity-0 group-[[isopen]]:opacity-100 group-[[isopen]]:translate-x-0 text-5xl font-serif text-accent transition-all duration-350 {{ delayMap[loop.index0] or delayMap['default'] }}"
+          class="{% if isCurrentPage %}pointer-events-none text-accent/50{% endif %} -translate-x-8 opacity-0 group-[[isopen]]:opacity-100 group-[[isopen]]:translate-x-0 text-3xl md:text-4xl font-serif text-accent transition-all duration-350 {{ delayMap[loop.index0] or delayMap['default'] }}"
           {% if isCurrentPage %}aria-current="page"{% endif %}
           {% if link.url.startsWith("http") %}rel="noopener noreferrer" target="_blank"{% else %}rel="internal"{% endif %}
         >{% if isCurrentPage %}&gt; {% endif %}{{ link.label }}</a>
@@ -49,7 +49,7 @@
           type="button"
           data-terminal-summon
           title="Summon the Terminal (Ctrl+Shift+C)"
-          class="terminal-launch -translate-x-8 opacity-0 group-[[isopen]]:opacity-100 group-[[isopen]]:translate-x-0 text-5xl font-serif text-accent transition-all duration-350 {{ delayMap[navigation.links.length] or delayMap['default'] }} items-center gap-3 cursor-pointer"
+          class="terminal-launch -translate-x-8 opacity-0 group-[[isopen]]:opacity-100 group-[[isopen]]:translate-x-0 text-3xl md:text-4xl font-serif text-accent transition-all duration-350 {{ delayMap[navigation.links.length] or delayMap['default'] }} items-center gap-3 cursor-pointer"
         >Terminal</button>
       </div>
 

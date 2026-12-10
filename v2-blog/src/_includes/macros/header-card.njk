@@ -3,18 +3,21 @@
     under it; a 1px frame around both. The name links home; the flower button opens and
     closes the contents. Name, tagline, place and year come from personal.json.
 
-    frame    the flower frame the server renders: "closed" in the header, "open" in the contents
-    command  the invoker command the button runs on #contents: "show-modal" or "close"
-    label    the button's accessible name -#}
-{% macro headerCard(frame, command, label) %}
+    state  "closed" in the header: the button opens #contents, and the flower shows its
+           first frame and plays the closing; "open" in the contents: the button closes
+           it, and the flower shows its last frame and plays the opening.
+           Frames come from menuFlower (src/_data/menuFlower.js); all but one are hidden. -#}
+{% macro headerCard(state) %}
+{%- set open = state == "open" -%}
 <div class="header-card mx-auto flex w-full max-w-4xl items-center justify-between gap-6 border px-5 py-4">
   <div class="min-w-0">
     <a href="/" class="text-accent hover:opacity-80 transition-opacity font-serif text-logo tracking-wider">{{ personal.info.displayName }}</a>
     <p class="header-line">{{ personal.info.tagline }} – {{ personal.info.location }}, {{ personal.info.birthYear }}.</p>
   </div>
-  <button type="button" class="menu-button" commandfor="contents" command="{{ command }}" aria-label="{{ label }}"{% if command == "show-modal" %} aria-haspopup="dialog"{% else %} autofocus{% endif %}>
-    <menu-flower for="contents" play="{{ 'open' if frame == 'open' else 'close' }}" frame="{{ frame }}" aria-hidden="true">
-      {%- for name in ["closed", "half", "open"] %}<pre data-frame-name="{{ name }}">{{ menuFlower.frames[name] | flowerHtml | safe }}</pre>{% endfor -%}
+  <button type="button" class="menu-button" commandfor="contents" {% if open %}command="close" aria-label="Close contents" autofocus{% else %}command="show-modal" aria-label="Open contents" aria-haspopup="dialog"{% endif %}>
+    <menu-flower for="contents" play="{{ 'open' if open else 'close' }}" aria-hidden="true">
+      {%- set shown = (menuFlower.frames | length) - 1 if open else 0 %}
+      {%- for frame in menuFlower.frames %}<pre data-frame-name="{{ frame.name }}"{% if loop.index0 != shown %} hidden{% endif %}>{{ frame.html | safe }}</pre>{% endfor -%}
     </menu-flower>
   </button>
 </div>

@@ -1,15 +1,16 @@
-// <menu-flower>: the orchid on the contents button. Its frames (closed, half,
-// open) are server-rendered <pre>s; CSS shows the one named by the `frame`
-// attribute. This element only steps through them when its dialog opens or
-// closes. Without JS each flower keeps the frame the server gave it.
+import { prefersReducedMotion } from "../_helpers/motion.ts";
+
+// <menu-flower>: the orchid on the contents button. Its frames are
+// server-rendered <pre>s, in the order they play when the contents open; all
+// but the current one are [hidden]. This element only steps through them when
+// its dialog opens or closes. Without JS each flower keeps the frame the
+// server gave it (macros/header-card.njk).
 //
-//   <menu-flower for="contents" play="open" frame="open">   inside the dialog
-//   <menu-flower for="contents" play="close" frame="closed"> in the header
+//   <menu-flower for="contents" play="open">   inside the dialog, shows the last frame
+//   <menu-flower for="contents" play="close">  in the header, shows the first
 
 /** Time between frames, in ms. */
 export const FLOWER_STEP_MS = 110;
-
-const OPENING = ["closed", "half", "open"] as const;
 
 export class MenuFlower extends HTMLElement {
   #dialog: HTMLDialogElement | null = null;
@@ -44,25 +45,35 @@ export class MenuFlower extends HTMLElement {
 
     const play = this.getAttribute("play") === "close" ? "close" : "open";
     if ((play === "open") !== open) return;
-    this.#play(play === "open" ? [...OPENING] : [...OPENING].reverse());
+    const frames = [...this.querySelectorAll(":scope > pre")];
+    this.#play(play === "open" ? frames : frames.reverse());
   };
 
   /**
    * Shows each frame in turn; with reduced motion, only the last.
    *
-   * @param frames - Frame names, first to last.
+   * @param frames - The frames' <pre>s, first to last.
    */
-  #play(frames: string[]): void {
+  #play(frames: Element[]): void {
     this.#clearTimers();
-    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-    if (reduce) {
-      this.setAttribute("frame", frames[frames.length - 1]);
+    if (prefersReducedMotion()) {
+      this.#show(frames, frames.length - 1);
       return;
     }
-    this.setAttribute("frame", frames[0]);
-    frames.slice(1).forEach((frame, index) => {
-      this.#timers.push(window.setTimeout(() => this.setAttribute("frame", frame), FLOWER_STEP_MS * (index + 1)));
-    });
+    this.#show(frames, 0);
+    for (let index = 1; index < frames.length; index++) {
+      this.#timers.push(window.setTimeout(() => this.#show(frames, index), FLOWER_STEP_MS * index));
+    }
+  }
+
+  /**
+   * Unhides one frame and hides the rest.
+   *
+   * @param frames - The frames' <pre>s.
+   * @param index - The one to show.
+   */
+  #show(frames: Element[], index: number): void {
+    frames.forEach((frame, i) => frame.toggleAttribute("hidden", i !== index));
   }
 
   /** Cancels pending frames. */

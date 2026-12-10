@@ -26,8 +26,8 @@
 
 /* The flower is --flower-width wide: --flower-cols glyphs of --flower-advance em
    (the site's mono font), so the font size follows from the three tokens
-   (config-theme.css). Only the frame named by the element's `frame` attribute
-   shows; <menu-flower> steps through them. */
+   (config-theme.css). One <pre> per frame; all but the current one are
+   [hidden], and <menu-flower> steps through them. */
 menu-flower {
   display: block;
   width: var(--flower-width);
@@ -35,7 +35,6 @@ menu-flower {
 
 /* Reset what article styles give every <pre> (markdown.css: frame, padding, scroll). */
 menu-flower pre {
-  display: none;
   max-width: none;
   margin: 0;
   padding: 0;
@@ -49,68 +48,15 @@ menu-flower pre {
   white-space: pre;
 }
 
-menu-flower[frame="closed"] pre[data-frame-name="closed"],
-menu-flower[frame="half"] pre[data-frame-name="half"],
-menu-flower[frame="open"] pre[data-frame-name="open"] {
-  display: block;
-}
-
-/* Glyphs are generated content (src/_config/menuFlower.js), as in the /books covers. */
+/* Glyphs are generated content (src/_config/glyphRuns.js), as in the /books
+   covers. Their colours, .fl0 to .flN, are generated from the art's palette
+   (src/_config/menuFlower.js) into an inline <style>. */
 menu-flower i {
   font-style: normal;
 }
 
 menu-flower i::before {
   content: attr(data-g);
-}
-
-/* The orchid's own tones (FLOWER_PALETTE in scripts/menu-flower.ts; keep in
-   sync, tests/unit/config/menuFlower.test.ts checks). Hue and chroma stay as in
-   the photo; only lightness is held inside the theme's limits (--fl-l-min /
-   --fl-l-max in global.css), so every tone keeps 3:1 against the background.
-   Browsers without relative colours get the first `color`: the tone with its
-   OKLCH lightness clamped into [0.55, 0.64], inside both themes' limits
-   (the unit test checks 3:1 on both backgrounds). */
-.fl0 {
-  /* magenta */
-  color: #de3ebd;
-  color: oklch(from #e243c1 clamp(var(--fl-l-min), l, var(--fl-l-max)) c h);
-}
-
-.fl1 {
-  /* light pink */
-  color: #a97aa3;
-  color: oklch(from #f1beea clamp(var(--fl-l-min), l, var(--fl-l-max)) c h);
-}
-
-.fl2 {
-  /* pink */
-  color: #cc54c4;
-  color: oklch(from #f77ced clamp(var(--fl-l-min), l, var(--fl-l-max)) c h);
-}
-
-.fl3 {
-  /* old rose */
-  color: #b473a6;
-  color: oklch(from #cb88bc clamp(var(--fl-l-min), l, var(--fl-l-max)) c h);
-}
-
-.fl4 {
-  /* wine */
-  color: #ba4f82;
-  color: oklch(from #ba4f82 clamp(var(--fl-l-min), l, var(--fl-l-max)) c h);
-}
-
-.fl5 {
-  /* throat yellow */
-  color: #b18400;
-  color: oklch(from #f2c35c clamp(var(--fl-l-min), l, var(--fl-l-max)) c h);
-}
-
-.fl6 {
-  /* stem and leaves */
-  color: #5a7e43;
-  color: oklch(from #5a7e43 clamp(var(--fl-l-min), l, var(--fl-l-max)) c h);
 }
 
 .site-contents {

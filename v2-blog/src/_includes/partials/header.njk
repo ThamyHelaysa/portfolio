@@ -5,7 +5,7 @@
     buttons where the browser can't, and closes the dialog on every Summon of the Terminal. -#}
 {% from "macros/header-card.njk" import headerCard with context %}
 <header class="bg-background px-4 py-6 md:px-8 md:py-8">
-  {{ headerCard("closed", "show-modal", "Open contents") }}
+  {{ headerCard("closed") }}
 </header>
 
 <site-contents>
@@ -13,7 +13,7 @@
     {#- The banner again, hidden from assistive tech, so the card sits exactly where it was. #}
     <div aria-hidden="true">{% include "partials/wip-banner.njk" %}</div>
     <div class="px-4 py-6 md:px-8 md:py-8">
-      {{ headerCard("open", "close", "Close contents") }}
+      {{ headerCard("open") }}
 
       <nav class="mx-auto w-full max-w-4xl px-5 py-12">
         <ol class="contents-list flex flex-col gap-4 p-0 m-0">

@@ -226,11 +226,13 @@ npm run flower
 
 Reads `media-src/menu-flower/{closed,half,open}.png` (local only, like the
 cover originals; drawn on black, bright = ink) and writes
-`src/_data/menuFlower.json`, which the header renders server-side. Each frame
-goes through the covers' shape matching (`scripts/covers/ascii.ts`), with
-the cells snapped to the orchid's own palette (`FLOWER_PALETTE`; keep it in
-sync with `.fl0`–`.fl6` in `src/_includes/css/header.css`). Background cells
-are written as a space, since `.` is also an ink glyph.
+`src/assets/menu-flower/art.json` (not copied to `dist/`), which
+`src/_data/menuFlower.js` turns into the header's frames and colour classes
+at build time. Each frame goes through the covers' shape matching
+(`scripts/covers/ascii.ts`), with the cells snapped to the orchid's own
+palette (`FLOWER_PALETTE`, written into the JSON). Background cells are
+written as a space, since `.` is also an ink glyph. The JSON's frame order is
+the order they play.
 
 The art is `--flower-cols` glyphs of `--flower-advance` em, shown
 `--flower-width` wide (tokens in `src/assets/styles/config-theme.css`). The

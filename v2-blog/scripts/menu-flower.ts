@@ -4,7 +4,7 @@
  *   npm run flower
  *
  * Reads media-src/menu-flower/{closed,half,open}.png (local, gitignored, like the
- * cover originals) and writes src/_data/menuFlower.json. Each frame goes through
+ * cover originals) and writes src/assets/menu-flower/art.json. Each frame goes through
  * the same shape matching as the /books covers (scripts/covers/ascii.ts), so the
  * flower is drawn with the same glyphs. Frames are drawn on black: bright = ink.
  * No network; never runs in the Netlify build.
@@ -20,27 +20,26 @@ import { GLYPH_GRID } from "../src/_helpers/asciiShapes.ts";
 
 const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SOURCE_DIR = path.join(PROJECT_ROOT, "media-src", "menu-flower");
-const OUTPUT = path.join(PROJECT_ROOT, "src", "_data", "menuFlower.json");
+const OUTPUT = path.join(PROJECT_ROOT, "src", "assets", "menu-flower", "art.json");
 
-/** Frames, in the order they play when the contents open. */
-export const FRAMES = ["closed", "half", "open"] as const;
+/** Frames, in the order they play when the contents open (the JSON keeps this order). */
+const FRAMES = ["closed", "half", "open"] as const;
 /** Columns of the art. Copy of --flower-cols (src/assets/styles/config-theme.css, the source of truth). */
-export const FLOWER_COLS = 34;
+const FLOWER_COLS = 34;
 /** Advance of one glyph in the site's mono font, in em. Copy of --flower-advance (config-theme.css). */
-export const GLYPH_ADVANCE = 0.61;
+const GLYPH_ADVANCE = 0.61;
 /**
  * Background cells. A space, not QUIET_GLYPH: "." is also an ink glyph, and
  * src/_config/menuFlower.js must tell the two apart.
  */
-export const FLOWER_BACKGROUND = " ";
+const FLOWER_BACKGROUND = " ";
 
 /**
  * The orchid's own tones, from the photo: each cell takes the nearest one
- * (OKLab). The header shows them as they are, with only their lightness
- * capped per theme so each keeps 3:1 against the background
- * (src/_includes/css/header.css, .fl0 to .fl6; keep the two lists in sync).
+ * (OKLab). Written into the JSON; the header's .flN classes are generated from
+ * it, with only their lightness capped per theme (src/_config/menuFlower.js).
  */
-export const FLOWER_PALETTE = ["#e243c1", "#f1beea", "#f77ced", "#cb88bc", "#ba4f82", "#f2c35c", "#5a7e43"];
+const FLOWER_PALETTE = ["#e243c1", "#f1beea", "#f77ced", "#cb88bc", "#ba4f82", "#f2c35c", "#5a7e43"];
 
 const PALETTE: PaletteColor[] = FLOWER_PALETTE.map((hex) => ({
   hex,
@@ -56,7 +55,7 @@ const PALETTE: PaletteColor[] = FLOWER_PALETTE.map((hex) => ({
  * @param height - Frame height in px.
  * @returns The number of rows.
  */
-export function flowerRows(width: number, height: number): number {
+function flowerRows(width: number, height: number): number {
   return Math.max(1, Math.round((FLOWER_COLS * GLYPH_ADVANCE * height) / width));
 }
 

@@ -7,8 +7,8 @@ import { expect, test } from "@playwright/test";
 test("--flower-cols glyphs of the flower's font span --flower-width, and it starts closed", async ({ page }) => {
   await page.goto("/");
   const flower = page.locator("header menu-flower");
-  await expect(flower).toHaveAttribute("frame", "closed");
   await expect(flower.locator("pre:visible")).toHaveCount(1);
+  await expect(flower.locator("pre:visible")).toHaveAttribute("data-frame-name", "closed");
 
   const { token, probe } = await flower.evaluate(async (el) => {
     await document.fonts.ready;
@@ -38,12 +38,12 @@ test("the flower opens the contents as a modal, and Esc brings focus back", asyn
   for (const label of ["Home", "Work", "About", "Blog"]) {
     await expect(contents.getByRole("link", { name: label })).toBeVisible();
   }
-  await expect(contents.locator("menu-flower")).toHaveAttribute("frame", "open");
+  await expect(contents.locator("menu-flower pre:visible")).toHaveAttribute("data-frame-name", "open");
 
   await page.keyboard.press("Escape");
   await expect(contents).toBeHidden();
   await expect(open).toBeFocused();
-  await expect(page.locator("header menu-flower")).toHaveAttribute("frame", "closed");
+  await expect(page.locator("header menu-flower pre:visible")).toHaveAttribute("data-frame-name", "closed");
 });
 
 test("the close flower closes the contents", async ({ page }) => {
@@ -61,7 +61,7 @@ test("with reduced motion, the flower goes straight to the last frame", async ({
 
   await page.getByRole("button", { name: "Open contents" }).click();
 
-  expect(await page.locator("#contents menu-flower").getAttribute("frame")).toBe("open");
+  expect(await page.locator("#contents menu-flower pre:not([hidden])").getAttribute("data-frame-name")).toBe("open");
 });
 
 test("a Summon from the keyboard closes the contents and opens the Terminal", async ({ page }) => {

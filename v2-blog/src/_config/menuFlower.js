@@ -1,55 +1,48 @@
-// The menu's flower: ASCII frames made by `npm run flower` (scripts/menu-flower.ts)
-// with the same shape matching as the /books covers. Server-rendered, so the
-// header needs no JS to draw it.
+// Pure helpers for the menu's flower (used by src/_data/menuFlower.js): ASCII
+// frames made by `npm run flower` (scripts/menu-flower.ts) with the same shape
+// matching as the /books covers. Server-rendered, so the header needs no JS to
+// draw it. Kept out of the data file: Eleventy would expose named exports as data.
+
+import { hexToRgb, oklabToRgb, rgbToHex, rgbToOklab } from "../../scripts/covers/palette.ts";
+import { glyphRunsHtml } from "./glyphRuns.js";
 
 /** Background cells in the generated frames. A space, not QUIET_GLYPH ("."), which is also an ink glyph. */
 const BACKGROUND = " ";
 
-/** Escapes text for a double-quoted HTML attribute. */
-const escapeAttr = (text) =>
-  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+/**
+ * OKLCH lightness window for colours without relative-colour support: inside
+ * both themes' --fl-l-min / --fl-l-max (global.css), so one fallback keeps 3:1
+ * on pinky and on dark (tests/unit/config/menuFlower.test.ts checks).
+ */
+const FALLBACK_LIGHTNESS = [0.55, 0.64];
 
 /**
- * Renders one frame for a `<pre>`. Like the flat covers (bookArt.js), each run
- * of one colour is an empty `<i>` whose glyphs are generated content
- * (`content: attr(data-g)`), so the glyphs aren't text nodes. What keeps them
- * out of the button's accessible name is the button's aria-label and
- * aria-hidden on <menu-flower> (macros/header-card.njk): browsers do count
- * ::before content when they name an element from its content. Background
- * cells are folded into whatever run they follow (a space has no colour), so
- * a frame stays a few elements per row. Colours are classes: the CSP forbids
- * style="".
+ * Renders one frame for a `<pre>` (glyphRuns.js). What keeps the glyphs out of
+ * the button's accessible name is the button's aria-label and aria-hidden on
+ * <menu-flower> (macros/header-card.njk): browsers do count ::before content
+ * when they name an element from its content. Background cells have no colour.
  *
  * @param {{lines: string[], colors: string[]}} frame - Rows of glyphs, and per cell a palette index (base 36).
  * @returns {string} The frame's rows joined by line breaks.
  */
-export function flowerHtml(frame) {
-  return frame.lines
-    .map((line, row) => {
-      let html = "";
-      let run = "";
-      let runKey = null;
-      /** Writes the pending run as one element, then starts a new one. */
-      const flush = () => {
-        if (!run) return;
-        const cls = runKey === BACKGROUND ? "" : ` class="fl${Number.parseInt(runKey, 36)}"`;
-        html += `<i${cls} data-g="${escapeAttr(run)}"></i>`;
-        run = "";
-      };
-      for (let col = 0; col < line.length; col++) {
-        const glyph = line[col];
-        if (glyph === BACKGROUND) {
-          if (runKey === null) runKey = BACKGROUND;
-          run += BACKGROUND;
-          continue;
-        }
-        const key = frame.colors[row][col];
-        if (key !== runKey) flush();
-        runKey = key;
-        run += glyph;
-      }
-      flush();
-      return html;
+export const flowerHtml = (frame) => glyphRunsHtml(frame, "fl", BACKGROUND);
+
+/**
+ * The orchid's tones as `.flN` classes. Hue and chroma stay as in the photo;
+ * only lightness is held inside the theme's --fl-l-min / --fl-l-max, so every
+ * tone keeps 3:1 against the background. Browsers without relative colours get
+ * the first `color`: the tone with its lightness clamped into FALLBACK_LIGHTNESS.
+ *
+ * @param {string[]} palette - The generated art's tones, `#rrggbb`, in palette-index order.
+ * @returns {string} The rules, for a hashed inline <style>.
+ */
+export function flowerCss(palette) {
+  const [min, max] = FALLBACK_LIGHTNESS;
+  return palette
+    .map((hex, index) => {
+      const [l, a, b] = rgbToOklab(hexToRgb(hex));
+      const fallback = rgbToHex(oklabToRgb([Math.min(Math.max(l, min), max), a, b]));
+      return `.fl${index}{color:${fallback};color:oklch(from ${hex} clamp(var(--fl-l-min),l,var(--fl-l-max)) c h)}`;
     })
-    .join("\n");
+    .join("");
 }

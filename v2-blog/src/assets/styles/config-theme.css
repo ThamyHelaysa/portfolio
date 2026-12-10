@@ -32,7 +32,7 @@
   --container-measure: 68ch;
   /* Header flower (src/_includes/css/header.css): the art is --flower-cols glyphs
      of --flower-advance em each, shown --flower-width wide. npm run flower writes
-     cols/advance into src/_data/menuFlower.json; tests/unit/config/menuFlower.test.ts
+     cols/advance into src/assets/menu-flower/art.json; tests/unit/config/menuFlower.test.ts
      fails if the JSON and these tokens drift apart. */
   --flower-width: 100px;
   --flower-cols: 34;

@@ -12,23 +12,31 @@ function reducedMotion(reduce: boolean) {
 }
 
 /**
- * Puts a dialog and one flower that plays on it in the document.
+ * Puts a dialog and one flower that plays on it in the document, showing the
+ * frame the server would: the last for "open", the first for "close".
  *
  * @param play - Which change the flower animates: "open" or "close".
- * @param frame - The frame the server rendered.
  * @returns The dialog and the connected flower.
  */
-function mount(play: "open" | "close", frame = play === "open" ? "open" : "closed") {
+function mount(play: "open" | "close") {
+  const current = play === "open" ? "open" : "closed";
+  const pres = ["closed", "half", "open"].map((name) => `<pre${name === current ? "" : " hidden"}>${name}</pre>`);
   document.body.innerHTML = `
     <dialog id="contents"></dialog>
-    <menu-flower for="contents" play="${play}" frame="${frame}">
-      <pre data-frame-name="closed"></pre><pre data-frame-name="half"></pre><pre data-frame-name="open"></pre>
-    </menu-flower>`;
+    <menu-flower for="contents" play="${play}">${pres.join("")}</menu-flower>`;
   return {
     dialog: document.querySelector("dialog") as HTMLDialogElement,
     flower: document.querySelector("menu-flower") as MenuFlower,
   };
 }
+
+/**
+ * Names the frames the flower shows.
+ *
+ * @param flower - The flower.
+ * @returns The text of every <pre> not hidden: exactly one name when it works.
+ */
+const shown = (flower: MenuFlower) => [...flower.querySelectorAll("pre:not([hidden])")].map((pre) => pre.textContent).join();
 
 /** Lets the MutationObserver deliver its records (a microtask, so fake timers don't hold it). */
 const flush = async () => {
@@ -53,11 +61,11 @@ describe("menu-flower", () => {
     dialog.setAttribute("open", "");
     await flush();
 
-    expect(flower.getAttribute("frame")).toBe("closed");
+    expect(shown(flower)).toBe("closed");
     vi.advanceTimersByTime(FLOWER_STEP_MS);
-    expect(flower.getAttribute("frame")).toBe("half");
+    expect(shown(flower)).toBe("half");
     vi.advanceTimersByTime(FLOWER_STEP_MS);
-    expect(flower.getAttribute("frame")).toBe("open");
+    expect(shown(flower)).toBe("open");
   });
 
   it("closes, from open through half to closed, when its dialog closes", async () => {
@@ -68,9 +76,9 @@ describe("menu-flower", () => {
     dialog.removeAttribute("open");
     await flush();
 
-    expect(flower.getAttribute("frame")).toBe("open");
+    expect(shown(flower)).toBe("open");
     vi.advanceTimersByTime(FLOWER_STEP_MS * 2);
-    expect(flower.getAttribute("frame")).toBe("closed");
+    expect(shown(flower)).toBe("closed");
   });
 
   it("skips the in-between frame for readers who asked for reduced motion", async () => {
@@ -80,7 +88,7 @@ describe("menu-flower", () => {
     dialog.setAttribute("open", "");
     await flush();
 
-    expect(flower.getAttribute("frame")).toBe("open");
+    expect(shown(flower)).toBe("open");
   });
 
   it("ignores the change it does not play", async () => {
@@ -89,7 +97,7 @@ describe("menu-flower", () => {
     dialog.setAttribute("open", "");
     await flush();
 
-    expect(flower.getAttribute("frame")).toBe("closed");
+    expect(shown(flower)).toBe("closed");
   });
 
   it("cancels the rest of an opening when the dialog closes mid-way", async () => {
@@ -103,7 +111,7 @@ describe("menu-flower", () => {
 
     // The opening was cancelled: nothing moves it to "open" any more.
     vi.advanceTimersByTime(FLOWER_STEP_MS * 2);
-    expect(flower.getAttribute("frame")).toBe("half");
+    expect(shown(flower)).toBe("half");
   });
 
   it("stops watching once removed", async () => {
@@ -113,6 +121,6 @@ describe("menu-flower", () => {
     dialog.setAttribute("open", "");
     await flush();
 
-    expect(flower.getAttribute("frame")).toBe("open");
+    expect(shown(flower)).toBe("open");
   });
 });

@@ -82,7 +82,7 @@
     --color-h3: color-mix(in oklab, var(--color-pink-950) 90%, white 10%);
     --color-h4: color-mix(in oklab, var(--color-pink-950) 95%, white 5%);
 
-    /* Header flower: OKLCH lightness window its tones are clamped into, for 3:1 (header.css). */
+    /* Header flower: OKLCH lightness window its tones are clamped into, for 3:1 (src/_config/menuFlower.js). */
     --fl-l-min: 0;
     --fl-l-max: 0.64;
 

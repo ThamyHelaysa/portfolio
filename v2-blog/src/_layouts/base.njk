@@ -11,11 +11,12 @@
        Scripts: the unlock pre-paint reveal (#80) + the page's own.
        Styles: global element styles first (they declare the cascade-layer
        order), page styles after (win intra-layer conflicts by source order),
-       fonts last. #}
+       fonts last. inlineCss: the header flower's tones (src/_data/menuFlower.js). #}
     {% import "macros/head.njk" as heads %}
     {{ heads.head({
       scripts: ["inline-terminal-unlock.js"].concat(inlineScripts or []),
-      styles: ["css/default.css"].concat(inlineStyles or []).concat(["css/fonts.css"])
+      styles: ["css/default.css"].concat(inlineStyles or []).concat(["css/fonts.css"]),
+      inlineCss: [menuFlower.css]
     }) }}
 
     <link rel="preload" href="/assets/css/toggle-theme-shadow.css" as="fetch" crossorigin>

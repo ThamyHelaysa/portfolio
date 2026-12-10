@@ -21,7 +21,6 @@ import tocPlugin from './src/_config/toc/index.js';
 // It is located in the `lib` folder and is imported directly from there.
 // import typetron from "<path>/eleventy-plugin-typetron/lib/index.js";
 import { bookPagesFor, bookSpread } from './src/_config/bookPages.js';
-import { flowerHtml } from './src/_config/menuFlower.js';
 
 export default function (eleventyConfig: any) {
   // eleventyConfig.addPlugin(typetron);
@@ -145,7 +144,6 @@ export default function (eleventyConfig: any) {
   eleventyConfig.addFilter("readingTimeCells", filters.readingTimeCells);
   eleventyConfig.addFilter("editions", filters.editions);
   eleventyConfig.addFilter("bookSpread", bookSpread);
-  eleventyConfig.addFilter("flowerHtml", flowerHtml);
 
   // Shortcodes
   eleventyConfig.addPairedShortcode("sectionBlock", shortcodes.sectionBlock);

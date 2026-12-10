@@ -100,6 +100,45 @@ test("no page of a paginated case runs past 2:3", async ({ page }) => {
   expect(tooLong, "Move the <!-- page --> marker earlier on these pages").toEqual([]);
 });
 
+test("section numbers run on across a case's pages, hang in both margins, and no text outgrows the title", async ({ page }) => {
+  let spanned = 0;
+  for (const url of await caseUrls(page)) {
+    await page.goto(url);
+    await loadWholeCase(page);
+
+    const { chapter, sections, largest, ceiling, h1 } = await page.evaluate(() => {
+      const root = getComputedStyle(document.documentElement);
+      const sizes = [...document.querySelectorAll(".book-page *")]
+        .filter((el) => [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim()) && el.checkVisibility())
+        .map((el) => parseFloat(getComputedStyle(el).fontSize));
+      return {
+        chapter: document.querySelector(".chapter-num")?.textContent?.trim() ?? "",
+        sections: [...document.querySelectorAll(".book-page h2 .section-number")].map((span) => {
+          const number = span.getBoundingClientRect();
+          return {
+            text: span.textContent!.trim(),
+            page: span.closest(".book-page")!.getAttribute("aria-label")!,
+            hangs: number.right <= span.parentElement!.getBoundingClientRect().left
+              && number.left >= span.closest(".book-page")!.getBoundingClientRect().left,
+          };
+        }),
+        largest: Math.max(...sizes),
+        ceiling: parseFloat(root.getPropertyValue("--text-title")) * parseFloat(root.fontSize),
+        h1: parseFloat(getComputedStyle(document.querySelector(".book-page h1")!).fontSize),
+      };
+    });
+
+    expect(chapter, url).not.toBe("");
+    expect(sections.map((s) => s.text), url).toEqual(sections.map((_, i) => `${chapter}.${i + 1}`));
+    expect(sections.filter((s) => !s.hangs), url).toEqual([]);
+    expect(largest, url).toBeLessThanOrEqual(ceiling);
+    expect(h1, url).toBe(largest);
+    if (new Set(sections.map((s) => s.page)).size > 1) spanned += 1;
+  }
+  // At least one case has its sections over several pages, so the run-on is really checked.
+  expect(spanned).toBeGreaterThan(0);
+});
+
 test("on a phone, pages are plain blocks with no sideways scroll", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const [first] = await caseUrls(page);

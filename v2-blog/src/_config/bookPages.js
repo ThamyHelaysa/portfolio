@@ -2,6 +2,8 @@
 // `<!-- page -->` on its own line in the markdown; each piece becomes its own
 // URL. Breaks are fixed in the source: nothing is measured at build time.
 
+import { sectionCount } from "./sectionNumbers.js";
+
 const PAGE_MARKER = /^[ \t]*<!--\s*page\s*-->[ \t]*$/im;
 
 /**
@@ -26,14 +28,20 @@ export const OPENING_PAGES = 2;
  * Pages 1 and 2 are the opening (the case's front matter) and live at the case URL;
  * the text starts on page 3, and page N lives at `<case URL>N/`.
  *
+ * Every page of a case is rendered with the same markdown-it env, in order, carrying
+ * the case's section count (chapter = `case.index`), so its section numbers run on
+ * across pages as over the whole case (src/_config/sectionNumbers.js).
+ *
  * @param {Array<{url: string | false, rawInput?: string, data: object}>} items - Collection items, already sorted.
- * @param {(markdown: string) => string} render - Renders one page of markdown to HTML.
+ * @param {(markdown: string, env: Record<string, unknown>) => string} render - Renders one page of markdown to HTML with a markdown-it env.
  * @returns {Array<{url: string, caseUrl: string, number: number, total: number, opening: boolean, html: string, data: object}>}
  */
 export function bookPagesFor(items, render) {
   return items.flatMap((item) => {
     if (!item.url) return [];
     const caseUrl = item.url;
+    const chapter = Number.parseInt(item.data?.case?.index, 10);
+    const env = { sectionNumbers: sectionCount(Number.isNaN(chapter) ? undefined : chapter) };
     // shortcut: rawInput skips the Nunjucks pass, so `{% %}`/`{{ }}` in a case print as text and relative links break; render through Eleventy if a case needs them.
     const chunks = splitPages(item.rawInput);
     const total = OPENING_PAGES + chunks.length;
@@ -52,7 +60,7 @@ export function bookPagesFor(items, render) {
       number: OPENING_PAGES + index + 1,
       total,
       opening: false,
-      html: render(chunk),
+      html: render(chunk, env),
       data: item.data,
     }));
     return [...opening, ...text];

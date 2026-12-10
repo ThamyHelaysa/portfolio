@@ -28,22 +28,6 @@
 
 @layer base {
 
-  h1 {
-    color: var(--color-h1);
-  }
-
-  h2 {
-    color: var(--color-h2);
-  }
-
-  h3 {
-    color: var(--color-h3);
-  }
-
-  h4 {
-    color: var(--color-h4);
-  }
-
   a {
     padding-block: calc(var(--spacing)*2.5);
   }
@@ -77,11 +61,6 @@
     --color-scroll-thumb: var(--color-pink-200);
     --color-sidebar: var(--color-pink-200);
 
-    --color-h1: var(--color-accent-primary);
-    --color-h2: color-mix(in oklab, var(--color-pink-900) 90%, white 10%);
-    --color-h3: color-mix(in oklab, var(--color-pink-950) 90%, white 10%);
-    --color-h4: color-mix(in oklab, var(--color-pink-950) 95%, white 5%);
-
     /* Header flower: OKLCH lightness window its tones are clamped into, for 3:1 (src/_config/menuFlower.js). */
     --fl-l-min: 0;
     --fl-l-max: 0.64;
@@ -113,11 +92,6 @@
     --color-scroll-thumb: var(--color-gray-700);
     --color-sidebar: var(--color-gray-800);
 
-    --color-h1: var(--color-accent-primary);
-    --color-h2: var(--color-pink-300);
-    --color-h3: var(--color-gray-300);
-    --color-h4: var(--color-gray-500);
-
     --fl-l-min: 0.55;
     --fl-l-max: 1;
   }
@@ -130,6 +104,40 @@
 @utility small-caps {
   font-variant-caps: all-small-caps;
   letter-spacing: var(--tracking-wider);
+}
+
+/* List item titles (#250): cases on home and /work/, posts on home and /blog/,
+   companies and degrees on /about/. One level, one size everywhere (--text-section,
+   like h2), set upright whatever their heading level; the row spaces them, so no
+   margin. They stay ink (the heading colour, default.css); a linked one may turn
+   accent on hover/focus, set where the link is. */
+@utility item-title {
+  margin-block: 0;
+  font-size: var(--text-section-narrow);
+  font-style: normal;
+  font-variant-caps: normal;
+  letter-spacing: normal;
+  line-height: var(--leading-tight);
+  @variant md {
+    font-size: var(--text-section);
+  }
+}
+
+/* Section numbers (src/_config/sectionNumbers.js) hang in the left margin, outside
+   the text block, on the heading's first line (same size and leading, so the
+   baselines meet). Put on the text block, under the condition that its margin
+   can hold a number: the post article at md, a book page at full size. Below
+   that the number stays inline before the heading (markdown.css). */
+@utility hang-section-numbers {
+  & :is(h2, h3) {
+    position: relative;
+  }
+  & .section-number {
+    position: absolute;
+    inset-inline-end: 100%;
+    padding-inline-end: --spacing(3);
+    white-space: nowrap;
+  }
 }
 
 @utility dotted-bg {

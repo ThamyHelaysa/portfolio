@@ -17,7 +17,7 @@ pageModules:
 
   <header class="bg-background text-sm flex flex-col gap-4 py-4 px-2 md:py-16 md:px-10">
 
-    <h1 data-scramble class="mb-0 text-3xl font-serif text-accent leading-tight">{{ title }}</h1>
+    <h1 data-scramble class="mb-0">{{ title }}</h1>
 
     {% if description %}
       <p class="text-xs my-2 inline-block text-text-gray">
@@ -88,7 +88,7 @@ pageModules:
   </header>
 
 
-  <article class="box-content max-w-measure bg-background py-4 px-2 md:py-4 md:px-10">
+  <article class="box-content max-w-measure bg-background py-4 px-2 md:py-4 md:px-10 md:hang-section-numbers">
     {{ content | safe }}
   </article>
 

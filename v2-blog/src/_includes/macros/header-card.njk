@@ -1,6 +1,7 @@
 {#- The header as a catalogue card (CIP), after the one in Tschichold's *A forma do livro*:
     the name on the first line; what I do, where I live and the year I was born indented
-    under it; a 1px frame around both. The only control is the flower button.
+    under it; a 1px frame around both. The name links home; the flower button opens and
+    closes the contents. Name, tagline, place and year come from personal.json.
 
     frame    the flower frame the server renders: "closed" in the header, "open" in the contents
     command  the invoker command the button runs on #contents: "show-modal" or "close"
@@ -8,8 +9,8 @@
 {% macro headerCard(frame, command, label) %}
 <div class="header-card mx-auto flex w-full max-w-4xl items-center justify-between gap-6 border px-5 py-4">
   <div class="min-w-0">
-    <a href="/" class="text-accent hover:opacity-80 transition-opacity font-serif text-logo tracking-wider">Thamires Helaysa</a>
-    <p class="header-line">I build what AI needs to know about your design system. – Marília, SP, Brazil, 1998.</p>
+    <a href="/" class="text-accent hover:opacity-80 transition-opacity font-serif text-logo tracking-wider">{{ personal.info.displayName }}</a>
+    <p class="header-line">{{ personal.info.tagline }} – {{ personal.info.location }}, {{ personal.info.birthYear }}.</p>
   </div>
   <button type="button" class="menu-button" commandfor="contents" command="{{ command }}" aria-label="{{ label }}"{% if command == "show-modal" %} aria-haspopup="dialog"{% else %} autofocus{% endif %}>
     <menu-flower for="contents" play="{{ 'open' if frame == 'open' else 'close' }}" frame="{{ frame }}" aria-hidden="true">

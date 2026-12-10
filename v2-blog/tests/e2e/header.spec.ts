@@ -1,15 +1,29 @@
 import { expect, test } from "@playwright/test";
 
-// The header is a catalogue card; its only control is the flower, which opens
-// the contents as a modal dialog (invoker commands, so it works without JS).
+// The header is a catalogue card: the name links home, and the flower opens
+// the contents as a modal dialog through invoker commands, so it needs no JS
+// where the browser supports them.
 
-test("the flower is 100px wide and closed until the contents open", async ({ page }) => {
+test("--flower-cols glyphs of the flower's font span --flower-width, and it starts closed", async ({ page }) => {
   await page.goto("/");
   const flower = page.locator("header menu-flower");
-
   await expect(flower).toHaveAttribute("frame", "closed");
-  expect((await flower.boundingBox())?.width).toBeCloseTo(100, 0);
   await expect(flower.locator("pre:visible")).toHaveCount(1);
+
+  const { token, probe } = await flower.evaluate(async (el) => {
+    await document.fonts.ready;
+    const style = getComputedStyle(el);
+    const pre = [...el.querySelectorAll("pre")].find((p) => p.checkVisibility())!;
+    const span = document.createElement("span");
+    span.textContent = "x".repeat(Number(style.getPropertyValue("--flower-cols")));
+    pre.append(span);
+    const width = span.getBoundingClientRect().width;
+    span.remove();
+    return { token: Number.parseFloat(style.getPropertyValue("--flower-width")), probe: width };
+  });
+
+  expect(token).toBeGreaterThan(0);
+  expect(Math.abs(probe - token)).toBeLessThanOrEqual(1);
 });
 
 test("the flower opens the contents as a modal, and Esc brings focus back", async ({ page }) => {
@@ -50,6 +64,19 @@ test("with reduced motion, the flower goes straight to the last frame", async ({
   expect(await page.locator("#contents menu-flower").getAttribute("frame")).toBe("open");
 });
 
+test("a Summon from the keyboard closes the contents and opens the Terminal", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open contents" }).click();
+  const contents = page.getByRole("dialog", { name: "Contents" });
+  await expect(contents).toBeVisible();
+
+  await page.keyboard.press("Control+Shift+C");
+
+  await expect(contents).toBeHidden();
+  await expect(page.locator("terminal-overlay")).toHaveAttribute("open", "");
+  await expect(page.getByRole("dialog", { name: "Terminal" })).toBeVisible();
+});
+
 test("without JS, the flower still opens the contents", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
@@ -83,7 +110,9 @@ for (const theme of ["pinky", "dark"]) {
         ctx.fillRect(0, 0, 1, 1);
         return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
       };
+      /** One sRGB byte → linear light (WCAG). */
       const channel = (v: number) => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      /** WCAG relative luminance of sRGB bytes. */
       const luminance = (rgb: number[]) => {
         const [r, g, b] = rgb.map(channel);
         return 0.2126 * r + 0.7152 * g + 0.0722 * b;

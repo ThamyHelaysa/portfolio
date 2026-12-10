@@ -4,6 +4,8 @@ Personal portfolio/blog. Eleventy 4 (alpha) + Nunjucks + TypeScript + Tailwind v
 
 **Read [AGENTS.md](./AGENTS.md) first** — it holds the workflow rules (git branching off `develop`, conventional commits, test priorities, dos/don'ts, CI troubleshooting). This file is the architecture reference.
 
+**Review changes against [CODING_STANDARDS.md](./CODING_STANDARDS.md)** — the tracked coding standards (tokens, doc comments, content in data, glossary terms, tests that can fail).
+
 Context: the parent repo also contains `../thamy-blog` (the still-live Gatsby site). v2-blog is its replacement under active development. CI workflows live in the parent repo at `../.github/workflows/`, not here.
 
 ## Commands

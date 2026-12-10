@@ -2,9 +2,9 @@
    full-screen contents dialog. Markup: macros/header-card.njk, partials/header.njk. */
 
 .header-line {
-  max-width: 60ch;
-  margin: 0.25rem 0 0;
-  padding-inline-start: 2ch; /* the card's indent: the line hangs under the name */
+  max-width: var(--container-measure);
+  margin: var(--spacing) 0 0;
+  padding-inline-start: calc(var(--spacing) * 4); /* the card's indent: the line hangs under the name */
   font-size: var(--text-sm);
   color: var(--color-muted);
 }
@@ -21,15 +21,16 @@
 
 .menu-button:focus-visible {
   outline: 1px solid currentcolor;
-  outline-offset: 0.5rem;
+  outline-offset: calc(var(--spacing) * 2);
 }
 
-/* The flower is 100px wide: 34 columns (FLOWER_COLS in scripts/menu-flower.ts)
-   of glyphs 0.61em wide (the site's mono font). Only the frame named by the
-   element's `frame` attribute shows; <menu-flower> steps through them. */
+/* The flower is --flower-width wide: --flower-cols glyphs of --flower-advance em
+   (the site's mono font), so the font size follows from the three tokens
+   (config-theme.css). Only the frame named by the element's `frame` attribute
+   shows; <menu-flower> steps through them. */
 menu-flower {
   display: block;
-  width: 100px;
+  width: var(--flower-width);
 }
 
 /* Reset what article styles give every <pre> (markdown.css: frame, padding, scroll). */
@@ -42,7 +43,7 @@ menu-flower pre {
   border: 0;
   background: none;
   font-family: var(--font-mono);
-  font-size: calc(100px / (34 * 0.61));
+  font-size: calc(var(--flower-width) / (var(--flower-cols) * var(--flower-advance)));
   font-variant-ligatures: none;
   line-height: 1;
   white-space: pre;
@@ -64,42 +65,33 @@ menu-flower i::before {
 }
 
 /* The orchid's own tones (FLOWER_PALETTE in scripts/menu-flower.ts; keep in
-   sync). Hue and chroma stay as in the photo; only lightness is held inside
-   each theme's limits, so every tone keeps 3:1 against the background:
-   at most 0.64 on the light theme, at least 0.55 on the dark one
-   (tests/e2e/header.spec.ts checks the contrast). Browsers without relative
-   colours get the photo tone as it is. */
-:root {
-  --fl-l-min: 0;
-  --fl-l-max: 0.64;
-}
-
-.dark {
-  --fl-l-min: 0.55;
-  --fl-l-max: 1;
-}
-
+   sync, tests/unit/config/menuFlower.test.ts checks). Hue and chroma stay as in
+   the photo; only lightness is held inside the theme's limits (--fl-l-min /
+   --fl-l-max in global.css), so every tone keeps 3:1 against the background.
+   Browsers without relative colours get the first `color`: the tone with its
+   OKLCH lightness clamped into [0.55, 0.64], inside both themes' limits
+   (the unit test checks 3:1 on both backgrounds). */
 .fl0 {
   /* magenta */
-  color: #e243c1;
+  color: #de3ebd;
   color: oklch(from #e243c1 clamp(var(--fl-l-min), l, var(--fl-l-max)) c h);
 }
 
 .fl1 {
   /* light pink */
-  color: #f1beea;
+  color: #a97aa3;
   color: oklch(from #f1beea clamp(var(--fl-l-min), l, var(--fl-l-max)) c h);
 }
 
 .fl2 {
   /* pink */
-  color: #f77ced;
+  color: #cc54c4;
   color: oklch(from #f77ced clamp(var(--fl-l-min), l, var(--fl-l-max)) c h);
 }
 
 .fl3 {
   /* old rose */
-  color: #cb88bc;
+  color: #b473a6;
   color: oklch(from #cb88bc clamp(var(--fl-l-min), l, var(--fl-l-max)) c h);
 }
 
@@ -111,7 +103,7 @@ menu-flower i::before {
 
 .fl5 {
   /* throat yellow */
-  color: #f2c35c;
+  color: #b18400;
   color: oklch(from #f2c35c clamp(var(--fl-l-min), l, var(--fl-l-max)) c h);
 }
 

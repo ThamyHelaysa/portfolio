@@ -24,10 +24,15 @@ const OUTPUT = path.join(PROJECT_ROOT, "src", "_data", "menuFlower.json");
 
 /** Frames, in the order they play when the contents open. */
 export const FRAMES = ["closed", "half", "open"] as const;
-/** Columns of the art; the header shows it 100px wide (see css: .menu-flower). */
+/** Columns of the art. Copy of --flower-cols (src/assets/styles/config-theme.css, the source of truth). */
 export const FLOWER_COLS = 34;
-/** Advance of one glyph in the site's mono font, in em, at line-height 1. */
+/** Advance of one glyph in the site's mono font, in em. Copy of --flower-advance (config-theme.css). */
 export const GLYPH_ADVANCE = 0.61;
+/**
+ * Background cells. A space, not QUIET_GLYPH: "." is also an ink glyph, and
+ * src/_config/menuFlower.js must tell the two apart.
+ */
+export const FLOWER_BACKGROUND = " ";
 
 /**
  * The orchid's own tones, from the photo: each cell takes the nearest one
@@ -87,7 +92,7 @@ async function main(): Promise<void> {
   const frames: Record<string, { lines: string[]; colors: string[] }> = {};
   for (const name of FRAMES) {
     const fine = await readFrame(path.join(SOURCE_DIR, `${name}.png`), cols, rows);
-    const face = toAsciiFace(fine, cols, rows, PALETTE, { paper: false });
+    const face = toAsciiFace(fine, cols, rows, PALETTE, { paper: false, background: FLOWER_BACKGROUND });
     frames[name] = { lines: face.lines, colors: face.colors };
   }
 

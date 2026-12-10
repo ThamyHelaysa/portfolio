@@ -103,13 +103,15 @@ const FLAT_SPAN = 0.05;
  * the line, not a mud of line + background.
  *
  * @param fine the face area at (cols × SUB) × (rows × SUB) pixels
+ * @param options.background glyph for blank cells (default QUIET_GLYPH); pass one
+ *   outside SHAPE_CHARSET to tell background from an ink `.`
  */
 export function toAsciiFace(
   fine: PixelGrid,
   cols: number,
   rows: number,
   detailPalette: readonly PaletteColor[],
-  options: { paper?: boolean } = {},
+  options: { paper?: boolean; background?: string } = {},
 ): AsciiFace {
   const sub = GLYPH_GRID;
   if (fine.width !== cols * sub || fine.height !== rows * sub || fine.pixels.length !== fine.width * fine.height) {
@@ -147,7 +149,7 @@ export function toAsciiFace(
           ink.push(inkAt(i));
         }
       }
-      line += Math.max(...ink) < QUIET_INK ? QUIET_GLYPH : matchGlyph(sharpen(ink));
+      line += Math.max(...ink) < QUIET_INK ? (options.background ?? QUIET_GLYPH) : matchGlyph(sharpen(ink));
 
       // ink-weighted color (plain average when the cell is blank)
       const weight = ink.reduce((a, b) => a + b, 0);

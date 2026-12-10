@@ -42,13 +42,14 @@ Both layouts build the `Content-Security-Policy` meta tag **at build time** by h
 | Used by | pages, posts, notes | books listing + book detail pages |
 | Chrome | header/footer partials, `global.css` link | full-screen `<terminal-shell>` fake CLI |
 | Inline CSS | `fonts.css`, `default.css` | `terminal-fonts.css`, `terminal.css` |
-| Components | `theme-toggle`, `menu-mobile` | `theme-toggle` (terminal mode), `terminal-shell` |
+| Components | `theme-toggle`, `site-contents`, `menu-flower` | `theme-toggle` (terminal mode), `terminal-shell` |
 
 `books.njk` also inlines `inline-books-shell-css.js`, which lazy-loads `books-terminal-deferred.css` using the `media="print"` → `media="all"` on-load trick. Book data is embedded in the books page as a `<script type="application/json" id="raw-book-data">` blob that `terminal-shell` parses at runtime; ASCII covers come from `/assets/asciiart/Book*.json`.
 
 ## Components (`src/components/`, Lit 3)
 
-- **Shadow DOM components** (`theme-toggle`, `menu-mobile`, `note-modal`, …) load their Tailwind CSS at runtime via `adoptTailwind()` from `src/_helpers/styleLoader.ts` — constructable stylesheets shared across roots, request-coalesced fetches, `<style>`-tag fallback. Never inject shadow styles ad hoc.
+- **Behaviour-only elements** (`book-pages`, `menu-flower`, `site-contents`) extend plain `HTMLElement`, not Lit: the server renders their markup and they only add behaviour, so they work without JS.
+- **Shadow DOM components** (`theme-toggle`, `note-modal`, …) load their Tailwind CSS at runtime via `adoptTailwind()` from `src/_helpers/styleLoader.ts` — constructable stylesheets shared across roots, request-coalesced fetches, `<style>`-tag fallback. Never inject shadow styles ad hoc.
 - **`terminal-shell`** renders in **light DOM** (`createRenderRoot() { return this }`) and is styled by the inline `terminal.css`. It implements the books CLI (`help`, `list`, `book`, …), uses `IdentityManager`, batched book listing, and rAF/timer handles that must be cleaned up.
 - Theme: two themes, `pinky` and `dark`, applied to the document and persisted in `localStorage("theme")`; `inline-theme.js` boots the theme pre-paint to avoid a flash. Verify both themes when touching head/theme/CSS-token code.
 

@@ -1,0 +1,143 @@
+/* Header: the catalogue card, the flower that opens the contents, and the
+   full-screen contents dialog. Markup: macros/header-card.njk, partials/header.njk. */
+
+.header-line {
+  max-width: 60ch;
+  margin: 0.25rem 0 0;
+  padding-inline-start: 2ch; /* the card's indent: the line hangs under the name */
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.menu-button {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  line-height: 0;
+  cursor: pointer;
+}
+
+.menu-button:focus-visible {
+  outline: 1px solid currentcolor;
+  outline-offset: 0.5rem;
+}
+
+/* The flower is 100px wide: 34 columns (FLOWER_COLS in scripts/menu-flower.ts)
+   of glyphs 0.61em wide (the site's mono font). Only the frame named by the
+   element's `frame` attribute shows; <menu-flower> steps through them. */
+menu-flower {
+  display: block;
+  width: 100px;
+}
+
+/* Reset what article styles give every <pre> (markdown.css: frame, padding, scroll). */
+menu-flower pre {
+  display: none;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+  font-family: var(--font-mono);
+  font-size: calc(100px / (34 * 0.61));
+  font-variant-ligatures: none;
+  line-height: 1;
+  white-space: pre;
+}
+
+menu-flower[frame="closed"] pre[data-frame-name="closed"],
+menu-flower[frame="half"] pre[data-frame-name="half"],
+menu-flower[frame="open"] pre[data-frame-name="open"] {
+  display: block;
+}
+
+/* Glyphs are generated content (src/_config/menuFlower.js), as in the /books covers. */
+menu-flower i {
+  font-style: normal;
+}
+
+menu-flower i::before {
+  content: attr(data-g);
+}
+
+/* The orchid's own tones (FLOWER_PALETTE in scripts/menu-flower.ts; keep in
+   sync). Hue and chroma stay as in the photo; only lightness is held inside
+   each theme's limits, so every tone keeps 3:1 against the background:
+   at most 0.64 on the light theme, at least 0.55 on the dark one
+   (tests/e2e/header.spec.ts checks the contrast). Browsers without relative
+   colours get the photo tone as it is. */
+:root {
+  --fl-l-min: 0;
+  --fl-l-max: 0.64;
+}
+
+.dark {
+  --fl-l-min: 0.55;
+  --fl-l-max: 1;
+}
+
+.fl0 {
+  /* magenta */
+  color: #e243c1;
+  color: oklch(from #e243c1 clamp(var(--fl-l-min), l, var(--fl-l-max)) c h);
+}
+
+.fl1 {
+  /* light pink */
+  color: #f1beea;
+  color: oklch(from #f1beea clamp(var(--fl-l-min), l, var(--fl-l-max)) c h);
+}
+
+.fl2 {
+  /* pink */
+  color: #f77ced;
+  color: oklch(from #f77ced clamp(var(--fl-l-min), l, var(--fl-l-max)) c h);
+}
+
+.fl3 {
+  /* old rose */
+  color: #cb88bc;
+  color: oklch(from #cb88bc clamp(var(--fl-l-min), l, var(--fl-l-max)) c h);
+}
+
+.fl4 {
+  /* wine */
+  color: #ba4f82;
+  color: oklch(from #ba4f82 clamp(var(--fl-l-min), l, var(--fl-l-max)) c h);
+}
+
+.fl5 {
+  /* throat yellow */
+  color: #f2c35c;
+  color: oklch(from #f2c35c clamp(var(--fl-l-min), l, var(--fl-l-max)) c h);
+}
+
+.fl6 {
+  /* stem and leaves */
+  color: #5a7e43;
+  color: oklch(from #5a7e43 clamp(var(--fl-l-min), l, var(--fl-l-max)) c h);
+}
+
+.site-contents {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--color-background);
+  color: var(--color-foreground);
+}
+
+.site-contents::backdrop {
+  background: var(--color-background);
+}
+
+/* The page behind doesn't scroll while the contents are open. */
+:root:has(.site-contents[open]) {
+  overflow: hidden;
+}

@@ -251,21 +251,6 @@ theme-toggle {
   min-width: 85px;
 }
 
-menu-mobile,
-menu-mobile > button {
-  width: 65px;
-  height: 30px;
-}
-
-menu-mobile:not(:defined) > [slot] {
-  display: none!important;
-}
-
-menu-mobile:not(:defined) {
-  max-width: 65px;
-  max-height: 30px;
-}
-
 user-fakeid {
   display: inline-block;
   height: 40px;
@@ -285,14 +270,7 @@ user-fakeid {
   display: none;
 }
 
-html.term-unlocked .terminal-launch-desktop {
-  display: none;
-  @media (width >= 768px) {
-    display: inline-flex;
-  }
-}
-
-html.term-unlocked .terminal-launch-mobile {
+html.term-unlocked .terminal-launch {
   display: inline-flex;
 }
 

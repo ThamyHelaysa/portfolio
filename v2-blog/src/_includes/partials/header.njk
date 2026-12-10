@@ -1,88 +1,46 @@
-<header class="bg-background transition px-4 py-6 md:px-8 md:py-8">
-  <div class="flex justify-between items-center md:items-baseline max-w-4xl mx-auto w-full">
-    <div class="logo">
-      <a
-        href="/"
-        class="text-accent hover:opacity-80 transition-opacity font-serif text-logo tracking-wider"
-      >
-        <span>Thamires Helaysa</span>
-      </a>
-    </div>
-    
-    <div class="flex flex-col md:flex-row items-start md:items-baseline gap-6 md:gap-8 md:w-auto">
+{#- Header: the catalogue card, and the contents it opens.
+    The contents are a modal <dialog> opened by an invoker command (commandfor/command),
+    so in browsers that have them it opens with no JS: focus moves in, the page behind
+    is inert, Esc closes it and focus returns to the flower. <site-contents> runs the
+    buttons where the browser can't, and closes the dialog when the console is summoned. -#}
+{% from "macros/header-card.njk" import headerCard with context %}
+<header class="bg-background px-4 py-6 md:px-8 md:py-8">
+  {{ headerCard("closed", "show-modal", "Open contents") }}
+</header>
 
-      <nav class="hidden md:flex gap-6 md:gap-8 text-sm font-sans uppercase font-light tracking-tight">
-        {% for link in navigation.links %}
-          {% set isCurrentPage = (page.url == link.url) %}
-          <a
-            href="{{ link.url }}"
-            data-scramble="hover"
-            class="hover:text-accent transition-colors {% if isCurrentPage %}pointer-events-none text-accent {% else %}text-muted{% endif %}"
-            {% if isCurrentPage %}aria-current="page"{% endif %}
-            {% if link.url.startsWith("http") %}
-              rel="noopener noreferrer"
-              target="_blank"
-            {% else %}
-              rel="internal"
-            {% endif %}
-          >
-            {% if isCurrentPage %}> {% endif %}{{ link.label }}
-          </a>
-        {% endfor %}
-      </nav>
-      <menu-mobile class="group md:hidden">
-        {% set delayMap = {
-          "0": "delay-[400ms]",
-          "1": "delay-[500ms]",
-          "2": "delay-[600ms]",
-          "3": "delay-[700ms]",
-          "4": "delay-[800ms]",
-          "default": "delay-[100ms]"
-        } %}
-        <div class="flex grow flex-col justify-center px-8 gap-4 align-center" slot="content">
-          {% for link in navigation.links %}
-            {% set isCurrentPage = (page.url == link.url) %}
-            {% set isPathStartsWith = (page.url.startsWith(link.url.toString())) %}
+<site-contents>
+  <dialog id="contents" class="site-contents" aria-label="Contents">
+    {#- The banner again, hidden from assistive tech, so the card sits exactly where it was. #}
+    <div aria-hidden="true">{% include "partials/wip-banner.njk" %}</div>
+    <div class="px-4 py-6 md:px-8 md:py-8">
+      {{ headerCard("open", "close", "Close contents") }}
+
+      <nav class="mx-auto w-full max-w-4xl px-5 py-12">
+        <ol class="contents-list flex flex-col gap-4 p-0 m-0">
+          {%- for link in navigation.links %}
+          {%- set isCurrentPage = (page.url == link.url) %}
+          <li class="list-none m-0">
             <a
               href="{{ link.url }}"
-              class="{% if isCurrentPage %}pointer-events-none text-accent/50{% endif %} -translate-x-8 opacity-0 group-[[isopen]]:opacity-100 group-[[isopen]]:translate-x-0 text-5xl font-serif text-accent transition-all duration-350 {{ delayMap[loop.index0] or delayMap['default'] }}"
-              {% if isPathStartsWith and isCurrentPage %}aria-current="page"{% endif %}
-              {% if link.url.startsWith("http") %}
-                rel="noopener noreferrer"
-                target="_blank"
-              {% else %}
-                rel="internal"
-              {% endif %}
-            >
-              {% if isCurrentPage %}> {% endif %}{{ link.label }}
-            </a>
-          {% endfor %}
+              class="text-5xl font-serif text-accent {% if isCurrentPage %}pointer-events-none text-accent/50{% endif %}"
+              {% if isCurrentPage %}aria-current="page"{% endif %}
+              {% if link.url.startsWith("http") %}rel="noopener noreferrer" target="_blank"{% else %}rel="internal"{% endif %}
+            >{% if isCurrentPage %}&gt; {% endif %}{{ link.label }}</a>
+          </li>
+          {%- endfor %}
+        </ol>
 
+        <div class="mt-12 flex items-center gap-8">
+          <theme-toggle class="flex" data-template-id="theme-toggle-tmpl"></theme-toggle>
           <button
             type="button"
             data-terminal-summon
             aria-label="Open terminal console"
-            class="terminal-launch terminal-launch-mobile -translate-x-8 opacity-0 group-[[isopen]]:opacity-100 group-[[isopen]]:translate-x-0 text-5xl font-serif text-accent transition-all duration-350 {{ delayMap[navigation.links.length] or delayMap['default'] }} items-center gap-3 cursor-pointer"
-          >
-            Console
-          </button>
+            title="Open terminal console (Ctrl+Shift+C)"
+            class="terminal-launch items-center text-base text-muted hover:text-accent transition-colors cursor-pointer"
+          >&gt;_</button>
         </div>
-      </menu-mobile>
-
-      <div class="hidden md:block w-px h-4 bg-accent/20"></div>
-
-      <theme-toggle class="hidden md:flex" data-template-id="theme-toggle-tmpl"></theme-toggle>
-
-      <button
-        type="button"
-        data-terminal-summon
-        aria-label="Open terminal console"
-        title="Open terminal console (Ctrl+Shift+C)"
-        class="terminal-launch terminal-launch-desktop items-center text-base text-muted hover:text-accent transition-colors cursor-pointer"
-      >&gt;_</button>
-
+      </nav>
     </div>
-
-  </div>
-
-</header>
+  </dialog>
+</site-contents>

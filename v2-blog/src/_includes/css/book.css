@@ -1,10 +1,12 @@
 /* Book layout for case studies. Layout only: colours, fonts and sizes come from the site.
    The page is measured in ch, so its proportions follow the site's body font.
-   Page 60ch × 90ch (2:3), u = 5ch, margins inner u, top u, outer 2u, bottom 3u (1:1:2:3),
-   mirrored on verso and recto. A page never clips: 90ch is its minimum height, and it
-   grows when the text needs more; the site scrolls, not the page. */
+   Page 66ch × 99ch (2:3), u = 5.5ch, margins inner u, top u, outer 2u, bottom 3u (1:1:2:3),
+   mirrored on verso and recto. The text block is 49.5ch: about 62 characters of
+   EB Garamond running text per line at body size (measured in Chromium; #249 asks for
+   60–66). Retune if the body face changes. A page never clips: 99ch is its minimum
+   height, and it grows when the text needs more; the site scrolls, not the page. */
 
-/* Registered as a length so 5ch is resolved once, on the page, in the body font.
+/* Registered as a length so u is resolved once, on the page, in the body font.
    Unregistered, each element would read it in its own font size. */
 @property --u {
   syntax: "<length>";
@@ -20,7 +22,7 @@
 
   .book-grid {
     display: grid;
-    grid-template-columns: minmax(0, 60ch);
+    grid-template-columns: minmax(0, 66ch);
     align-items: start;
     justify-content: center;
     gap: 4ch;
@@ -33,7 +35,7 @@
 
   /* Narrow: each page is a block. */
   .book-page {
-    --u: 5ch;
+    --u: 5.5ch;
 
     position: relative;
     box-sizing: border-box;
@@ -54,8 +56,6 @@
 
   .running-head {
     margin-block-end: 3ch;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
   }
 
   .folio {
@@ -72,10 +72,10 @@
   }
 
   /* One whole page fits: 2:3 page with mirrored margins. */
-  @container (width >= 60ch) {
+  @container (width >= 66ch) {
     .book-page {
-      width: 60ch;
-      min-height: 90ch;
+      width: 66ch;
+      min-height: 99ch;
       padding: var(--u) calc(var(--u) * 2) calc(var(--u) * 3) var(--u);
     }
 
@@ -119,9 +119,9 @@
   }
 
   /* Two pages fit: verso (odd) on the left, recto (even) on the right; a last odd page sits alone on its row. */
-  @container (width >= 124ch) {
+  @container (width >= 136ch) {
     .book-grid {
-      grid-template-columns: repeat(2, 60ch);
+      grid-template-columns: repeat(2, 66ch);
     }
 
     .page-verso {

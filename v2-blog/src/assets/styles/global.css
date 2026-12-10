@@ -123,6 +123,15 @@
   }
 }
 
+/* Labels, tags, dates in lists, the running head and folio (#249): the face's true
+   small caps (smcp + c2sc), never transformed or shrunk capitals. Inherited, so the
+   menu's theme toggle picks it up across its shadow root (its button sets
+   font-variant-caps: inherit; the UA button font would reset it). */
+@utility small-caps {
+  font-variant-caps: all-small-caps;
+  letter-spacing: var(--tracking-wider);
+}
+
 @utility dotted-bg {
   position: relative;
   min-height: 100vh;
@@ -500,7 +509,6 @@
 .link-glyph::after {
   content: "↗";
   content: "↗" / "";
-  font-family: var(--font-mono);
   font-size: 40%;
   vertical-align: super;
   -webkit-text-fill-color: currentcolor;
@@ -601,7 +609,6 @@ a[data-scramble] {
   padding: .375rem 1rem;
   background-color: var(--color-accent-primary);
   color: var(--color-text-inverse);
-  font-family: var(--font-mono);
   font-size: var(--text-xs);
   letter-spacing: .04em;
   text-align: center;

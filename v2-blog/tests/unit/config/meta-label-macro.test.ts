@@ -18,7 +18,7 @@ const template = `
 describe("metadata label macro", () => {
   it("renders caller content with its semantic tag and shared styling", async () => {
     expect(await env.renderString(template)).toBe(
-      '<dt class="shrink-0 text-xs text-accent/60 uppercase tracking-widest">Desc&nbsp;/</dt>',
+      '<dt class="shrink-0 text-xs text-accent/60 small-caps">Desc&nbsp;/</dt>',
     );
   });
 });

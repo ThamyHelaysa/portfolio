@@ -4,18 +4,18 @@
   {% for item in personal.favorites %}
     <media-preview class="flex flex-col px-4 py-6 sm:p-0" media-kind="{{item.kind}}" preview-type="{{item.previewType}}" preview-src="{{item.previewUrl}}"{% if item.coverUrl %} preview-cover="{{item.coverUrl}}"{% endif %}>
       <div key={{item.id}} class="flex flex-col group">
-        <span class="text-xs text-accent/60 uppercase tracking-widest mb-3 group-hover:text-accent transition-colors">
+        <span class="text-xs text-accent/60 small-caps mb-3 group-hover:text-accent transition-colors">
           {{item.category}}
         </span>
         {# column-reverse keeps DOM reading order title-then-details. #}
         <div class="flex flex-col-reverse items-baseline gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-2 md:gap-4">
           {# Below sm no leader absorbs slack, so the title must wrap. #}
-          <span class="min-w-0 sm:shrink-0 text-accent font-serif text-xl tracking-wider md:text-3xl leading-tight group-hover:translate-x-1 transition-transform duration-300">
+          <span class="min-w-0 sm:shrink-0 text-accent text-xl md:text-3xl leading-tight group-hover:translate-x-1 transition-transform duration-300">
             {{item.title}}
           </span>
           {# Leader dots; bg-origin-content keeps the padding dot-free. #}
           <span aria-hidden="true" class="hidden sm:block grow h-5 shrink pl-3 bg-origin-content bg-bottom bg-repeat-x bg-size-[20px_2px] bg-[radial-gradient(circle,currentColor_1px,transparent_1px)] text-accent/30"></span>
-          <span class="min-w-0 sm:shrink-0 text-sm font-mono text-text-gray/70 font-thin">
+          <span class="min-w-0 sm:shrink-0 text-sm text-text-gray/70">
             {{item.details}}
           </span>
         </div>

@@ -46,10 +46,47 @@ License: 	The WebFont(s) listed in this document must follow the YouWorkForThem
        url('/assets/fonts/licensed/ingram-mono-regular.woff') format('woff');
 }
 
+/* EB Garamond, the site's book face (#249). SIL Open Font License 1.1,
+   https://github.com/octaviopardo/EBGaramond12; subset with small caps and
+   old-style figures kept (src/assets/fonts/eb-garamond/README.txt). */
+@font-face {
+  font-display: swap;
+  font-family: 'EB Garamond';
+  font-style: normal;
+  font-weight: 400;
+  src: url('/assets/fonts/eb-garamond/eb-garamond-regular.woff2') format('woff2');
+}
+
+@font-face {
+  font-display: swap;
+  font-family: 'EB Garamond';
+  font-style: italic;
+  font-weight: 400;
+  src: url('/assets/fonts/eb-garamond/eb-garamond-italic.woff2') format('woff2');
+}
+
+@font-face {
+  font-display: swap;
+  font-family: 'EB Garamond';
+  font-style: normal;
+  font-weight: 600;
+  src: url('/assets/fonts/eb-garamond/eb-garamond-semibold.woff2') format('woff2');
+}
+
 /* Metric-matched fallbacks: system faces resized so the swap to the webfonts
    doesn't reflow. Values measured in Chromium from rendered text (canvas
    measureText + line-height: normal box), never from the font files.
    Retune if a face or its fallback changes. */
+/* Width: mean over three case/post texts (93.7–94.2%). */
+@font-face {
+  font-family: 'EB Garamond Fallback';
+  src: local('Times New Roman'), local('TimesNewRomanPSMT');
+  size-adjust: 94%;
+  ascent-override: 107.13%;
+  descent-override: 31.70%;
+  line-gap-override: 0%;
+}
+
 @font-face {
   font-family: 'Dreamer Culture Fallback';
   src: local('Times New Roman'), local('TimesNewRomanPSMT');

@@ -14,10 +14,10 @@
       {%- if entry.number == 1 and c.case.index %}<p class="chapter-num" aria-hidden="true">{{ c.case.index | int }}</p>{% endif %}
       {%- include "partials/case-opening.njk" %}
       {%- else %}
-      <p class="running-head" aria-hidden="true">{% if side == "verso" %}{{ c.title }}{% else %}{{ c.case.client }}{% if c.case.year %} · {{ c.case.year }}{% endif %}{% endif %}</p>
+      <p class="running-head small-caps" aria-hidden="true">{% if side == "verso" %}{{ c.title }}{% else %}{{ c.case.client }}{% if c.case.year %} · {{ c.case.year }}{% endif %}{% endif %}</p>
       <div class="page-text">{{ entry.html | safe }}</div>
       {%- endif %}
-      <p class="folio" aria-hidden="true">{{ entry.number }}</p>
+      <p class="folio small-caps" aria-hidden="true">{{ entry.number }}</p>
     </section>
     {%- endfor %}
   </div>

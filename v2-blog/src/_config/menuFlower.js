@@ -19,7 +19,7 @@ const FALLBACK_LIGHTNESS = [0.55, 0.64];
 /**
  * Renders one frame for a `<pre>` (glyphRuns.js). What keeps the glyphs out of
  * the button's accessible name is the button's aria-label and aria-hidden on
- * <menu-flower> (macros/header-card.njk): browsers do count ::before content
+ * <menu-flower> (macros/menu-flower.njk): browsers do count ::before content
  * when they name an element from its content. Background cells have no colour.
  *
  * @param {{lines: string[], colors: string[]}} frame - Rows of glyphs, and per cell a palette index (base 36).

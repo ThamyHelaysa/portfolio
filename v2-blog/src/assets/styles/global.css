@@ -11,7 +11,7 @@
    and terminal-overlay-shadow.css imports it into the overlay's shadow root.
    In the components layer so Tailwind utilities can still override it. */
 @import '../../_includes/css/buttons.css' layer(components);
-/* Header card, menu flower and the contents dialog. */
+/* Header, menu flower and <menu-mobile>. */
 @import '../../_includes/css/header.css' layer(components);
 
 @custom-variant dark (&:where(.dark, .dark *));

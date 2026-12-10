@@ -1,5 +1,5 @@
 /**
- * Orchid frames → ASCII for the header's contents button.
+ * Orchid frames → ASCII for the header's menu button.
  *
  *   npm run flower
  *
@@ -22,7 +22,7 @@ const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 
 const SOURCE_DIR = path.join(PROJECT_ROOT, "media-src", "menu-flower");
 const OUTPUT = path.join(PROJECT_ROOT, "src", "assets", "menu-flower", "art.json");
 
-/** Frames, in the order they play when the contents open (the JSON keeps this order). */
+/** Frames, in the order they play when the menu opens (the JSON keeps this order). */
 const FRAMES = ["closed", "half", "open"] as const;
 /** Columns of the art. Copy of --flower-cols (src/assets/styles/config-theme.css, the source of truth). */
 const FLOWER_COLS = 34;

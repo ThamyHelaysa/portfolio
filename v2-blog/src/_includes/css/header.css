@@ -1,10 +1,11 @@
-/* Header: the catalogue card, the flower that opens the contents, and the
-   full-screen contents dialog. Markup: macros/header-card.njk, partials/header.njk. */
+/* Header: the name line, the menu flower, and the <menu-mobile> it sits in.
+   Markup: partials/header.njk, macros/menu-flower.njk. The drawer itself is styled
+   in its shadow root (src/components/menu-mobile.ts). */
 
 .header-line {
   max-width: var(--container-measure);
   margin: var(--spacing) 0 0;
-  padding-inline-start: calc(var(--spacing) * 4); /* the card's indent: the line hangs under the name */
+  padding-inline-start: calc(var(--spacing) * 4); /* hangs under the name, a little further in */
   font-size: var(--text-sm);
   color: var(--color-muted);
 }
@@ -59,23 +60,12 @@ menu-flower i::before {
   content: attr(data-g);
 }
 
-.site-contents {
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  max-height: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: var(--color-background);
-  color: var(--color-foreground);
+menu-mobile {
+  display: block;
+  flex: none;
 }
 
-.site-contents::backdrop {
-  background: var(--color-background);
-}
-
-/* The page behind doesn't scroll while the contents are open. */
-:root:has(.site-contents[open]) {
-  overflow: hidden;
+/* The drawer's content waits, hidden, for the element (and stays hidden without JS). */
+menu-mobile:not(:defined) > [slot] {
+  display: none !important;
 }

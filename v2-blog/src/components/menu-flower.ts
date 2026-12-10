@@ -1,52 +1,45 @@
 import { prefersReducedMotion } from "../_helpers/motion.ts";
 
-// <menu-flower>: the orchid on the contents button. Its frames are
-// server-rendered <pre>s, in the order they play when the contents open; all
-// but the current one are [hidden]. This element only steps through them when
-// its dialog opens or closes. Without JS each flower keeps the frame the
-// server gave it (macros/header-card.njk).
-//
-//   <menu-flower for="contents" play="open">   inside the dialog, shows the last frame
-//   <menu-flower for="contents" play="close">  in the header, shows the first
+// <menu-flower>: the orchid of the menu. Its frames are server-rendered <pre>s,
+// in the order they play when the menu opens; all but the current one are
+// [hidden]. This element only steps through them as its <menu-mobile> opens
+// (forwards) and closes (backwards). Without JS the flower keeps the frame the
+// server gave it (macros/menu-flower.njk).
 
 /** Time between frames, in ms. */
 export const FLOWER_STEP_MS = 110;
 
 export class MenuFlower extends HTMLElement {
-  #dialog: HTMLDialogElement | null = null;
+  #menu: Element | null = null;
   #observer: MutationObserver | null = null;
   #timers: number[] = [];
   #wasOpen = false;
 
-  /** Starts watching the dialog named by `for`. */
+  /** Starts watching the [isopen] of the <menu-mobile> it sits in. */
   connectedCallback(): void {
-    const target = document.getElementById(this.getAttribute("for") ?? "");
-    if (!(target instanceof HTMLDialogElement)) return;
-    this.#dialog = target;
-    this.#wasOpen = target.open;
+    const menu = this.closest("menu-mobile");
+    if (!menu) return;
+    this.#menu = menu;
+    this.#wasOpen = menu.hasAttribute("isopen");
     this.#observer = new MutationObserver(this.#onChange);
-    this.#observer.observe(target, { attributes: true, attributeFilter: ["open"] });
+    this.#observer.observe(menu, { attributes: true, attributeFilter: ["isopen"] });
   }
 
   /** Stops watching and cancels any frame still to come. */
   disconnectedCallback(): void {
     this.#observer?.disconnect();
     this.#observer = null;
-    this.#dialog = null;
+    this.#menu = null;
     this.#clearTimers();
   }
 
-  /** Cancels any frames still to come, then plays them when the dialog makes the change this flower plays. */
+  /** Plays the frames forwards when the menu opens and backwards when it closes. */
   #onChange = (): void => {
-    const open = this.#dialog?.open ?? false;
+    const open = this.#menu?.hasAttribute("isopen") ?? false;
     if (open === this.#wasOpen) return;
     this.#wasOpen = open;
-    this.#clearTimers();
-
-    const play = this.getAttribute("play") === "close" ? "close" : "open";
-    if ((play === "open") !== open) return;
     const frames = [...this.querySelectorAll(":scope > pre")];
-    this.#play(play === "open" ? frames : frames.reverse());
+    this.#play(open ? frames : frames.reverse());
   };
 
   /**

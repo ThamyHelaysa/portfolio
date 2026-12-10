@@ -24,7 +24,7 @@ Judgement calls a change is reviewed against (for example by `/mattpocock-skills
 
 ## Components
 
-- Behaviour-only elements (`book-pages`, `menu-flower`, `site-contents`) extend `HTMLElement`: the server renders their markup, and the element only adds behaviour.
+- Behaviour-only elements (`book-pages`, `menu-flower`) extend `HTMLElement`: the server renders their markup, and the element only adds behaviour.
 - Custom element setup is idempotent because `disconnectedCallback` mirrors it, not because of a re-entry guard in `connectedCallback`.
 - Replacing a component removes the old one (code, styles, tests, docs) in the same change.
 

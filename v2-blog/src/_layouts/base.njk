@@ -19,6 +19,7 @@
       inlineCss: [menuFlower.css]
     }) }}
 
+    <link rel="preload" href="/assets/css/menu-mobile-shadow.css" as="fetch" crossorigin>
     <link rel="preload" href="/assets/css/toggle-theme-shadow.css" as="fetch" crossorigin>
 
     {% if hasLicensedFonts %}
@@ -29,7 +30,7 @@
     <link rel="stylesheet" href="/assets/css/global.css">
 
     <script type="module" src="/components/theme-toggle.js"></script>
-    <script type="module" src="/components/site-contents.js"></script>
+    <script type="module" src="/components/menu-mobile.js"></script>
     <script type="module" src="/components/menu-flower.js"></script>
     <script type="module" src="/components/terminal-summoner.js"></script>
     <script type="module" src="/components/scramble.js"></script>

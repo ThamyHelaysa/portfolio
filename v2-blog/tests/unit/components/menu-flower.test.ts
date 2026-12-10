@@ -12,20 +12,16 @@ function reducedMotion(reduce: boolean) {
 }
 
 /**
- * Puts a dialog and one flower that plays on it in the document, showing the
- * frame the server would: the last for "open", the first for "close".
+ * Puts a menu and one flower inside it in the document, showing the frame the
+ * server does (the first).
  *
- * @param play - Which change the flower animates: "open" or "close".
- * @returns The dialog and the connected flower.
+ * @returns The menu (a stand-in for <menu-mobile>, which reflects [isopen]) and the connected flower.
  */
-function mount(play: "open" | "close") {
-  const current = play === "open" ? "open" : "closed";
-  const pres = ["closed", "half", "open"].map((name) => `<pre${name === current ? "" : " hidden"}>${name}</pre>`);
-  document.body.innerHTML = `
-    <dialog id="contents"></dialog>
-    <menu-flower for="contents" play="${play}">${pres.join("")}</menu-flower>`;
+function mount() {
+  const pres = ["closed", "half", "open"].map((name, i) => `<pre${i === 0 ? "" : " hidden"}>${name}</pre>`);
+  document.body.innerHTML = `<menu-mobile><menu-flower>${pres.join("")}</menu-flower></menu-mobile>`;
   return {
-    dialog: document.querySelector("dialog") as HTMLDialogElement,
+    menu: document.querySelector("menu-mobile") as HTMLElement,
     flower: document.querySelector("menu-flower") as MenuFlower,
   };
 }
@@ -55,10 +51,10 @@ describe("menu-flower", () => {
     document.body.innerHTML = "";
   });
 
-  it("opens, from closed through half to open, when its dialog opens", async () => {
+  it("opens, from closed through half to open, when its menu opens", async () => {
     vi.useFakeTimers();
-    const { dialog, flower } = mount("open");
-    dialog.setAttribute("open", "");
+    const { menu, flower } = mount();
+    menu.setAttribute("isopen", "");
     await flush();
 
     expect(shown(flower)).toBe("closed");
@@ -68,59 +64,66 @@ describe("menu-flower", () => {
     expect(shown(flower)).toBe("open");
   });
 
-  it("closes, from open through half to closed, when its dialog closes", async () => {
+  it("closes, from open through half to closed, when its menu closes", async () => {
     vi.useFakeTimers();
-    const { dialog, flower } = mount("close");
-    dialog.setAttribute("open", "");
+    const { menu, flower } = mount();
+    menu.setAttribute("isopen", "");
     await flush();
-    dialog.removeAttribute("open");
+    vi.advanceTimersByTime(FLOWER_STEP_MS * 2);
+    menu.removeAttribute("isopen");
     await flush();
 
     expect(shown(flower)).toBe("open");
-    vi.advanceTimersByTime(FLOWER_STEP_MS * 2);
+    vi.advanceTimersByTime(FLOWER_STEP_MS);
+    expect(shown(flower)).toBe("half");
+    vi.advanceTimersByTime(FLOWER_STEP_MS);
     expect(shown(flower)).toBe("closed");
   });
 
   it("skips the in-between frame for readers who asked for reduced motion", async () => {
     reducedMotion(true);
-    const { dialog, flower } = mount("open");
+    const { menu, flower } = mount();
 
-    dialog.setAttribute("open", "");
+    menu.setAttribute("isopen", "");
     await flush();
 
     expect(shown(flower)).toBe("open");
   });
 
-  it("ignores the change it does not play", async () => {
-    const { dialog, flower } = mount("close");
+  it("doesn't replay when [isopen] is set again without a change", async () => {
+    vi.useFakeTimers();
+    const { menu, flower } = mount();
+    menu.setAttribute("isopen", "");
+    await flush();
+    vi.advanceTimersByTime(FLOWER_STEP_MS * 2);
 
-    dialog.setAttribute("open", "");
+    menu.setAttribute("isopen", "");
     await flush();
 
+    expect(shown(flower)).toBe("open");
+  });
+
+  it("cancels the rest of an opening when the menu closes mid-way", async () => {
+    vi.useFakeTimers();
+    const { menu, flower } = mount();
+    menu.setAttribute("isopen", "");
+    await flush();
+    vi.advanceTimersByTime(FLOWER_STEP_MS);
+    menu.removeAttribute("isopen");
+    await flush();
+
+    // The closing replaced the opening: it ends on "closed", never on "open".
+    vi.advanceTimersByTime(FLOWER_STEP_MS * 2);
     expect(shown(flower)).toBe("closed");
   });
 
-  it("cancels the rest of an opening when the dialog closes mid-way", async () => {
-    vi.useFakeTimers();
-    const { dialog, flower } = mount("open");
-    dialog.setAttribute("open", "");
-    await flush();
-    vi.advanceTimersByTime(FLOWER_STEP_MS);
-    dialog.removeAttribute("open");
-    await flush();
-
-    // The opening was cancelled: nothing moves it to "open" any more.
-    vi.advanceTimersByTime(FLOWER_STEP_MS * 2);
-    expect(shown(flower)).toBe("half");
-  });
-
   it("stops watching once removed", async () => {
-    const { dialog, flower } = mount("open");
+    const { menu, flower } = mount();
     flower.remove();
 
-    dialog.setAttribute("open", "");
+    menu.setAttribute("isopen", "");
     await flush();
 
-    expect(shown(flower)).toBe("open");
+    expect(shown(flower)).toBe("closed");
   });
 });

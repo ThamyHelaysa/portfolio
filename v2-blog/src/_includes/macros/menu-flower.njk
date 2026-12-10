@@ -1,0 +1,8 @@
+{#- flower(): the <menu-flower>, used twice in partials/header.njk (the menu button's
+    and the drawer's close button's): every frame from menuFlower (src/_data/menuFlower.js),
+    the first shown, the rest [hidden]. -#}
+{% macro flower() -%}
+<menu-flower aria-hidden="true">
+  {%- for frame in menuFlower.frames %}<pre data-frame-name="{{ frame.name }}"{% if not loop.first %} hidden{% endif %}>{{ frame.html | safe }}</pre>{% endfor -%}
+</menu-flower>
+{%- endmacro %}

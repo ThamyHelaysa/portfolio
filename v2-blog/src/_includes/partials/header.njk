@@ -1,46 +1,77 @@
-{#- Header: the catalogue card, and the contents it opens.
-    The contents are a modal <dialog> opened by an invoker command (commandfor/command),
-    so in browsers that have them it opens with no JS: focus moves in, the page behind
-    is inert, Esc closes it and focus returns to the flower. <site-contents> runs the
-    buttons where the browser can't, and closes the dialog on every Summon of the Terminal. -#}
-{% from "macros/header-card.njk" import headerCard with context %}
-<header class="bg-background px-4 py-6 md:px-8 md:py-8">
-  {{ headerCard("closed") }}
-</header>
-
-<site-contents>
-  <dialog id="contents" class="site-contents" aria-label="Contents">
-    {#- The banner again, hidden from assistive tech, so the card sits exactly where it was. #}
-    <div aria-hidden="true">{% include "partials/wip-banner.njk" %}</div>
-    <div class="px-4 py-6 md:px-8 md:py-8">
-      {{ headerCard("open") }}
-
-      <nav class="mx-auto w-full max-w-4xl px-5 py-12">
-        <ol class="contents-list flex flex-col gap-4 p-0 m-0">
-          {%- for link in navigation.links %}
-          {%- set isCurrentPage = (page.url == link.url) %}
-          <li class="list-none m-0">
-            <a
-              href="{{ link.url }}"
-              class="text-5xl font-serif text-accent {% if isCurrentPage %}pointer-events-none text-accent/50{% endif %}"
-              {% if isCurrentPage %}aria-current="page"{% endif %}
-              {% if link.url.startsWith("http") %}rel="noopener noreferrer" target="_blank"{% else %}rel="internal"{% endif %}
-            >{% if isCurrentPage %}&gt; {% endif %}{{ link.label }}</a>
-          </li>
-          {%- endfor %}
-        </ol>
-
-        <div class="mt-12 flex items-center gap-8">
-          <theme-toggle class="flex" data-template-id="theme-toggle-tmpl"></theme-toggle>
-          <button
-            type="button"
-            data-terminal-summon
-            aria-label="Open terminal console"
-            title="Open terminal console (Ctrl+Shift+C)"
-            class="terminal-launch items-center text-base text-muted hover:text-accent transition-colors cursor-pointer"
-          >&gt;_</button>
-        </div>
-      </nav>
+{#- Header: the name, linking home, with what I do, where I live and the year I was born
+    on the line under it, hung a little further in (personal.json); on the right, the flower
+    that opens the menu. The row's px and max-width match <main>'s, so the name lines up with
+    the page text.
+    <menu-mobile> (src/components/menu-mobile.ts) wraps the flower in its button and slides
+    its drawer, a modal <dialog>, down over the page. The drawer's content is rendered here
+    and slotted in: a top bar ("Menu", and the flower that closes it), the site links and
+    the Terminal button, then LinkedIn and the theme toggle, all in the header's column.
+    Until the element is defined the slotted content stays hidden (header.css); without JS
+    the <noscript> nav stands in. -#}
+{% from "macros/menu-flower.njk" import flower with context %}
+{%- set delayMap = {
+  "0": "delay-[400ms]",
+  "1": "delay-[500ms]",
+  "2": "delay-[600ms]",
+  "3": "delay-[700ms]",
+  "4": "delay-[800ms]",
+  "default": "delay-[100ms]"
+} %}
+<header class="bg-background py-6 md:py-8">
+  <div class="mx-auto flex w-full max-w-4xl items-center justify-between gap-6 px-6 md:px-12">
+    <div class="min-w-0">
+      <a href="/" class="text-accent hover:opacity-80 transition-opacity font-serif text-logo tracking-wider">{{ personal.info.displayName }}</a>
+      <p class="header-line">{{ personal.info.tagline }} – {{ personal.info.location }}, {{ personal.info.birthYear }}.</p>
     </div>
-  </dialog>
-</site-contents>
+
+    <menu-mobile class="group">
+      {{ flower() }}
+
+      <div slot="top" class="border-b border-accent/5 py-6 md:py-8">
+        <div class="mx-auto flex w-full max-w-4xl items-center justify-between gap-6 px-6 md:px-12">
+          <span class="text-accent font-serif text-xl tracking-tight">Menu</span>
+          <button type="button" class="menu-button" data-menu-close aria-label="Close menu">{{ flower() }}</button>
+        </div>
+      </div>
+
+      <div slot="content" class="mx-auto flex w-full max-w-4xl grow flex-col justify-center gap-4 px-6 md:px-12">
+        {%- for link in navigation.links %}
+        {%- set isCurrentPage = (page.url == link.url) %}
+        <a
+          href="{{ link.url }}"
+          class="{% if isCurrentPage %}pointer-events-none text-accent/50{% endif %} -translate-x-8 opacity-0 group-[[isopen]]:opacity-100 group-[[isopen]]:translate-x-0 text-5xl font-serif text-accent transition-all duration-350 {{ delayMap[loop.index0] or delayMap['default'] }}"
+          {% if isCurrentPage %}aria-current="page"{% endif %}
+          {% if link.url.startsWith("http") %}rel="noopener noreferrer" target="_blank"{% else %}rel="internal"{% endif %}
+        >{% if isCurrentPage %}&gt; {% endif %}{{ link.label }}</a>
+        {%- endfor %}
+
+        <button
+          type="button"
+          data-terminal-summon
+          title="Summon the Terminal (Ctrl+Shift+C)"
+          class="terminal-launch -translate-x-8 opacity-0 group-[[isopen]]:opacity-100 group-[[isopen]]:translate-x-0 text-5xl font-serif text-accent transition-all duration-350 {{ delayMap[navigation.links.length] or delayMap['default'] }} items-center gap-3 cursor-pointer"
+        >Terminal</button>
+      </div>
+
+      <div slot="footer" class="mx-auto flex w-full max-w-4xl flex-col gap-3 px-6 md:px-12">
+        <a
+          href="{{ personal.info.linkedin }}"
+          target="_blank"
+          rel="noreferrer"
+          class="py-3 text-emphasis font-serif text-accent/80 hover:text-accent"
+        >LinkedIn &rarr;</a>
+        <div class="py-3 flex items-center gap-4 text-accent">
+          <span class="text-sm uppercase tracking-widest opacity-50">Theme</span>
+          <theme-toggle class="flex" data-template-id="theme-toggle-tmpl"></theme-toggle>
+        </div>
+      </div>
+    </menu-mobile>
+  </div>
+  <noscript>
+    <nav class="mx-auto flex w-full max-w-4xl flex-wrap gap-6 px-6 pt-4 md:px-12 text-sm font-sans uppercase tracking-tight">
+      {%- for link in navigation.links %}
+      <a href="{{ link.url }}" class="text-muted hover:text-accent" {% if page.url == link.url %}aria-current="page"{% endif %}>{{ link.label }}</a>
+      {%- endfor %}
+    </nav>
+  </noscript>
+</header>

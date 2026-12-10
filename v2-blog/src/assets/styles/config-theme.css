@@ -34,7 +34,7 @@
      of --flower-advance em each, shown --flower-width wide. npm run flower writes
      cols/advance into src/assets/menu-flower/art.json; tests/unit/config/menuFlower.test.ts
      fails if the JSON and these tokens drift apart. */
-  --flower-width: 100px;
+  --flower-width: 50px;
   --flower-cols: 34;
   --flower-advance: 0.61;
   --color-highlight: color-mix(in oklab, var(--color-accent-primary) 18%, transparent);

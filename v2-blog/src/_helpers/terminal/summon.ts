@@ -15,7 +15,7 @@ export function matchesSummonCombo(event: KeyboardEvent): boolean {
 
 /**
  * Event the summoner dispatches on the document on every Summon, just before
- * the overlay opens, so other modals (the site contents) can close first.
+ * the overlay opens, so other modals (the menu drawer) can close first.
  */
 export const SUMMON_EVENT = "terminal-summon";
 
@@ -74,7 +74,7 @@ export function createSummoner(target: Window = window): () => void {
 
   /**
    * Opens the overlay when a `[data-terminal-summon]` trigger is clicked — the
-   * `>_` button in the site contents, and the only summon path on
+   * Terminal button in the menu drawer, and the only summon path on
    * touch devices (no keyboard combo). Delegated (not an inline handler) so it
    * stays CSP-clean.
    */

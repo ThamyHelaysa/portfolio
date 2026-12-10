@@ -20,16 +20,19 @@
   --color-code-bg: var(--color-code-bg);
   --color-code-border: var(--color-code-border);
 
-  /* Headings: Dreamer Culture; body (sans + mono): Ingram Mono */
-  --font-serif: "Dreamer Culture", "Dreamer Culture Fallback", serif;
+  /* One book face carries the site (#249): EB Garamond sets headings and body.
+     Ingram Mono is only the Terminal, code and the header flower; Dreamer Culture
+     only the wordmark. --font-sans is Tailwind's default body family, so it follows
+     the serif. */
+  --font-serif: "EB Garamond", "EB Garamond Fallback", serif;
   --font-mono: "Ingram Mono", "Ingram Mono Fallback", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --font-sans: var(--font-mono);
-  /* Dreamer Culture reads small beside Ingram Mono; one knob for inline emphasis */
-  --text-emphasis: 1.35em;
+  --font-sans: var(--font-serif);
+  --font-display: "Dreamer Culture", "Dreamer Culture Fallback", serif;
   /* Header wordmark; no Tailwind step at 2rem (3xl = 1.875, 4xl = 2.25) */
   --text-logo: 2rem;
-  /* Reading measure for mono body copy (65–70 chars per line) */
-  --container-measure: 68ch;
+  /* Reading measure for the post body: about 67 characters of EB Garamond per line
+     (65–70; measured in Chromium, #249). ch is the face's "0", wider than its average letter. */
+  --container-measure: 53ch;
   /* Header flower (src/_includes/css/header.css): the art is --flower-cols glyphs
      of --flower-advance em each, shown --flower-width wide. npm run flower writes
      cols/advance into src/assets/menu-flower/art.json; tests/unit/config/menuFlower.test.ts
@@ -37,7 +40,6 @@
   --flower-width: 50px;
   --flower-cols: 34;
   --flower-advance: 0.61;
-  --color-highlight: color-mix(in oklab, var(--color-accent-primary) 18%, transparent);
 
   /* Animations */
   /* https://conorhaining.com/posts/view-transitions-for-your-static-site/ */

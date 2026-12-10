@@ -3,18 +3,18 @@
    edition. Labels come from the `editions` filter; the full list with
    highlights lives on /about/. #}
 <section aria-labelledby="experience-heading" class="max-w-4xl mb-24 md:mb-32">
-  {% call metaLabel("p", "my-0 text-xs font-mono") %}Edition history{% endcall %}
+  {% call metaLabel("p", "my-0 text-xs") %}Edition history{% endcall %}
   <h2 id="experience-heading">Experience</h2>
 
   <ol class="mt-0 mb-0 p-0 bg-background py-2 px-3 space-y-5 sm:space-y-4">
     {% for edition in personal.experience | editions %}
       <li class="list-none my-0 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3">
-        <span class="sm:shrink-0 text-xs font-mono text-accent/60 uppercase tracking-widest">{{ edition.label }}</span>
+        <span class="sm:shrink-0 text-xs text-accent/60 small-caps">{{ edition.label }}</span>
         <span aria-hidden="true" class="hidden sm:block grow h-5 shrink pl-3 bg-origin-content bg-bottom bg-repeat-x bg-size-[20px_2px] bg-[radial-gradient(circle,currentColor_1px,transparent_1px)] text-accent/30"></span>
-        <span class="sm:shrink-0 text-sm font-mono text-text-gray">{{ edition.role }}, {{ edition.company }}</span>
+        <span class="sm:shrink-0 text-sm text-text-gray">{{ edition.role }}, {{ edition.company }}</span>
       </li>
     {% endfor %}
   </ol>
 
-  <p class="my-0 px-3 py-3 bg-background text-xs font-mono"><a class="link-glyph text-accent hover:text-accent-soft" href="/about/">Full history</a></p>
+  <p class="my-0 px-3 py-3 bg-background text-xs"><a class="link-glyph text-accent hover:text-accent-soft" href="/about/">Full history</a></p>
 </section>

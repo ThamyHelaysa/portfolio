@@ -29,7 +29,7 @@ pagination:
       >
         <div class="absolute -top-3 left-1/2 -translate-x-1/2 w-12 h-6 bg-accent/10 opacity-70 -rotate-2 backdrop-blur-sm"></div>
         <span class="font-serif text-lg mb-2 group-hover:text-accent transition-colors">{{ note.data.title }}</span>
-        <span class="text-xs font-sans uppercase tracking-wider">{{ note.date | formatDatefull(note.date) }}</span>
+        <span class="text-xs small-caps">{{ note.date | formatDatefull(note.date) }}</span>
       </button>
 
       <template id="{{ modalId }}">

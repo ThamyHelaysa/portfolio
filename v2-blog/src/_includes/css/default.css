@@ -16,10 +16,19 @@
 
 @layer app {
 
+/* EB Garamond's small x-height needs a bigger body than the old mono 16px (#249).
+   Running text uses old-style proportional figures; whatever must align
+   (tables, counters, the odometer) opts into lining tabular ones. */
 body {
   color: var(--color-foreground, #292524);
+  font-size: var(--text-lg, 1.125rem);
   font-weight: 400;
   font-synthesis: none;
+  font-variant-numeric: oldstyle-nums proportional-nums;
+  line-height: var(--leading-normal, 1.5);
+  @media (width >= 768px) {
+    font-size: var(--text-xl, 1.25rem);
+  }
   transition: color 300ms ease 0ms;
   .dark & {
     color: var(--color-foreground, #a8a29e);
@@ -40,7 +49,6 @@ h1, h2, h3, h4 {
   font-weight: 400;
   font-style: normal;
   text-wrap: balance;
-  letter-spacing: 1.5px;
   line-height: 1.1;
   hyphens: auto;
   overflow-wrap: break-word;
@@ -51,7 +59,6 @@ h1, h2, h3, h4 {
 
 h1 {
   font-size: var(--text-3xl, 1.875rem);
-  letter-spacing: var(--tracking-wide, 0.025em);
   @media (width >= 768px) {
     font-size: var(--text-5xl, 3rem);
     line-height: var(--leading-tight, 1.25rem);
@@ -105,6 +112,11 @@ dd {
   font-size: var(--text-sm, 0.875rem);
 }
 
+/* Mono keeps its default figures: the body's old-style ones are for the book face. */
+code, kbd, samp, pre, terminal-overlay {
+  font-variant-numeric: normal;
+}
+
 /* Animated post-meta elements (spin-date, meter-bar). Kept invisible until
    their module upgrades and the entrance animation starts; `html.js` is set
    by inline-theme.js, so no-JS visitors keep the server-rendered fallback
@@ -130,6 +142,7 @@ spin-date .sd-sr {
 spin-date .sd-view {
   display: inline-flex;
   align-items: center;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 /* One-line viewport clipping the digit strip below it. */
@@ -224,20 +237,10 @@ meter-bar .mb-filled .mb-base {
   }
 }
 
-em, i {
-  font-family: var(--font-serif);
-  font-style: normal;
-  font-size: var(--text-emphasis, 1.35em);
-  letter-spacing: .5px;
-}
-
-/* Links own the underline; strong is a highlight so the two never look alike. */
+/* The book face's real SemiBold: the weight that ships (fonts.css), no faux bold.
+   em/i keep the UA italic, which is the real Italic. */
 b, strong {
-  font-weight: 400;
-  background-color: var(--color-highlight, color-mix(in oklab, currentColor 15%, transparent));
-  padding-inline: .15em;
-  box-decoration-break: clone;
-  letter-spacing: .5px;
+  font-weight: 600;
 }
 
 button {

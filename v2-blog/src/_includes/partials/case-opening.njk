@@ -4,7 +4,7 @@
     <h1>{{ c.title | escape }}</h1>
     {% if c.description %}<p class="title-subtitle">{{ c.description | escape }}</p>{% endif %}
   </div>
-  <p class="m-0 small-caps text-muted">{{ c.case.client | escape }} · {{ c.case.year | escape }}</p>
+  <p class="m-0 small-caps text-secondary">{{ c.case.client | escape }} · {{ c.case.year | escape }}</p>
 </header>
 {%- else %}
   {% from "macros/catalogue-record.njk" import catalogueRecord %}

@@ -37,7 +37,7 @@
     max-inline-size: var(--colophon-measure);
     margin-inline: auto;
     padding-block: var(--part-spacing);
-    color: var(--color-muted);
+    color: var(--color-secondary);
     font-size: var(--text-base);
     text-align: center;
   }
@@ -58,12 +58,6 @@
 
   .dinkus::after {
     content: "* * *" / "";
-  }
-
-  .site-footer a {
-    color: var(--color-accent);
-    text-decoration: underline;
-    text-underline-offset: var(--spacing);
   }
 
   .colophon p {
@@ -95,7 +89,7 @@
   :root, :host, html {
     --color-text-primary: var(--color-gray-800);
     --color-text-secondary: var(--color-gray-600);
-    --color-text-muted: var(--color-gray-400);
+    --color-text-muted: var(--color-gray-500);
     --color-text-inverse: var(--color-pink-50);
 
     --color-bg-default: var(--color-pink-50);
@@ -136,7 +130,7 @@
     --color-border-default: var(--color-gray-800);
     --color-border-subtle: var(--color-gray-700);
 
-    --color-accent-primary: var(--color-pink-200);
+    --color-accent-primary: var(--color-pink-300);
     --color-accent-secondary: var(--color-pink-300);
 
     --color-code-bg: var(--color-gray-900);
@@ -164,8 +158,8 @@
 /* List item titles (#250, #258): cases on home and /work/, posts on home and /blog/,
    degrees on /about/. One level, one size everywhere, a step below
    h2, set upright whatever their heading level; the row spaces them, so no
-   margin. They stay ink (the heading colour, default.css); a linked one may turn
-   accent on hover/focus, set where the link is. */
+   margin. They stay ink (the heading colour, default.css), linked or not: hover
+   changes nothing (#261). */
 @utility item-title {
   margin-block: 0;
   font-size: var(--text-xl);

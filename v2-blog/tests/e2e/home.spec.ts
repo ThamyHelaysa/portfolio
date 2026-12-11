@@ -2,6 +2,7 @@ import { globSync, readFileSync } from "node:fs";
 
 import matter from "@11ty/gray-matter";
 import { expect, test } from "@playwright/test";
+import filters from "../../src/_config/filters.js";
 import personal from "../../src/_data/personal.json" with { type: "json" };
 
 test("home page loads the core shell", async ({ page }) => {
@@ -200,7 +201,7 @@ for (const width of [1280, 390]) {
     await expect(heading).toHaveCSS("font-variant-caps", "normal");
     await expect(heading).toHaveCSS("text-align", "center");
     await expect(heading).toHaveCSS("font-size", await page.locator("body").evaluate((body) => getComputedStyle(body).fontSize));
-    // The Contents' dinkus comes next, then today's favorites.
+    // The Contents' dinkus comes next, then the author's flap.
     const next = contents.locator("xpath=following-sibling::*");
     await expect(next.nth(0)).toHaveClass("dinkus");
     await expect(next.nth(1).locator("media-preview")).not.toHaveCount(0);
@@ -294,4 +295,78 @@ test("no page asks for the typewriter or the scramble", async ({ page }) => {
   }
   expect(requests).toContain("/components/menu-mobile.js");
   expect(requests.filter((path) => /(typewriter|scramble)\.js$/.test(path))).toEqual([]);
+});
+
+/** The author's flap: the Favorites as one sentence, built from today's data. */
+test("the author's flap reads the Favorites as one sentence and closes the home", async ({ page }) => {
+  await page.goto("/");
+  const flap = page.getByRole("region", { name: "About the author" });
+  const clauses = filters.flapClauses(personal.favorites).map(
+    /** One clause as it reads. */
+    ({ before, favorite, after }) => `${before}${favorite.title}${after}`,
+  ).join("");
+  const sentence = `${personal.info.displayName.split(" ")[0]} lives in ${personal.info.city}. She ${clauses}.`;
+  await expect(flap.locator("p")).toHaveText(sentence);
+  expect(sentence).toContain("Matthew Skelton and Manuel Pais");
+
+  await expect(flap.locator("media-preview cite")).toHaveText(personal.favorites.map((favorite) => favorite.title));
+  await expect(flap.locator("cite").first()).toHaveCSS("font-style", "italic");
+  await expect(flap.locator("[aria-hidden]")).toHaveCount(0);
+  for (const { category } of personal.favorites) await expect(page.locator("main").getByText(category, { exact: true })).toHaveCount(0);
+
+  const more = flap.getByRole("link", { name: "More about the author" });
+  await expect(more).toHaveAttribute("href", "/about/");
+  await expect(more).toHaveCSS("font-size", await page.evaluate(
+    /** 1rem in px. */
+    () => getComputedStyle(document.documentElement).fontSize,
+  ));
+  const [link, paragraph] = [(await more.boundingBox())!, (await flap.locator("p").boundingBox())!];
+  expect(link.x + link.width).toBeCloseTo(paragraph.x + paragraph.width, 0);
+
+  // The last part, with the colophon's dinkus, and no other, after it.
+  await expect(page.locator("main > :last-child")).toHaveAttribute("aria-labelledby", "flap-heading");
+  await expect(page.locator("main > :nth-last-child(2)")).toHaveClass("dinkus");
+  await expect(page.getByRole("contentinfo").locator(":scope > :first-child")).toHaveClass("dinkus");
+});
+
+test("390px: a title that wraps keeps the paragraph's line flow", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+  const flap = page.getByRole("region", { name: "About the author" });
+  const titles = await flap.locator("media-preview").evaluateAll(
+    /** Each title's line boxes: widths and how many lines they sit on. */
+    (elements) => elements.map((title) => {
+      const rects = [...title.getClientRects()];
+      return { widths: rects.map((rect) => rect.width), lines: new Set(rects.map((rect) => Math.round(rect.top))).size, column: title.closest("p")!.clientWidth };
+    }),
+  );
+  expect(titles.some((title) => title.lines === 2)).toBe(true);
+  // Running text: no empty line box and no full-column box, as a block title would leave.
+  for (const { widths, column } of titles) {
+    for (const width of widths) {
+      expect(width).toBeGreaterThan(0);
+      expect(width).toBeLessThan(column);
+    }
+  }
+});
+
+test("each title in the flap reveals its Media preview on hover and focus, and the album plays on click", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  const flap = page.getByRole("region", { name: "About the author" });
+  const bubble = page.locator("#mediaPreview");
+
+  await flap.locator("media-preview").first().hover();
+  await expect(bubble).toHaveClass(/is-visible/);
+  await page.mouse.move(0, 0);
+  await expect(bubble).not.toHaveClass(/is-visible/);
+
+  await flap.locator("media-preview").nth(2).locator(".wrapper").focus();
+  await expect(bubble).toHaveClass(/is-visible/);
+
+  const album = flap.locator("media-preview[preview-type=audio]").locator(".wrapper");
+  await expect(album).toHaveAttribute("aria-pressed", "false");
+  await album.click();
+  await expect(album).toHaveAttribute("aria-pressed", "true");
 });

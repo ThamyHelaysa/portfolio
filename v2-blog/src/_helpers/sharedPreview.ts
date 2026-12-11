@@ -89,7 +89,7 @@ export interface RevealOptions {
    * intent is proven by the gesture itself (keyboard focus, touch scroll-in).
    */
   immediate?: boolean;
-  /** Anchor beside the card instead of on the cursor (touch scroll-reveal). */
+  /** Anchor beside the card instead of on the cursor (touch focus/tap). */
   anchor?: boolean;
 }
 
@@ -251,7 +251,7 @@ export class SharedMediaPreview {
    * Reveals a paused glimpse for a trigger. NEVER starts playback (ADR 0004:
    * reveal ≠ play). The singleton pulls the rect from the trigger and derives
    * the coordinates: with a `cursor` it centres there, otherwise on the rect's
-   * centre; `anchor` beside the card (touch scroll-reveal). If a different media
+   * centre; `anchor` beside the card (touch focus/tap). If a different media
    * is currently playing, revealing here stops it and retargets the bubble.
    */
   reveal(trigger: PreviewTrigger, { cursor, immediate = false, anchor = false }: RevealOptions = {}): void {

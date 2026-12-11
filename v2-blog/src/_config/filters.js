@@ -3,6 +3,7 @@ import { URL } from "node:url";
 export default {
   gameLogByMood,
   editions,
+  flapClauses,
 
   /** Formats an Eleventy calendar date without shifting it to the build machine's zone. */
   publicationDate(input) {
@@ -97,6 +98,34 @@ function gameLogByMood(entries, mood) {
 
 function readingCells(minutes, total) {
   return Math.min(total, Math.round((Number(minutes) || 0) / 15 * total));
+}
+
+/** Each Media kind's clause in the author's flap: the verb before the title and what follows it, given the details. */
+const FLAP_CLAUSES = {
+  book: { verb: "is reading", tail: /** By the author. */ (by) => `, by ${by}` },
+  album: { verb: "has", tail: /** By the artist, on repeat. */ (by) => `, by ${by}, on repeat` },
+  game: { verb: "keeps coming back to", tail: /** A game's details are a blurb, not a maker. */ () => "" },
+  project: { verb: "is studying", tail: /** By the authors. */ (by) => `, by ${by}` },
+};
+
+/**
+ * Turns the Favorites into the clauses of the author's flap (#259), joined with
+ * commas and a final "and". The template prints each title, inside its Media
+ * preview, between `before` and `after`; `&` in the details reads "and".
+ *
+ * @template {{ kind: string, title: string, details?: string }} F
+ * @param {F[]} favorites The Favorites, in slot order.
+ * @returns {Array<{ before: string, favorite: F, after: string }>} One clause per Favorite.
+ */
+function flapClauses(favorites) {
+  const last = favorites.length - 1;
+  return favorites.map((favorite, i) => {
+    const clause = FLAP_CLAUSES[favorite.kind];
+    if (!clause) throw new Error(`The author's flap has no clause for the Media kind "${favorite.kind}".`);
+    const joint = i === 0 ? "" : i < last ? ", " : last > 1 ? ", and " : " and ";
+    const details = String(favorite.details ?? "").replace(/\s*&\s*/g, " and ");
+    return { before: `${joint}${clause.verb} `, favorite, after: clause.tail(details) };
+  });
 }
 
 const EDITION_WORDS = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth"];

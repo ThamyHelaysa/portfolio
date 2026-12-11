@@ -19,7 +19,8 @@ Keep the singleton and its decorative, non-interactive bubble. Route all interac
 - **Playback is ephemeral.** Leaving the card stops and hides it (with the existing ~100ms warm/linger grace so a small overshoot doesn't cut playback). Hovering another card while one plays stops the current and retargets the single bubble to the new card's glimpse. On touch: scroll-out or a second tap stops it.
 - **Circle always; grows on play.** Every type renders in the round bubble, video included (cropped `object-fit: cover`). Small on glimpse, grown on commit.
 - **`previewType` = mechanism, `media-kind` = presentation.** Type selects the playback element — `image` | `video` | `audio` (new). Kind selects the treatment — `album` stays a pure-CSS vinyl whose spin is now bound to the audio's play state instead of running forever.
-- **Scroll-reveal is touch-only and sequential.** Desktop keeps hover as the reveal trigger. Touch uses an `IntersectionObserver` that reveals cards one at a time through the *same* singleton — never a stack of simultaneous bubbles.
+- **Amended (#259):** the titles moved into running text, so touch no longer reveals on scroll: focus/tap reveals the glimpse beside the title. The `IntersectionObserver` coordinator is gone.
+- ~~**Scroll-reveal is touch-only and sequential.** Desktop keeps hover as the reveal trigger. Touch uses an `IntersectionObserver` that reveals cards one at a time through the *same* singleton — never a stack of simultaneous bubbles.~~
 
 ## Considered options
 

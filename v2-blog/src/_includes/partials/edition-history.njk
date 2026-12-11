@@ -1,22 +1,16 @@
-{% from "macros/meta-label.njk" import metaLabel %}
 {# Experience as a book's edition history: the newest job is the latest
    edition. Labels come from the `editions` filter; the full list with
    highlights lives on /about/. #}
-<section aria-labelledby="experience-heading" class="max-w-4xl">
-  <hgroup>
-    {% call metaLabel("p", "text-xs") %}Edition history{% endcall %}
-    <h2 id="experience-heading">Experience</h2>
-  </hgroup>
+<section aria-labelledby="edition-history-heading">
+  <h2 id="edition-history-heading" class="sr-only">Edition history</h2>
 
-  <ol class="mt-0 mb-0 p-0 bg-background py-2 flex flex-col gap-5 sm:gap-2">
+  <ol class="m-0 p-0 bg-background flex flex-col gap-5 sm:gap-2">
     {% for edition in personal.experience | editions %}
-      <li class="list-none my-0 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3">
-        <span class="sm:shrink-0 text-xs text-accent/60 small-caps">{{ edition.label }}</span>
+      <li class="list-none my-0 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3 text-base">
+        <span class="sm:shrink-0 text-muted small-caps">{{ edition.label }}</span>
         <span aria-hidden="true" class="hidden sm:block grow h-5 shrink pl-3 bg-origin-content bg-bottom bg-repeat-x bg-size-[20px_2px] bg-[radial-gradient(circle,currentColor_1px,transparent_1px)] text-accent/30"></span>
-        <span class="min-w-0 text-base text-text-gray">{{ edition.role }}, {{ edition.company }}</span>
+        <span class="min-w-0">{{ edition.role }}, {{ edition.company }}</span>
       </li>
     {% endfor %}
   </ol>
-
-  <a class="block w-fit ml-auto text-base underline underline-offset-4 text-accent hover:text-accent-soft" href="/about/">Full history</a>
 </section>

@@ -69,10 +69,6 @@
   .colophon p {
     margin-block: 0 var(--part-gap);
   }
-
-  .footer-notes {
-    margin-block-start: var(--part-gap);
-  }
 }
 
 @view-transition {

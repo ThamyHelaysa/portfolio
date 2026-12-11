@@ -1,7 +1,7 @@
 {#- Header: the name, linking home, with what I do, where I live and the year I was born
     on the line under it, hung a little further in (personal.json); on the right, the flower
-    that opens the menu. The row's px and max-width match <main>'s, so the name lines up with
-    the page text.
+    that opens the menu. The row sits on the home's column on every page, so the name never moves
+    between pages.
     <menu-mobile> (src/components/menu-mobile.ts) wraps the flower in its button and slides
     its drawer, a modal <dialog>, down over the page. The drawer's content is rendered here
     and slotted in: a top bar ("Menu", and the flower that closes it), the site links and
@@ -18,7 +18,7 @@
   "default": "delay-[100ms]"
 } %}
 <header class="bg-background py-6 md:py-8">
-  <div class="mx-auto flex w-full max-w-4xl items-center justify-between gap-6 px-6 md:px-12">
+  <div class="mx-auto flex w-full items-center justify-between gap-6 measure-column">
     <div class="min-w-0">
       <a href="/" class="text-accent hover:opacity-80 transition-opacity font-display text-logo tracking-wider">{{ personal.info.displayName }}</a>
       <p class="header-line">{{ personal.info.tagline }} – {{ personal.info.location }}, {{ personal.info.birthYear }}.</p>
@@ -28,13 +28,13 @@
       {{ flower() }}
 
       <div slot="top" class="border-b border-accent/5 py-6 md:py-8">
-        <div class="mx-auto flex w-full max-w-4xl items-center justify-between gap-6 px-6 md:px-12">
+        <div class="mx-auto flex w-full items-center justify-between gap-6 measure-column">
           <span class="text-accent text-xl">Menu</span>
           <button type="button" class="menu-button" data-menu-close aria-label="Close menu">{{ flower() }}</button>
         </div>
       </div>
 
-      <div slot="content" class="mx-auto flex w-full max-w-4xl grow flex-col justify-center gap-4 px-6 md:px-12">
+      <div slot="content" class="mx-auto flex w-full grow flex-col justify-center gap-4 measure-column">
         {%- for link in navigation.links %}
         {%- set isCurrentPage = (page.url == link.url) %}
         <a
@@ -53,7 +53,7 @@
         >Terminal</button>
       </div>
 
-      <div slot="footer" class="mx-auto flex w-full max-w-4xl flex-col gap-3 px-6 md:px-12">
+      <div slot="footer" class="mx-auto flex w-full flex-col gap-3 measure-column">
         <a
           href="{{ personal.info.linkedin }}"
           target="_blank"
@@ -68,7 +68,7 @@
     </menu-mobile>
   </div>
   <noscript>
-    <nav class="mx-auto flex w-full max-w-4xl flex-wrap gap-6 px-6 pt-4 md:px-12 text-sm small-caps">
+    <nav class="mx-auto flex w-full measure-column flex-wrap gap-6 pt-4 text-sm small-caps">
       {%- for link in navigation.links %}
       <a href="{{ link.url }}" class="text-muted hover:text-accent" {% if page.url == link.url %}aria-current="page"{% endif %}>{{ link.label }}</a>
       {%- endfor %}

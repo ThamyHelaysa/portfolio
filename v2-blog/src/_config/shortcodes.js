@@ -7,8 +7,8 @@ export default {
     // `loop.index`; it stays decorative, so it's aria-hidden.
     const ordinal = index ? String(index).padStart(2, "0") : "";
     return `
-      <div class="group bg-background flex flex-col gap-2 py-1 px-3">
-        <a href="${url}" class="shrink-0 flex flex-col md:flex-row items-end gap-2 md:gap-4">
+      <div class="@container group bg-background flex flex-col gap-2 py-1">
+        <a href="${url}" class="shrink-0 flex flex-col @2xl:flex-row @2xl:items-end gap-2 @2xl:gap-4">
           <div class="flex flex-col flex-2/3 grow-0 shrink gap-2">
             <h3 id="${headingSlug(title)}" class="item-title flex items-baseline gap-3 transition-colors group-hover:text-accent group-focus-within:text-accent">
               ${ordinal ? `<span aria-hidden="true" class="w-5 shrink-0 text-xs lining-nums tabular-nums text-accent/40 transition-colors group-hover:text-accent">${ordinal}</span>` : ""}
@@ -16,11 +16,11 @@ export default {
             </h3>
             <span class="text-base ml-8">${content}</span>
           </div>
-          <!-- Date rides the hover: hidden on desktop until the row is hovered
+          <!-- Date rides the hover: hidden in a wide column until the row is hovered
                 or something inside it takes focus (keyboard users get it too).
-                Opacity, not display, so the row never reflows — and touch
-                screens, which have no hover, just show it. -->
-          <p class="text-xs flex-auto text-right text-accent/60 small-caps transition-opacity duration-200 motion-reduce:transition-none md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+                Opacity, not display, so the row never reflows. In a narrow column
+                the date sits under the text, always visible. -->
+          <p class="text-xs flex-auto text-right text-accent/60 small-caps transition-opacity duration-200 motion-reduce:transition-none @2xl:opacity-0 @2xl:group-hover:opacity-100 @2xl:group-focus-within:opacity-100">
             ${date}
           </p>
         </a>
@@ -31,8 +31,8 @@ export default {
   // One entry of an /about/ section (a company, Education): an h3 under the page's h2 sections.
   sectionBlock: function (content, title, subtitle) {
     return `
-      <div class="bg-background flex flex-col md:flex-row gap-8 md:gap-24 py-12 md:py-12 px-6 md:px-8 border-t border-accent/10 first:border-t-0">
-        <div class="md:w-1/3 shrink-0">
+      <div class="bg-background flex flex-col gap-(--part-gap) py-(--part-gap) border-t border-accent/10 first:border-t-0">
+        <div>
           <h3 id="${headingSlug(title)}" class="item-title">
             ${title}
           </h3>
@@ -42,7 +42,7 @@ export default {
             </p>
           ` : ""}
         </div>
-        <div class="md:w-2/3 leading-relaxed text-text-gray font-light text-lg">
+        <div class="min-w-0 leading-relaxed text-text-gray font-light text-lg">
           ${content}
         </div>
       </div>

@@ -65,6 +65,10 @@
   --catalogue-padding: 1em 1.25em;
   --catalogue-indent: 2em;
   --catalogue-leading: 1.35;
+  --page-measure: 37.5rem;
+  --colophon-measure: 30rem;
+  --part-spacing: 5.625rem;
+  --part-gap: 1.5rem;
   --text-title: 2.5rem;
   --text-title-narrow: 2.125rem;
   --text-section: 1.5rem;

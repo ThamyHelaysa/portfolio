@@ -51,7 +51,7 @@ for (const { width, size } of [{ width: 1280, size: "--text-title" }, { width: 3
     await expect(imprint).toHaveText([`${personal.info.city}, ${personal.info.birthYear}`]);
     await expect(dedication).toContainText("Hello, ");
     await expect(parts.nth(2)).toHaveClass("dinkus");
-    await expect(page.locator("main hr.dinkus")).toHaveCount(1);
+    await expect(page.locator("main hr.dinkus")).toHaveCount(2);
 
     const px = await page.evaluate((names) => {
       const root = getComputedStyle(document.documentElement);
@@ -73,6 +73,93 @@ for (const { width, size } of [{ width: 1280, size: "--text-title" }, { width: 3
     await expect(dedication).toHaveCSS("font-size", await page.locator("body").evaluate((body) => getComputedStyle(body).fontSize));
   });
 }
+
+for (const width of [1280, 390]) {
+  /** The editions, the record and the notes follow the dedication's dinkus, one part space apart. */
+  test(`${width}px: the copyright page follows the dedication and ends with a dinkus`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await page.evaluate(
+      /** Wait for the reading face before measuring. */
+      () => document.fonts.ready,
+    );
+
+    const parts = page.locator("main > *");
+    const editions = parts.nth(3);
+    const record = parts.nth(4);
+    const notes = parts.nth(5);
+    await expect(parts.nth(2)).toHaveClass("dinkus");
+    await expect(editions).toHaveAccessibleName("Edition history");
+    await expect(record).toHaveAccessibleName("Catalogue record");
+    await expect(notes).toContainText("I don’t care about copyright");
+    await expect(parts.nth(6)).toHaveClass("dinkus");
+
+    // The heading is read (it has a role and a name) but takes no space: the first edition opens the section.
+    const heading = editions.getByRole("heading", { level: 2, name: "Edition history" });
+    const hidden = (await heading.boundingBox())!;
+    expect(hidden.width).toBeLessThanOrEqual(1);
+    expect(hidden.height).toBeLessThanOrEqual(1);
+    await expect(page.getByRole("heading", { name: "Experience" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Full history" })).toHaveCount(0);
+
+    const space = await page.evaluate(
+      /** --part-spacing in px. */
+      () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--part-spacing")) * parseFloat(getComputedStyle(document.documentElement).fontSize),
+    );
+    expect(space).toBeGreaterThan(0);
+    const printed = [parts.nth(2), editions.locator("li").first(), editions.locator("li").last(), record, notes.locator("p").first(), notes.locator("p").last(), parts.nth(6)];
+    const boxes = await Promise.all(printed.map(
+      /** Measure what is printed, not the wrappers. */
+      async (part) => (await part.boundingBox())!,
+    ));
+    for (const [above, below] of [[0, 1], [2, 3], [3, 4], [5, 6]]) {
+      expect(boxes[below].y - (boxes[above].y + boxes[above].height)).toBeCloseTo(space, 0);
+    }
+
+    const column = await page.locator("main").evaluate(
+      /** The page frame's text width. */
+      (main) => main.clientWidth - parseFloat(getComputedStyle(main).paddingLeft) * 2,
+    );
+    expect(boxes[3].width).toBeCloseTo(column, 0);
+    await expect(record).toHaveCSS("border", /^1px solid/);
+    const title = await record.locator("p").nth(1).evaluate(
+      /** The title paragraph wraps inside the border. */
+      (p) => ({ lines: p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight), fits: p.parentElement!.scrollWidth <= p.parentElement!.clientWidth }),
+    );
+    expect(title.lines).toBeGreaterThan(1.5);
+    expect(title.fits).toBe(true);
+  });
+}
+
+/** The footer prints the same build date, in the publisher's calendar. */
+test("the site's own catalogue record matches its data and the build year", async ({ page }) => {
+  await page.goto("/");
+  const footer = await page.getByRole("contentinfo").textContent();
+  const year = /Last printed \w+ \d{1,2}, (\d{4})\./.exec(footer!)![1];
+  const { catalogName, tagline, displayName, city, website, subjects } = personal.info;
+  await expect(page.getByRole("region", { name: "Catalogue record" }).locator("p")).toHaveText([
+    catalogName,
+    `${tagline.replace(/\.$/, "")} / ${displayName}. – ${city}: ${new URL(website).host}, ${year}.`,
+    `${subjects.map((subject, i) => `${i + 1}. ${subject}.`).join(" ")} I. Title.`,
+  ]);
+});
+
+/** The notes moved from the footer to the copyright page. */
+test("the two notes are on the home only, and in no footer", async ({ page }) => {
+  for (const url of ["/", ...OTHER_PAGES]) {
+    await page.goto(url);
+    const footer = page.getByRole("contentinfo");
+    await expect(footer, url).toContainText("Last printed");
+    await expect(footer, url).not.toContainText(/copyright|thoughts are not property|track personal info/);
+    if (url !== "/") continue;
+    const notes = page.locator("main > div p");
+    await expect(notes).toHaveText([
+      "I don’t care about copyright: thoughts are not property.",
+      "This site doesn’t track personal info, just like the web was supposed to be.",
+    ]);
+    await expect(notes.getByRole("link", { name: "thoughts are not property" })).toHaveAttribute("href", "/copyrighty");
+  }
+});
 
 test("the dedication keeps its links and reveals the visitor's ID on its own", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });

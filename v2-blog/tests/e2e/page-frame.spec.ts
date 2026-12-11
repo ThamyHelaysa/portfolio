@@ -42,7 +42,7 @@ for (const theme of ["pinky", "dark"]) {
         expect(column.width, url).toBeCloseTo(column.expected, 0);
         expect(column.centre, url).toBeCloseTo(width / 2, 0);
         const footer = page.getByRole("contentinfo");
-        await expect(page.locator("hr.dinkus")).toHaveCount(url === "/" ? 2 : 1);
+        await expect(page.locator("hr.dinkus")).toHaveCount(url === "/" ? 3 : 1);
         await expect(footer.locator(":scope > :first-child")).toHaveClass("dinkus");
         await expect(footer.getByRole("heading")).toHaveCount(0);
         await expect(footer).toContainText("Set in EB Garamond");
@@ -50,8 +50,6 @@ for (const theme of ["pinky", "dark"]) {
         await expect(footer.getByRole("link", { name: personal.info.email })).toHaveAttribute("href", `mailto:${personal.info.email}`);
         await expect(footer.getByRole("link", { name: "LinkedIn" })).toHaveAttribute("href", personal.info.linkedin);
         await expect(footer.getByRole("link", { name: "GitHub" })).toHaveAttribute("href", personal.info.github);
-        await expect(footer.getByRole("link", { name: "thoughts are not property" })).toHaveAttribute("href", "/copyrighty");
-        await expect(footer).toContainText("This site doesn’t track personal info");
         await expect(footer).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
       }
     });
@@ -85,7 +83,7 @@ test("on desktop, each edition sits on one line with its leader dots", async ({ 
     /** Wait for the reading face before measuring. */
     () => document.fonts.ready,
   );
-  const entries = await page.locator('section[aria-labelledby="experience-heading"] li').evaluateAll(
+  const entries = await page.locator('section[aria-labelledby="edition-history-heading"] li').evaluateAll(
     /** Count each role's lines and measure the dots before it. */
     (items) => items.map((item) => {
       const role = item.lastElementChild!;

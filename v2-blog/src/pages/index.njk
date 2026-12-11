@@ -26,11 +26,24 @@ pageModules:
 
 <hr class="dinkus">
 
+{# Copyright page: the editions, the site's own catalogue record and the notes #}
+{% include "partials/edition-history.njk" %}
+
+{% from "macros/catalogue-record.njk" import catalogueRecord %}
+{% set info = personal.info %}
+{# The build year is the end of the build date, in the publisher's calendar. #}
+{{ catalogueRecord(info, info.tagline | replace(r/\.$/, ""), info.displayName, info.catalogName,
+                   buildDate.slice(-4), none, info.subjects) }}
+
+<div class="text-base text-muted">
+  <p>I don’t care about copyright: <a class="underline underline-offset-4 text-accent hover:text-accent-soft" href="/copyrighty" rel="internal">thoughts are not property</a>.</p>
+  <p class="mb-0">This site doesn’t track personal info, just like the web was supposed to be.</p>
+</div>
+
+<hr class="dinkus">
+
 {# Selected work, as a table of contents #}
 {% include "partials/work-contents.njk" %}
-
-{# Experience, as an edition history #}
-{% include "partials/edition-history.njk" %}
 
 {# As of now #}
 {% include "partials/favorites.njk" %}

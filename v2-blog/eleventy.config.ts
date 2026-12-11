@@ -129,6 +129,7 @@ export default function (eleventyConfig: any) {
   eleventyConfig.addFilter("catalogueUrl", filters.catalogueUrl);
   eleventyConfig.addFilter("formatYear", filters.formatYear);
   eleventyConfig.addFilter("formatDatefull", filters.formatDateFull);
+  eleventyConfig.addFilter("shortMonths", filters.shortMonths);
   eleventyConfig.addFilter("formatDateShort", filters.formatDateShort);
   eleventyConfig.addFilter("readingTime", filters.readingTime);
   eleventyConfig.addFilter("meterBar", filters.meterBar);
@@ -139,7 +140,6 @@ export default function (eleventyConfig: any) {
   eleventyConfig.addFilter("bookSpread", bookSpread);
 
   // Shortcodes
-  eleventyConfig.addPairedShortcode("sectionBlock", shortcodes.sectionBlock);
   eleventyConfig.addPairedShortcode("blogSectionBlock", shortcodes.blogSectionBlock);
   eleventyConfig.addPairedShortcode("videoContainer", shortcodes.videoContainer);
   // eleventyConfig.addPairedShortcode("imageContainer", shortcodes.imageContainer);

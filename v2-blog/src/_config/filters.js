@@ -32,6 +32,11 @@ export default {
     return new Date().getFullYear();
   },
 
+  /** Shortens each month before a year in a period: "July 2026 – July 2027" → "Jul 2026 – Jul 2027". */
+  shortMonths(period) {
+    return String(period ?? "").replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*(?= \d{4})/g, "$1");
+  },
+
   /** "Dec 29, 2025", in UTC like publicationDate. */
   formatDateFull: function (inputDate) {
     return new Date(inputDate).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "2-digit", timeZone: "UTC" });

@@ -43,7 +43,7 @@ body {
   }
   transition: color 300ms ease 0ms;
   .dark & {
-    color: var(--color-foreground, #a8a29e);
+    color: var(--color-foreground, #aaa4a0);
   }
 }
 /* content-visibility: auto;
@@ -107,8 +107,21 @@ h4 {
   letter-spacing: var(--tracking-wider, .05em);
 }
 
+/* The link rule (#261): a text link is accent and underlined at rest, in both
+   themes. The underline is what marks it: in dark the accent is as bright as the
+   text. Hover changes nothing; keyboard focus gets an outline. List titles, the
+   post's table of contents, the header name and the menu keep their own colour
+   and drop the underline (utilities and later rules outrank this layer). The
+   Terminal styles its own links. */
 a {
   padding-block: calc(var(--spacing)*2.5);
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: var(--spacing);
+}
+
+a:focus-visible {
+  outline: 1px solid currentcolor;
 }
 
 p {

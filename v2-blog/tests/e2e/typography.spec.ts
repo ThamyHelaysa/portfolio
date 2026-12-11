@@ -147,11 +147,57 @@ for (const { theme, width } of [{ theme: "pinky", width: 1280 }, { theme: "dark"
   });
 }
 
+/** Text links (#261): everything but list titles, the header and menu (no-underline), the post's TOC and heading anchors. */
+const TEXT_LINKS = "main a:not(.no-underline, .post-toc a, .header-anchor), footer a";
+
+// #261: text links are accent and underlined at rest; hover changes nothing; keyboard focus shows an outline.
+for (const theme of ["pinky", "dark"]) {
+  test(`${theme}: text links are accent and underlined, hover changes nothing, and every tabbed link shows an outline`, async ({ page }) => {
+    await page.addInitScript((value) => localStorage.setItem("theme", value), theme);
+    for (const url of ["/", POST]) {
+      await page.goto(url);
+      const accent = await page.evaluate(() => {
+        const probe = document.createElement("span");
+        probe.style.color = "var(--color-accent)";
+        document.body.append(probe);
+        const color = getComputedStyle(probe).color;
+        probe.remove();
+        return color;
+      });
+      const links = page.locator(TEXT_LINKS);
+      expect(await links.count(), url).toBeGreaterThan(0);
+      for (const link of await links.all()) {
+        await expect(link, url).toHaveCSS("color", accent);
+        await expect(link, url).toHaveCSS("text-decoration-line", "underline");
+      }
+
+      const look = (el: Element) => ["color", "text-decoration-line", "opacity"].map((p) => getComputedStyle(el).getPropertyValue(p)).join(" | ");
+      const first = links.first();
+      const atRest = await first.evaluate(look);
+      await first.hover();
+      expect(await first.evaluate(look), url).toBe(atRest);
+
+      // Tab through the page; light-DOM links only (a shadow root's focus lands on its host).
+      const outlines: string[] = [];
+      for (let i = 0; i < 60; i++) {
+        await page.keyboard.press("Tab");
+        const focused = await page.evaluate(() => {
+          const el = document.activeElement;
+          return el instanceof HTMLAnchorElement ? `${getComputedStyle(el).outlineStyle} ${el.getAttribute("href")}` : null;
+        });
+        if (focused) outlines.push(focused);
+      }
+      expect(outlines.length, url).toBeGreaterThan(0);
+      for (const outline of outlines) expect(outline, url).not.toMatch(/^none /);
+    }
+  });
+}
+
 /** List titles share one size (#258), read from the token. */
 for (const width of [1280, 390]) {
-  test(`${width}px: list titles are --text-xl on the home, /work/ and /blog/`, async ({ page }) => {
+  test(`${width}px: list titles are --text-xl on the home, /work/, /blog/ and /about/`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    for (const url of ["/", "/work/", "/blog/"]) {
+    for (const url of ["/", "/work/", "/blog/", "/about/"]) {
       await page.goto(url);
       const { expected, sizes } = await page.evaluate((lists) => {
         const root = getComputedStyle(document.documentElement);
@@ -159,7 +205,7 @@ for (const width of [1280, 390]) {
           expected: parseFloat(root.getPropertyValue("--text-xl")) * parseFloat(root.fontSize),
           sizes: [...document.querySelectorAll(`main ${lists} .item-title`)].map((title) => parseFloat(getComputedStyle(title).fontSize)),
         };
-      }, url === "/" ? "[aria-labelledby=contents-heading]" : "ul");
+      }, url === "/" ? "[aria-labelledby=contents-heading]" : url === "/about/" ? "[aria-labelledby=learned-heading]" : "ul");
       expect(sizes.length, url).toBeGreaterThan(0);
       expect(new Set(sizes), url).toEqual(new Set([expected]));
     }

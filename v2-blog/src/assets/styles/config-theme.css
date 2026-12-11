@@ -7,8 +7,10 @@
   --color-subtle: var(--color-bg-subtle);
 
   --color-foreground: var(--color-text-primary);
-  --color-muted: var(--color-text-secondary);
-  /* --color-muted-2: var(--color-text-muted); */
+  /* Quiet text: dates, meta, section numbers. */
+  --color-secondary: var(--color-text-secondary);
+  /* Decoration only (leader dots, the dinkus, rules), never text: under 4.5:1 in dark. */
+  --color-muted: var(--color-text-muted);
   --color-inverse: var(--color-text-inverse);
 
   --color-border: var(--color-border-default);

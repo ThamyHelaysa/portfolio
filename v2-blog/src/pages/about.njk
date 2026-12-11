@@ -1,60 +1,65 @@
 ---
 layout: base.njk
 pageFrame: true
-title: About me
+title: About the author
 permalink: /about/
 ---
+{% from "macros/entry.njk" import entry, leaderDots %}
 
 <section>
-  {% include "partials/part-title.njk" %}
+  <header class="part-title text-center">
+    <h1>{{ title | escape }}</h1>
+  </header>
+  <p class="my-0">
+    Despite being in the field for almost a decade, my interests remain delightfully unoriginal:
+    Frontend &amp; Design =D. I got started in e-commerce and slowly evolved into a full-time web romantic.
+    As lucky as I consider myself to be, it wasn't always like that. There was a time that a very wise
+    wobiwan-kenobi once told me, "Frontend is lame. Don't do it". Naturally, I ignored him and joined the rebellion. And now I fight daily battles on the dark side of the DOM.
+  </p>
+</section>
 
-  <div class="max-w-2xl">
-    <p class="inline bg-background text-accent/80 leading-relaxed">
-      Despite being in the field for almost a decade, my interests remain delightfully unoriginal:
-      Frontend & Design =D. I got started in e-commerce and slowly evolved into a full-time web romantic.
-      As lucky as I consider myself to be, it wasn't always like that. There was a time that a very wise
-      wobiwan-kenobi once told me, "Frontend is lame. Don't do it". Naturally, I ignored him and joined the rebellion. And now I fight daily battles on the dark side of the DOM.
-    </p>
+<hr class="dinkus">
+
+{# One job per h3: company, leader dots and period, the role line, then the highlights as paragraphs. #}
+<section aria-labelledby="been-heading">
+  <h2 id="been-heading">Where I’ve been</h2>
+  <div class="flex flex-col gap-12">
+    {% for job in personal.experience %}
+    <div class="flex flex-col gap-2.5">
+      <div>
+        <div class="flex flex-col sm:flex-row sm:items-baseline sm:gap-3">
+          <h3 class="m-0 min-w-0">{{ job.company }}</h3>
+          {{ leaderDots() }}
+          <span class="sm:shrink-0 text-base text-secondary">{{ job.period }}</span>
+        </div>
+        <p class="m-0 text-base text-secondary">{{ job.role }}{% if job.location %} · {{ job.location }}{% endif %}</p>
+      </div>
+      {% for item in job.highlights %}<p class="m-0">{{ item }}</p>{% endfor %}
+    </div>
+    {% endfor %}
   </div>
 </section>
 
-<section>
-  <!-- Personal Experience: an h2 section, a company per h3 (sectionBlock) -->
-  <h2>Where I've been</h2>
-  {% for job in personal.experience %}
-  {% sectionBlock job.company | escape, job.period %}
-    <div class="mb-4">
-      <strong class="block text-muted-2 mb-1 text-xl">{{ job.role }}</strong>
-      {% if job.location %}<p class="text-base opacity-60 mb-4">{{ job.location }}</p>{% endif %}
-      {% if job.highlights %}
-      <ul class="list-disc pl-5 space-y-2">
-        {% for item in job.highlights %}<li>{{ item }}</li>{% endfor %}
-      </ul>
-      {% else %}
-      <p>{{ job.description }}</p>
-      {% endif %}
-    </div>
-    <div class="flex flex-wrap gap-2 mt-6">
-      {% for tech in job.technologies %}
-        <span class="text-xs border border-accent/30 text-accent/80 px-2 py-1 rounded-full small-caps">
-          {{ tech }}
-        </span>
-      {% endfor %}
-    </div>
-  {% endsectionBlock %}
-  {% endfor %}
+<hr class="dinkus">
+
+{# One Contents entry per degree (macros/entry.njk), its period in short months. #}
+<section aria-labelledby="learned-heading">
+  <h2 id="learned-heading">Where I’ve learned</h2>
+  <ol class="m-0 p-0">
+    {% for edu in personal.education %}
+      {{ entry(edu.degree, edu.period | shortMonths, none, none, edu.institution) }}
+    {% endfor %}
+  </ol>
 </section>
 
-<section>
-  <!-- Education -->
-  <h2>Where I've learned</h2>
-  {% sectionBlock "Education", "Academic background" %}<ul class="space-y-8">
-      {% for edu in personal.education %}
-        <li>
-          <h4 class="item-title">{{edu.degree}}</h4>
-          <p class="text-accent/70 italic mt-1">{{edu.institution}}</p>
-          <p class="text-base mt-1 opacity-60">{{edu.period}}</p>
-        </li>
-      {% endfor %}
-    </ul>{% endsectionBlock %}
+<hr class="dinkus">
+
+<section aria-labelledby="write-heading" class="text-center">
+  <h2 id="write-heading">Write to the author</h2>
+  <p class="m-0 text-xl"><a href="mailto:{{ personal.info.email }}">{{ personal.info.email }}</a></p>
+  <p class="m-0">
+    <a href="{{ personal.info.linkedin }}" target="_blank" rel="noreferrer">LinkedIn</a> ·
+    <a href="{{ personal.info.github }}" target="_blank" rel="noreferrer">GitHub</a>
+  </p>
+  <p class="m-0 text-base text-secondary">{{ personal.info.location }}</p>
 </section>

@@ -1,8 +1,6 @@
 {% from "macros/meta-label.njk" import metaLabel %}
 {# Selected work as a book's table of contents: chapter number, title,
-   leader dots, then client and year. The description stays visible; the
-   numbers ride hover/focus on desktop (opacity, so the row never reflows)
-   and are always shown on touch screens. #}
+   leader dots, then client and year. #}
 <section aria-labelledby="work-heading" class="max-w-4xl">
   <hgroup>
     {% call metaLabel("p", "text-xs") %}Contents{% endcall %}
@@ -26,13 +24,6 @@
           <p class="mt-2 mb-0 sm:ml-9 max-w-2xl text-base text-text-gray">{{ item.data.description }}</p>
         {% endif %}
 
-        {% if item.data.case.numbers.length %}
-          <ul class="flex flex-wrap gap-x-6 gap-y-1 mt-3 mb-0 p-0 sm:ml-9 text-xs text-accent/80 transition-opacity duration-200 motion-reduce:transition-none md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
-            {% for number in item.data.case.numbers %}
-              <li class="list-none my-0">{{ number }}</li>
-            {% endfor %}
-          </ul>
-        {% endif %}
       </li>
     {% endfor %}
   </ol>

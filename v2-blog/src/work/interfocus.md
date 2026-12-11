@@ -7,7 +7,11 @@ case:
   client: "Interfocus"
   year: "2024"
   role: "Design, front-end, motion and copy"
-  scope: "Website redesign - SEO - Next.js - Framer Motion"
+  scope:
+    - Website redesign
+    - SEO
+    - Next.js
+    - Framer Motion
   numbers:
     - "Lighthouse 45 → 90+"
     - "SEO 100"

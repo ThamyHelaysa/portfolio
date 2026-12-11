@@ -62,13 +62,20 @@
     margin-block-start: 3ch;
   }
 
-  .chapter-num {
-    margin: 0;
-    color: var(--color-muted);
+  .opening-page {
+    display: flex;
+    flex-direction: column;
+    aspect-ratio: 2 / 3;
   }
 
-  .case-opening {
-    margin-block-end: 4ch;
+  .case-title-page {
+    display: grid;
+    flex: 1;
+    grid-template-rows: 1fr auto 2fr auto;
+  }
+
+  .opening-page > .catalogue-record {
+    margin-block-start: auto;
   }
 
   /* One whole page fits: 2:3 page with mirrored margins. */
@@ -106,16 +113,6 @@
       text-align: end;
     }
 
-    /* The chapter number only opens page 1, a verso: it sits in that page's outer (left) margin. */
-    .chapter-num {
-      position: absolute;
-      inset-block-start: var(--u);
-      inset-inline-start: 1ch;
-      width: calc(var(--u) * 2 - 2ch);
-      margin: 0;
-      font-size: var(--text-3xl);
-      line-height: 1;
-    }
   }
 
   /* Two pages fit: verso (odd) on the left, recto (even) on the right; a last odd page sits alone on its row. */

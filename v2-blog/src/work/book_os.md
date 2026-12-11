@@ -7,7 +7,11 @@ case:
   client: "Personal"
   year: "2026"
   role: "Design + code"
-  scope: "three.js · GLSL · Web Components · Performance"
+  scope:
+    - three.js
+    - GLSL
+    - Web Components
+    - Performance
   numbers:
     - "Lighthouse 1.00"
     - "LCP 1.4 s"

@@ -7,7 +7,11 @@ case:
   client: "Stretto (via CI&T)"
   year: "2026"
   role: "Senior UX Engineer as design system owner"
-  scope: "Tokens - Components - Figma <> code - AI agents"
+  scope:
+    - Tokens
+    - Components
+    - Figma <> code
+    - AI agents
   numbers:
     - "6 themes"
     - "139 contract slots"

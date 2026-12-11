@@ -1,94 +1,37 @@
 ---
 layout: base.njk
+postTitlePage: true
+mainSpacing: pb-12
 inlineStyles:
   - "css/markdown.css"
-pageModules:
-  - "/components/spin-date.js"
-  - "/components/meter-bar.js"
 ---
 
 {% from "macros/toc.njk" import toc as renderToc %}
-{% from "macros/meta-label.njk" import metaLabel %}
+{% from "macros/catalogue-record.njk" import catalogueRecord %}
+{% set info = personal.info %}
+{% set authorName = author or info.displayName %}
+{% set mainEntry = catalogName or (info.catalogName if authorName == info.displayName else authorName) %}
 
-{% set minutes = content | readingTime %}
-{% set authorName = author or personal.info.displayName %}
-
-<div class="max-w-4xl mx-auto">
-
-  <header class="bg-background text-sm flex flex-col gap-4 py-4 px-2 md:py-16 md:px-10">
-
-    <h1 data-scramble class="mb-0">{{ title }}</h1>
-
-    {% if description %}
-      <p class="text-xs my-2 inline-block text-text-gray">
-        {% call metaLabel("span", "shrink-0") %}Desc&nbsp;/{% endcall %}
-        <span>{{ description }}</span>
-      </p>
-    {% endif %}
-
-    <hr class="border-0 border-t border-dashed border-accent/30" />
-
-    <dl class="grid grid-cols-2 md:grid-cols-4 gap-x-8 gap-y-6">
-      <div class="hidden md:flex flex-col">
-        {% call metaLabel("dt") %}Author{% endcall %}
-        <dd class="text-accent">{{ authorName }}</dd>
-      </div>
-
-      {% if date %}
-        <div class="flex flex-col">
-          {% call metaLabel("dt") %}Published{% endcall %}
-          <dd class="text-accent"><spin-date date="{{ date | formatDateShort }}">{{ date | formatDateShort }}</spin-date></dd>
-        </div>
-      {% endif %}
-
-      {% if updateDate %}
-        <div class="hidden md:flex flex-col">
-          {% call metaLabel("dt") %}Last updated{% endcall %}
-          <dd class="text-accent"><spin-date date="{{ updateDate | formatDateShort }}">{{ updateDate | formatDateShort }}</spin-date></dd>
-        </div>
-      {% endif %}
-
-      <div class="flex flex-col">
-        {% call metaLabel("dt") %}Time to read{% endcall %}
-        <dd class="text-accent flex items-center gap-x-2">
-          <span>{{ minutes }} min</span>
-          <span aria-hidden="true" class="text-accent/70"><meter-bar value="{{ minutes | readingTimeCells(5) }}" max="5">{{ minutes | readingTimeMeter(5) }}</meter-bar></span>
-        </dd>
-      </div>
-    </dl>
-
-    {% if toc != false %}
-      {{ renderToc(content | tocItems, tocConfig.minHeadings) }}
-    {% endif %}
-
-    <hr class="border-0 border-t border-dashed border-accent/30" />
-    
-    <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-      {% if mood %}
-        <p class="flex flex-wrap min-w-0 items-baseline gap-x-3 my-0">
-          <span class="flex min-w-0 items-baseline gap-x-2">
-            {% call metaLabel("span", "shrink-0 text-xs") %}Mood in the writing{% endcall %}
-            <span aria-hidden="true" class="shrink-0 text-accent/70"><meter-bar value="{{ mood.level }}" max="5">{{ mood.level | meterBar(5) }}</meter-bar></span>
-          </span>
-          <span class="min-w-0 text-xs text-accent wrap-anywhere">{{ mood.label }}</span>
-        </p>
-      {% else %}
-        <span></span>
-      {% endif %}
-
-      <ul class="flex shrink-0 flex-wrap gap-2 my-0 p-0">
-        {% for tag in tags %}
-          {% if tag != "posts" %}
-            <li class="text-xs list-none my-0 leading-4 whitespace-nowrap border border-accent/30 text-accent/80 px-2 py-1 rounded-full small-caps">{{ tag }}</li>
-          {% endif %}
-        {% endfor %}
-      </ul>
+<div class="w-full max-w-4xl mx-auto px-2 md:px-10">
+  <header class="post-title-page">
+    <div>
+      <h1>{{ title | escape }}</h1>
+      {% if description %}<p class="title-subtitle">{{ description | escape }}</p>{% endif %}
     </div>
-
+    <p class="post-imprint">
+      <span>{{ authorName | escape }}</span>
+      <span>{{ info.city | escape }}, <time class="text-muted" datetime="{{ page.date.toISOString().slice(0, 10) }}">{{ page.date | publicationDate }}</time></span>
+    </p>
   </header>
 
+  {{ catalogueRecord(info, title, authorName, mainEntry, page.date.getUTCFullYear(),
+                     (content | readingTime) ~ " min read.", tags | postSubjects, none, updateDate, mood) }}
 
-  <article class="box-content max-w-measure bg-background py-4 px-2 md:py-4 md:px-10 md:hang-section-numbers">
+  {% if toc != false %}
+    {{ renderToc(content | tocItems, tocConfig.minHeadings) }}
+  {% endif %}
+
+  <article class="box-content max-w-measure bg-background py-4 md:hang-section-numbers">
     {{ content | safe }}
   </article>
 

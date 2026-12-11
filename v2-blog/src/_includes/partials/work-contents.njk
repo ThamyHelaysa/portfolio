@@ -9,7 +9,7 @@
 
   <ol class="mt-0 mb-0 p-0 bg-background border-y border-accent/10">
     {% for item in collections.work %}
-      <li class="group list-none my-0 border-t border-accent/10 first:border-0 py-6 px-3">
+      <li class="group list-none my-0 border-t border-accent/10 first:border-0 py-6">
         <div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3">
           <span aria-hidden="true" class="w-6 shrink-0 text-xs lining-nums tabular-nums text-accent/40 transition-colors group-hover:text-accent group-focus-within:text-accent">{{ item.data.case.index }}</span>
           <h3 class="item-title min-w-0 md:shrink-0">
@@ -28,5 +28,5 @@
     {% endfor %}
   </ol>
 
-  <p class="my-0 px-3 py-3 bg-background text-xs"><a class="link-glyph text-accent hover:text-accent-soft" href="/work/">All work</a></p>
+  <a class="block w-fit ml-auto text-base underline underline-offset-4 text-accent hover:text-accent-soft" href="/work/">All work</a>
 </section>

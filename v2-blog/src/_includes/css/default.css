@@ -92,6 +92,10 @@ h2 {
   }
 }
 
+hgroup {
+  text-align: center;
+}
+
 h2, hgroup {
   margin-block: calc(var(--line) * 2) calc(var(--line) * .5);
 }

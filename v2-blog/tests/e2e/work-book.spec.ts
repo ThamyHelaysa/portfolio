@@ -100,7 +100,7 @@ test("no page of a paginated case runs past 2:3", async ({ page }) => {
   expect(tooLong, "Move the <!-- page --> marker earlier on these pages").toEqual([]);
 });
 
-test("section numbers run on across a case's pages, hang in both margins, and no text outgrows the title", async ({ page }) => {
+test("section numbers run on across a case's pages, sit beside their centred h2, and no text outgrows the title", async ({ page }) => {
   let spanned = 0;
   await page.goto("/work/");
   // The Work listing still prints the chapter index for each case.
@@ -124,8 +124,7 @@ test("section numbers run on across a case's pages, hang in both margins, and no
           return {
             text: span.textContent!.trim(),
             page: span.closest(".book-page")!.getAttribute("aria-label")!,
-            hangs: number.right <= span.parentElement!.getBoundingClientRect().left
-              && number.left >= span.closest(".book-page")!.getBoundingClientRect().left,
+            inside: number.left >= span.parentElement!.getBoundingClientRect().left,
           };
         }),
         largest: Math.max(...sizes),
@@ -136,7 +135,7 @@ test("section numbers run on across a case's pages, hang in both margins, and no
 
     expect(chapter, url).toBeGreaterThan(0);
     expect(sections.map((s) => s.text), url).toEqual(sections.map((_, i) => `${chapter}.${i + 1}`));
-    expect(sections.filter((s) => !s.hangs), url).toEqual([]);
+    expect(sections.filter((s) => !s.inside), url).toEqual([]);
     expect(largest, url).toBeLessThanOrEqual(ceiling);
     expect(h1, url).toBe(largest);
     if (new Set(sections.map((s) => s.page)).size > 1) spanned += 1;

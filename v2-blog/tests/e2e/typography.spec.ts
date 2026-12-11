@@ -156,7 +156,7 @@ test("the open menu stays under the title size", async ({ page }) => {
 });
 
 for (const width of [390, 1280]) {
-  test(`${width}px: in a post, h2 > h3 ≥ body, and section numbers ${width < 768 ? "run inline before" : "hang in the margin beside"} their heading`, async ({ page }) => {
+  test(`${width}px: in a post, h2 > h3 ≥ body, and section numbers run inline before an h2 and ${width < 768 ? "before" : "hang in the margin beside"} an h3`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(POST);
     await page.evaluate(() => document.fonts.ready);
@@ -169,11 +169,11 @@ for (const width of [390, 1280]) {
     const numbers = await page.locator("article .section-number").evaluateAll((spans) => spans.map((span) => {
       const number = span.getBoundingClientRect();
       const heading = span.parentElement!.getBoundingClientRect();
-      return { text: span.textContent!.trim(), right: number.right, left: number.left, top: number.top, headingLeft: heading.left, headingTop: heading.top };
+      return { text: span.textContent!.trim(), tag: span.parentElement!.tagName, right: number.right, left: number.left, top: number.top, headingLeft: heading.left, headingTop: heading.top };
     }));
     expect(numbers.map((n) => n.text).slice(0, 2)).toEqual(["1", "1.1"]);
     for (const n of numbers) {
-      if (width < 768) {
+      if (width < 768 || n.tag === "H2") {
         expect(n.left, n.text).toBeGreaterThanOrEqual(n.headingLeft - 0.5);
       } else {
         expect(n.right, n.text).toBeLessThanOrEqual(n.headingLeft);

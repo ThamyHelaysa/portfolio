@@ -79,22 +79,6 @@ body {
   color: var(--color-bg-default);
 }
 
-/* The books shell has no global.css; mirror config-theme.css's section step.
-   page-frame.spec.ts checks it against the base layout's heading scale. */
-h2 {
-  color: var(--color-text-primary);
-  font-family: 'EB Garamond', serif;
-  font-size: var(--text-section-narrow, 1.25rem);
-  font-weight: 400;
-  font-synthesis: none;
-  font-variant-caps: all-small-caps;
-  letter-spacing: .05em;
-  text-align: center;
-  @media (width >= 768px) {
-    font-size: var(--text-section, 1.5rem);
-  }
-}
-
 /* Film-grain overlay — same pre-rasterized feTurbulence tile as global.css
    (keep the data URI in sync). A body::after is enough here: the books shell
    never opts into cross-document view transitions, so the grain has no

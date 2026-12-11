@@ -40,7 +40,7 @@ html.dark {
 #results-area {
   .book-info {
     max-width: 500px;
-    text-align: left;
+    text-align: justify;
     white-space: pre-line;
   }
   &::-webkit-scrollbar {

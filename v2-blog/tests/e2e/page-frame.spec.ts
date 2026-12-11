@@ -19,11 +19,11 @@ for (const theme of ["pinky", "dark"]) {
           () => document.fonts.ready,
         );
         const column = await page.locator("main").evaluate(
-          /** Compare the usable column with the site's reading measure. */
+          /** Compare the usable column with the page measure. */
           (main) => {
             const style = getComputedStyle(main);
             const probe = document.createElement("div");
-            probe.style.width = "var(--container-measure)";
+            probe.style.width = "var(--page-measure)";
             main.append(probe);
             const measure = probe.getBoundingClientRect().width;
             probe.remove();
@@ -60,17 +60,10 @@ for (const theme of ["pinky", "dark"]) {
 
 for (const width of [1280, 390]) {
   /** Headings share the book's small caps even inside posts and case pages. */
-  test(`${width}px: h2 is centred small caps throughout the site; books keep no footer`, async ({ page }) => {
+  test(`${width}px: h2 is centred small caps on every base-layout page; books keep no footer`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    let headingStep = 0;
     for (const url of ["/", "/about/", "/blog/", "/notes/", "/work/", "/games-that-i-may-or-may-not-play/", "/copyrighty/", post, "/work/cadence/3/"]) {
       await page.goto(url);
-      if (url === "/") {
-        headingStep = await page.locator("main h2").first().evaluate(
-          /** Resolve the base heading token as a multiple of the root size. */
-          (heading) => parseFloat(getComputedStyle(heading).fontSize) / parseFloat(getComputedStyle(document.documentElement).fontSize),
-        );
-      }
       for (const heading of await page.locator("main h2").all()) {
         await expect(heading).toHaveCSS("text-align", "center");
         await expect(heading).toHaveCSS("font-variant-caps", "all-small-caps");
@@ -80,17 +73,50 @@ for (const width of [1280, 390]) {
     for (const url of ["/books/", "/books/a-seca/"]) {
       await page.goto(url);
       await expect(page.getByRole("contentinfo")).toHaveCount(0);
-      for (const heading of await page.locator("h2").all()) {
-        await expect(heading).toHaveCSS("text-align", "center");
-        await expect(heading).toHaveCSS("font-variant-caps", "all-small-caps");
-        await expect(heading).toHaveCSS("font-synthesis", "none");
-        await expect(heading).toHaveCSS("font-family", /^"?EB Garamond/);
-        const step = await heading.evaluate(
-          /** The isolated books shell keeps the base layout's section step. */
-          (heading) => parseFloat(getComputedStyle(heading).fontSize) / parseFloat(getComputedStyle(document.documentElement).fontSize),
-        );
-        expect(step).toBe(headingStep);
-      }
     }
+  });
+}
+
+/** The column is wide enough for every Edition history entry, dots included. */
+test("on desktop, each edition sits on one line with its leader dots", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  await page.evaluate(
+    /** Wait for the reading face before measuring. */
+    () => document.fonts.ready,
+  );
+  const entries = await page.locator('section[aria-labelledby="experience-heading"] li').evaluateAll(
+    /** Count each role's lines and measure the dots before it. */
+    (items) => items.map((item) => {
+      const role = item.lastElementChild!;
+      return {
+        lines: role.getBoundingClientRect().height / parseFloat(getComputedStyle(role).lineHeight),
+        dots: item.children[1].getBoundingClientRect().width - parseFloat(getComputedStyle(item.children[1]).paddingLeft),
+      };
+    }),
+  );
+  expect(entries.length).toBeGreaterThan(0);
+  for (const { lines, dots } of entries) {
+    expect(lines).toBeLessThan(1.5);
+    expect(dots).toBeGreaterThan(0);
+  }
+});
+
+for (const width of [1280, 390]) {
+  /** Navigating never moves the running head. */
+  test(`${width}px: the header's name and flower stay put between pages`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const places = new Set<string>();
+    for (const url of ["/", "/about/", "/blog/", "/work/", post]) {
+      await page.goto(url);
+      await page.evaluate(
+        /** The wordmark's face sets its box. */
+        () => document.fonts.ready,
+      );
+      const name = await page.locator("header").getByRole("link", { name: personal.info.displayName }).boundingBox();
+      const flower = await page.locator("header menu-mobile > menu-flower").boundingBox();
+      places.add([name!.x, flower!.x].map(Math.round).join());
+    }
+    expect([...places]).toHaveLength(1);
   });
 }

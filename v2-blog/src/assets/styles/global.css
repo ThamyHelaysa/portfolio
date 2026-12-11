@@ -51,6 +51,11 @@
     text-align: center;
   }
 
+  /* The page frame already spaces its parts. */
+  .page-frame > .dinkus {
+    margin: 0;
+  }
+
   .dinkus::after {
     content: "* * *" / "";
   }
@@ -571,7 +576,7 @@
 .link-glyph::after {
   content: "↗";
   content: "↗" / "";
-  font-size: 40%;
+  font-size: 60%;
   vertical-align: super;
   -webkit-text-fill-color: currentcolor;
 }
@@ -594,7 +599,7 @@ a[data-scramble] {
   pointer-events: none;
 }
 
-/* Home title typewriter (#224). Before JS the real text paints under a
+/* Title typewriter (#224; no page uses it since #256). Before JS the real text paints under a
    transparent fill (LCP lands at first paint); JS swaps it for the
    ::highlight below and types by shrinking it. Same gate as
    `_helpers/typewriter.ts`; reduced motion and no-JS get the static title. */

@@ -12,7 +12,7 @@
 import { prefersReducedMotion } from "./motion.ts";
 import { scrambleFrame } from "./scramble.ts";
 
-/** Scramble length; the home typewriter (#224) waits this long for the reveal. */
+/** Scramble length; the typewriter (#224) waits this long for the reveal. */
 export const IDENTITY_REVEAL_MS = 800;
 
 const revealRaf = new WeakMap<HTMLElement, number>();

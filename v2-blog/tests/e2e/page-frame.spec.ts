@@ -42,7 +42,7 @@ for (const theme of ["pinky", "dark"]) {
         expect(column.width, url).toBeCloseTo(column.expected, 0);
         expect(column.centre, url).toBeCloseTo(width / 2, 0);
         const footer = page.getByRole("contentinfo");
-        await expect(page.locator("hr.dinkus")).toHaveCount(1);
+        await expect(page.locator("hr.dinkus")).toHaveCount(url === "/" ? 2 : 1);
         await expect(footer.locator(":scope > :first-child")).toHaveClass("dinkus");
         await expect(footer.getByRole("heading")).toHaveCount(0);
         await expect(footer).toContainText("Set in EB Garamond");
@@ -103,20 +103,24 @@ test("on desktop, each edition sits on one line with its leader dots", async ({ 
 });
 
 for (const width of [1280, 390]) {
-  /** Navigating never moves the running head. */
+  /** Navigating never moves the flower, nor the name outside the home's title page. */
   test(`${width}px: the header's name and flower stay put between pages`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    const places = new Set<string>();
+    const flowers = new Set<string>();
+    const names = new Set<string>();
     for (const url of ["/", "/about/", "/blog/", "/work/", post]) {
       await page.goto(url);
       await page.evaluate(
         /** The wordmark's face sets its box. */
         () => document.fonts.ready,
       );
-      const name = await page.locator("header").getByRole("link", { name: personal.info.displayName }).boundingBox();
       const flower = await page.locator("header menu-mobile > menu-flower").boundingBox();
-      places.add([name!.x, flower!.x].map(Math.round).join());
+      flowers.add([flower!.x, flower!.y].map(Math.round).join());
+      if (url === "/") continue;
+      const name = await page.getByRole("banner").getByRole("link", { name: personal.info.displayName }).boundingBox();
+      names.add([name!.x, name!.y].map(Math.round).join());
     }
-    expect([...places]).toHaveLength(1);
+    expect([...flowers]).toHaveLength(1);
+    expect([...names]).toHaveLength(1);
   });
 }

@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const POST = "/blog/2025/using-ngrok-to-test-some-web-things/";
+/** The header's name: the home's h1, a link home everywhere else (#256). */
+const WORDMARK = 'header:not(main *) :is(h1, a[href="/"]):not(menu-mobile *)';
 
 // One book face carries the site (#249): Dreamer Culture is only the wordmark, Ingram Mono
 // only the flower, code and the Terminal. Shadow roots and pseudo-elements aren't walked.
@@ -11,8 +13,8 @@ test("EB Garamond sets the text; Dreamer Culture only the wordmark; Ingram Mono 
   const offenders: string[] = [];
   for (const url of ["/", "/about/", "/blog/", "/notes/", "/work/", "/games-that-i-may-or-may-not-play/", POST, caseUrl!]) {
     await page.goto(url);
-    offenders.push(...(await page.evaluate((path) => {
-      const wordmark = document.querySelector('header a[href="/"]:not(menu-mobile *)');
+    offenders.push(...(await page.evaluate(([path, selector]) => {
+      const wordmark = document.querySelector(selector);
       const wrong: string[] = [];
       for (const el of document.querySelectorAll("body *")) {
         const ownText = [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim());
@@ -22,7 +24,7 @@ test("EB Garamond sets the text; Dreamer Culture only the wordmark; Ingram Mono 
         if (family !== expected) wrong.push(`${path} <${el.tagName.toLowerCase()} class="${el.getAttribute("class") ?? ""}">: ${family}, expected ${expected}`);
       }
       return wrong;
-    }, url)));
+    }, [url, WORDMARK])));
   }
   expect(offenders).toEqual([]);
 
@@ -119,10 +121,10 @@ for (const { theme, width } of [{ theme: "pinky", width: 1280 }, { theme: "dark"
       const largest = await largestText(page, "body");
       expect(largest.ceiling, url).toBeGreaterThan(0);
       expect(largest.size, `${url} ${largest.el}`).toBeLessThanOrEqual(largest.ceiling);
-      const h1 = await page.locator("main h1").first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+      const h1 = await page.locator("h1").first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
       expect(h1, url).toBe(largest.size);
 
-      const colours = await page.evaluate(() => {
+      const colours = await page.evaluate((selector) => {
         const probe = document.createElement("span");
         probe.style.color = "var(--color-accent)";
         document.body.append(probe);
@@ -134,10 +136,10 @@ for (const { theme, width } of [{ theme: "pinky", width: 1280 }, { theme: "dark"
         return {
           ink,
           accent,
-          wordmark: getComputedStyle(document.querySelector('header a[href="/"]:not(menu-mobile *)')!).color,
+          wordmark: getComputedStyle(document.querySelector(selector)!).color,
           headings: [...document.querySelectorAll("main :is(h1, h2, h3, h4)")].map((h) => `${getComputedStyle(h).color} ${h.textContent!.trim().slice(0, 30)}`),
         };
-      });
+      }, WORDMARK);
       expect(colours.wordmark, url).toBe(colours.accent);
       expect(colours.ink, url).not.toBe(colours.accent);
       for (const heading of colours.headings) expect(heading, url).toMatch(new RegExp(`^${colours.ink.replace(/[()]/g, "\\$&")} `));

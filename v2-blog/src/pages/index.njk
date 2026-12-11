@@ -6,23 +6,25 @@ description: "A modern lament in markdown, featuring code, emotion, messy ideas,
 permalink: /
 pageModules: 
   - "/components/media-preview.js"
-  # typewriter before user-fake-id: it defers the reveal before the element upgrades
-  - "/components/typewriter.js"
   - "/components/user-fake-id.js"
 ---
 
+{# Title page: the header's name and tagline, the frontispiece, the imprint #}
 <section>
-  <div class="max-w-4xl max-sm:min-h-[50dvh]">
-    <h1 data-typewriter>
-      Hello, <user-fakeid></user-fakeid></br>
-      I'm Thamires, and I like <a class="link-glyph text-accent hover:text-accent-soft" data-scramble="hover" href="/games-that-i-may-or-may-not-play">games</a>,
-      <a class="link-glyph text-accent hover:text-accent-soft" data-scramble="hover" href="/books-that-a-may-or-may-not-like">books</a> and <a class="link-glyph text-accent hover:text-accent-soft" data-scramble="hover" href="/blog">writing</a>.
-      Dont be shy and drop me a <a class="link-glyph text-accent hover:text-accent-soft" data-scramble="hover" href="mailto:{{personal.info.email}}">message</a>.
-      Lets talk about life and a little bit about *code*.
-    </h1>
-  </div>
-
+  {% include "partials/frontispiece.njk" %}
+  <p class="mt-(--part-spacing) mb-0 text-center text-base text-muted small-caps">{{ personal.info.city }}, {{ personal.info.birthYear }}</p>
 </section>
+
+{# Dedication #}
+<p class="mx-auto my-0 max-w-md text-center italic">
+  Hello, <user-fakeid></user-fakeid><br>
+  I'm Thamires, and I like <a class="link-glyph text-accent hover:text-accent-soft" href="/games-that-i-may-or-may-not-play">games</a>,
+  <a class="link-glyph text-accent hover:text-accent-soft" href="/books-that-a-may-or-may-not-like">books</a> and <a class="link-glyph text-accent hover:text-accent-soft" href="/blog">writing</a>.
+  Dont be shy and drop me a <a class="link-glyph text-accent hover:text-accent-soft" href="mailto:{{personal.info.email}}">message</a>.
+  Lets talk about life and a little bit about *code*.
+</p>
+
+<hr class="dinkus">
 
 {# Selected work, as a table of contents #}
 {% include "partials/work-contents.njk" %}

@@ -1,0 +1,23 @@
+{# Leader dots, from sm up; bg-origin-content keeps the padding dot-free. #}
+{% macro leaderDots() -%}
+  <span aria-hidden="true" class="hidden sm:block grow h-5 min-w-12 shrink pl-3 bg-origin-content bg-bottom bg-repeat-x bg-size-[20px_2px] bg-[radial-gradient(circle,currentColor_1px,transparent_1px)] text-accent/30"></span>
+{%- endmacro %}
+
+{# One list entry of a table of contents: the title (a link when it has a url), leader
+   dots, the meta and an optional line below. The number's column keeps its width when
+   empty, so numbered and unnumbered titles align. #}
+{% macro entry(title, meta, url, number, below) -%}
+<li class="list-none my-0 flex items-baseline gap-2 py-2.5 text-base text-muted">
+  <span aria-hidden="true" class="w-4 shrink-0">{{ number }}</span>
+  <div class="min-w-0 grow">
+    <div class="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3">
+      <span class="item-title min-w-0 text-foreground">{% if url %}<a class="hover:text-accent focus-visible:text-accent" href="{{ url }}">{{ title }}</a>{% else %}{{ title }}{% endif %}</span>
+      {{ leaderDots() }}
+      <span class="sm:shrink-0">{{ meta }}</span>
+    </div>
+    {%- if below %}
+    <p class="mt-0.5 mb-0 max-w-sm line-clamp-1 italic">{{ below }}</p>
+    {%- endif %}
+  </div>
+</li>
+{%- endmacro %}

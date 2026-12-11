@@ -21,7 +21,7 @@ export function createMarkdown() {
         class: "header-anchor",
         ariaHidden: false, // Keep visible for screen readers
         assistiveText: (title) => `Direct link to “${title}”`,
-        visuallyHiddenClass: "visually-hidden",
+        visuallyHiddenClass: "sr-only",
       }),
     })
     .use(sectionNumbers);

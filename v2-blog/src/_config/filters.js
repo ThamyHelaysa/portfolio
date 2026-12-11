@@ -31,14 +31,9 @@ export default {
     return new Date().getFullYear();
   },
 
+  /** "Dec 29, 2025", in UTC like publicationDate. */
   formatDateFull: function (inputDate) {
-    const date = new Date(inputDate);
-
-    const day = date.getDate().toString().padStart(2, "0");
-    const month = date.toLocaleString("en-US", { month: "short" });
-    const year = date.getFullYear();
-
-    return `${month} ${day}, ${year}`;
+    return new Date(inputDate).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "2-digit", timeZone: "UTC" });
   },
 
   // Numeric DD/MM/YYYY, used by the post meta header.

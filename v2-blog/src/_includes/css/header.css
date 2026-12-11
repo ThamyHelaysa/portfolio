@@ -1,14 +1,6 @@
-/* Header: the name line, the menu flower, and the <menu-mobile> it sits in.
+/* Header: the menu flower, and the <menu-mobile> it sits in.
    Markup: partials/header.njk, macros/menu-flower.njk. The drawer itself is styled
    in its shadow root (src/components/menu-mobile.ts). */
-
-.header-line {
-  max-width: var(--container-measure);
-  margin: var(--spacing) 0 0;
-  padding-inline-start: calc(var(--spacing) * 4); /* hangs under the name, a little further in */
-  font-size: var(--text-sm);
-  color: var(--color-muted);
-}
 
 .menu-button {
   flex: none;

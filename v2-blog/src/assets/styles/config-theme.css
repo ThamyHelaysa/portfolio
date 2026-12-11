@@ -28,8 +28,6 @@
   --font-mono: "Ingram Mono", "Ingram Mono Fallback", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --font-sans: var(--font-serif);
   --font-display: "Dreamer Culture", "Dreamer Culture Fallback", serif;
-  /* Header wordmark; no Tailwind step at 2rem (3xl = 1.875, 4xl = 2.25) */
-  --text-logo: 2rem;
   /* Reading measure for the post body: about 67 characters of EB Garamond per line
      (65–70; measured in Chromium, #249). ch is the face's "0", wider than its average letter. */
   --container-measure: 53ch;
@@ -53,9 +51,10 @@
 }
 
 /* Heading scale (#250): hierarchy comes from form (italic, small caps, section
-   numbers, space), not from size. --text-title is the title page's h1 and the
-   ceiling: nothing on a base.njk page renders larger. --text-section sets h2 and
-   list item titles (the item-title utility, global.css). h3 and h4 run at body size.
+   numbers, space), not from size. --text-title is the title page's h1, the
+   header wordmark and the ceiling: nothing on a base.njk page renders larger.
+   --text-section sets h2. List item titles run at --text-xl (the item-title utility,
+   global.css), h3 and h4 at body size.
    Below md the two steps drop about 15% (-narrow). Static, so they are emitted even
    when nothing Tailwind compiles uses them: default.css (inline, never compiled) reads them. */
 @theme static {

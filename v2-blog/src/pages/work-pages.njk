@@ -19,6 +19,6 @@
   },
 }
 ---
-<h1 class="visually-hidden">{{ entry.data.title }}, page {{ entry.number }}</h1>
+<h1 class="sr-only">{{ entry.data.title }}, page {{ entry.number }}</h1>
 {% set spread = collections.workPages | bookSpread(entry.caseUrl, entry.number) %}
 {% include "partials/book-spread.njk" %}

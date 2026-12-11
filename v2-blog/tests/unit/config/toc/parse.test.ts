@@ -64,7 +64,7 @@ describe("parseHeadings", () => {
     const html = `
       <h2 id="clean">
         Clean title
-        <a class="header-anchor" href="#clean">#<span class="visually-hidden">Direct link to Clean title</span></a>
+        <a class="header-anchor" href="#clean">#<span class="sr-only">Direct link to Clean title</span></a>
       </h2>
     `;
 

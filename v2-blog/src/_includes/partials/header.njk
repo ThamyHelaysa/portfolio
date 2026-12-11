@@ -1,7 +1,7 @@
-{#- Header: the name, linking home, with what I do, where I live and the year I was born
-    on the line under it, hung a little further in (personal.json); on the right, the flower
-    that opens the menu. The row sits on the home's column on every page, so the name never moves
-    between pages.
+{#- Header, in two variants. The home's is the top of its title page: the flower, then the
+    name as the page's h1 and the tagline under it, centred. Every other page's is one row:
+    the name, linking home, and the flower. Both sit on the home's column, so the flower
+    never moves between pages.
     <menu-mobile> (src/components/menu-mobile.ts) wraps the flower in its button and slides
     its drawer, a modal <dialog>, down over the page. The drawer's content is rendered here
     and slotted in: a top bar ("Menu", and the flower that closes it), the site links and
@@ -17,14 +17,15 @@
   "4": "delay-[800ms]",
   "default": "delay-[100ms]"
 } %}
-<header class="bg-background py-6 md:py-8">
-  <div class="mx-auto flex w-full items-center justify-between gap-6 measure-column">
-    <div class="min-w-0">
-      <a href="/" class="text-accent hover:opacity-80 transition-opacity font-display text-logo tracking-wider">{{ personal.info.displayName }}</a>
-      <p class="header-line">{{ personal.info.tagline }} – {{ personal.info.location }}, {{ personal.info.birthYear }}.</p>
-    </div>
+{%- set isHome = page.url == "/" %}
+{%- set wordmark = "font-display text-title-narrow md:text-title leading-tight tracking-wider text-accent" %}
+<header class="bg-background pt-6 md:pt-8{% if not isHome %} pb-6 md:pb-8{% endif %}">
+  <div class="mx-auto flex w-full items-center gap-6 measure-column">
+    {%- if not isHome %}
+    <a href="/" class="{{ wordmark }} py-0 hover:opacity-80 transition-opacity">{{ personal.info.displayName }}</a>
+    {%- endif %}
 
-    <menu-mobile class="group">
+    <menu-mobile class="group ml-auto">
       {{ flower() }}
 
       <div slot="top" class="border-b border-accent/5 py-6 md:py-8">
@@ -74,4 +75,10 @@
       {%- endfor %}
     </nav>
   </noscript>
+  {%- if isHome %}
+  <div class="mx-auto w-full pt-8 text-center measure-column">
+    <h1 class="{{ wordmark }} m-0">{{ personal.info.displayName }}</h1>
+    <p class="m-0 italic">{{ personal.info.tagline }}</p>
+  </div>
+  {%- endif %}
 </header>

@@ -2,7 +2,9 @@
 <section class="catalogue-record" aria-label="Catalogue record">
   <p>{{ catalogName | escape }}</p>
   <p>{{ title | escape }} / {{ author | escape }}. – {{ info.city | escape }}: {{ info.website | replace("https://", "") | replace("http://", "") | escape }}, {{ year }}.</p>
+  {%- if extent %}
   <p>{{ extent | escape }}</p>
+  {%- endif %}
 
   {%- if study %}
   <p class="catalogue-group">Case study. {{ study.role | escape }} for {{ study.client | escape }}.</p>

@@ -11,7 +11,10 @@ export default {
 
   /** The collection tag is metadata. Humanize the first letter and preserve acronyms. */
   postSubjects(tags) {
-    return tags.filter(tag => tag !== "posts").map(
+    return tags.filter(
+      /** Skip Eleventy's collection tag. */
+      tag => tag !== "posts",
+    ).map(
       /** A hyphen separates words in a post tag. */
       tag => tag.charAt(0).toUpperCase() + tag.slice(1).replaceAll("-", " "),
     );

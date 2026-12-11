@@ -1,4 +1,4 @@
-{%- macro catalogueRecord(info, title, author, catalogName, year, extent, subjects, study, updateDate, mood) -%}
+{%- macro catalogueRecord(info, title, author, catalogName, year, extent, subjects, study=none, updateDate=none, mood=none) -%}
 <section class="catalogue-record" aria-label="Catalogue record">
   <p>{{ catalogName | escape }}</p>
   <p>{{ title | escape }} / {{ author | escape }}. – {{ info.city | escape }}: {{ info.website | replace("https://", "") | replace("http://", "") | escape }}, {{ year }}.</p>

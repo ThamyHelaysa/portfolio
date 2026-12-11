@@ -21,7 +21,10 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
   test(`the post opens on its title page at ${viewport.width}×${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto(post);
-    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(
+      /** Measure the imprint in the book face. */
+      () => document.fonts.ready,
+    );
     await expect(page.locator("main time")).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole("region", { name: "Catalogue record" })).not.toBeInViewport();
     const foot = await page.locator("main time").boundingBox();

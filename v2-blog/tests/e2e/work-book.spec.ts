@@ -104,14 +104,12 @@ test("section numbers run on across a case's pages, hang in both margins, and no
   let spanned = 0;
   await page.goto("/work/");
   // The Work listing still prints the chapter index for each case.
-  const chapters = await page.locator("main a[href^='/work/']").evaluateAll(
-    /** Read each chapter alongside its canonical link. */
-    links => links.map(link => ({
-      url: link.getAttribute("href")!,
-      chapter: Number(link.querySelector("h3 [aria-hidden]")?.textContent),
-    })),
-  );
-  for (const { url, chapter } of chapters) {
+  const chapters = new Map<string, number>();
+  for (const link of await page.locator("main a[href^='/work/']").all()) {
+    const ordinal = await link.locator("h3 [aria-hidden]").innerText();
+    chapters.set((await link.getAttribute("href"))!, Number(ordinal));
+  }
+  for (const [url, chapter] of chapters) {
     await page.goto(url);
     await loadWholeCase(page);
 

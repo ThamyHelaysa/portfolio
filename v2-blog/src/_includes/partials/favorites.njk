@@ -1,3 +1,4 @@
+{% from "macros/entry.njk" import leaderDots %}
 
 <div class="flex flex-col -my-6 sm:my-0 sm:gap-y-12 bg-background">
   {% for item in personal.favorites %}
@@ -13,8 +14,7 @@
           <span class="min-w-0 italic leading-tight group-hover:translate-x-1 transition-transform duration-300">
             {{item.title}}
           </span>
-          {# Leader dots; bg-origin-content keeps the padding dot-free. #}
-          <span aria-hidden="true" class="hidden sm:block grow h-5 shrink pl-3 bg-origin-content bg-bottom bg-repeat-x bg-size-[20px_2px] bg-[radial-gradient(circle,currentColor_1px,transparent_1px)] text-accent/30"></span>
+          {{ leaderDots() }}
           <span class="min-w-0 text-base text-text-gray/70">
             {{item.details}}
           </span>

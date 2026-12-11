@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import filters from "../../../src/_config/filters.js";
 
@@ -8,6 +8,14 @@ describe("gameLogByMood", () => {
     const rage = { data: { title: "Getting Over It", mood: "rage" } };
 
     expect(filters.gameLogByMood([loved, rage], "loved")).toEqual([loved]);
+  });
+});
+
+describe("formatDateFull", () => {
+  it("keeps the calendar day of a date Eleventy read as UTC midnight", () => {
+    vi.stubEnv("TZ", "America/Sao_Paulo");
+    onTestFinished(/** Give the other tests the machine's zone back. */ () => void vi.unstubAllEnvs());
+    expect(filters.formatDateFull(new Date("2025-12-29T00:00:00Z"))).toBe("Dec 29, 2025");
   });
 });
 

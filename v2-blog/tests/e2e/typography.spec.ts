@@ -147,6 +147,25 @@ for (const { theme, width } of [{ theme: "pinky", width: 1280 }, { theme: "dark"
   });
 }
 
+/** List titles share one size (#258), read from the token. */
+for (const width of [1280, 390]) {
+  test(`${width}px: list titles are --text-xl on the home, /work/ and /blog/`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const url of ["/", "/work/", "/blog/"]) {
+      await page.goto(url);
+      const { expected, sizes } = await page.evaluate((lists) => {
+        const root = getComputedStyle(document.documentElement);
+        return {
+          expected: parseFloat(root.getPropertyValue("--text-xl")) * parseFloat(root.fontSize),
+          sizes: [...document.querySelectorAll(`main ${lists} .item-title`)].map((title) => parseFloat(getComputedStyle(title).fontSize)),
+        };
+      }, url === "/" ? "[aria-labelledby=contents-heading]" : "ul");
+      expect(sizes.length, url).toBeGreaterThan(0);
+      expect(new Set(sizes), url).toEqual(new Set([expected]));
+    }
+  });
+}
+
 test("the open menu stays under the title size", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Menu", exact: true }).click();

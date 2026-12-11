@@ -58,7 +58,7 @@ main {
    ceiling, config-theme.css); h2 is the centred small-caps section step (#255); h3 is body size in italic,
    h4 body size in true small caps. A heading sits closer to the text it introduces
    than to the text above it: 2 lines above / half a line below an h2, 1.5 / 0.25
-   around an h3 or h4. An <hgroup> (a label over an h2) takes the h2's space as one unit. */
+   around an h3 or h4. */
 h1, h2, h3, h4 {
   max-width: var(--container-5xl, 64rem);
   color: var(--color-foreground, currentcolor);
@@ -82,6 +82,7 @@ h1 {
 }
 
 h2 {
+  margin-block: calc(var(--line) * 2) calc(var(--line) * .5);
   text-align: center;
   font-variant-caps: all-small-caps;
   letter-spacing: var(--tracking-wider, .05em);
@@ -90,14 +91,6 @@ h2 {
   @media (width >= 768px) {
     font-size: var(--text-section, 1.5rem);
   }
-}
-
-hgroup {
-  text-align: center;
-}
-
-h2, hgroup {
-  margin-block: calc(var(--line) * 2) calc(var(--line) * .5);
 }
 
 h3, h4 {
@@ -112,10 +105,6 @@ h3 {
 h4 {
   font-variant-caps: all-small-caps;
   letter-spacing: var(--tracking-wider, .05em);
-}
-
-hgroup > * {
-  margin-block: 0;
 }
 
 a {

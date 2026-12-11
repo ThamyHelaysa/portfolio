@@ -107,12 +107,12 @@ for (const width of [1280, 390]) {
       () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--part-spacing")) * parseFloat(getComputedStyle(document.documentElement).fontSize),
     );
     expect(space).toBeGreaterThan(0);
-    const printed = [parts.nth(2), editions.locator("li").first(), editions.locator("li").last(), record, notes.locator("p").first(), notes.locator("p").last(), parts.nth(6)];
+    const printed = [parts.nth(2), editions.locator("li").first(), editions.locator("li").last(), record, notes, parts.nth(6)];
     const boxes = await Promise.all(printed.map(
       /** Measure what is printed, not the wrappers. */
       async (part) => (await part.boundingBox())!,
     ));
-    for (const [above, below] of [[0, 1], [2, 3], [3, 4], [5, 6]]) {
+    for (const [above, below] of [[0, 1], [2, 3], [3, 4], [4, 5]]) {
       expect(boxes[below].y - (boxes[above].y + boxes[above].height)).toBeCloseTo(space, 0);
     }
 
@@ -152,11 +152,9 @@ test("the two notes are on the home only, and in no footer", async ({ page }) =>
     await expect(footer, url).toContainText("Last printed");
     await expect(footer, url).not.toContainText(/copyright|thoughts are not property|track personal info/);
     if (url !== "/") continue;
-    const notes = page.locator("main > div p");
-    await expect(notes).toHaveText([
-      "I don’t care about copyright: thoughts are not property.",
-      "This site doesn’t track personal info, just like the web was supposed to be.",
-    ]);
+    // One running paragraph, as in Figma.
+    const notes = page.locator("main > p").filter({ hasText: "copyright" });
+    await expect(notes).toHaveText("I don’t care about copyright: thoughts are not property. This site doesn’t track personal info, just like the web was supposed to be.");
     await expect(notes.getByRole("link", { name: "thoughts are not property" })).toHaveAttribute("href", "/copyrighty");
   }
 });
@@ -164,7 +162,7 @@ test("the two notes are on the home only, and in no footer", async ({ page }) =>
 test("the dedication keeps its links and reveals the visitor's ID on its own", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  const dedication = page.locator("main > p");
+  const dedication = page.locator("main > p").first();
 
   expect(await dedication.locator("a").evaluateAll((links) => links.map((a) => `${a.textContent} ${a.getAttribute("href")}`))).toEqual([
     "games /games-that-i-may-or-may-not-play",

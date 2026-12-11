@@ -30,7 +30,7 @@ export class UserFakeID extends LitElement {
       white-space: nowrap;
     }
 
-    /* Held by the home typewriter (#224) until reveal(). */
+    /* Held by the typewriter (#224) until reveal(). */
     :host([defer-reveal]) {
       visibility: hidden;
     }
@@ -99,7 +99,7 @@ export class UserFakeID extends LitElement {
   }
 
   /**
-   * Plays the identity reveal once; resolves when the scramble settles. The home
+   * Plays the identity reveal once; resolves when the scramble settles. The
    * typewriter (#224) sets `defer-reveal` and calls this after typing "Hello, ".
    */
   reveal(): Promise<void> {

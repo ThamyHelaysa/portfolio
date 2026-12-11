@@ -281,14 +281,9 @@ theme-toggle {
 
 user-fakeid {
   display: inline-block;
-  height: 40px;
   line-height: 1.1;
   text-transform: lowercase;
-  @media (width >= 768px) {
-    display: inline-block;
-    height: auto;
-    white-space: nowrap;
-  }
+  white-space: nowrap;
 }
 
 /* Cheat-console summon button (#80): hidden until the books page sets the

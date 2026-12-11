@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-// The header: the name links home, and the flower opens the
+// The header: the name (the h1 on the home, a link home elsewhere), and the flower that opens the
 // menu, <menu-mobile>, whose drawer is a modal dialog sliding down over the page.
 
 /** The flower in the header (the menu button's), not the copy inside the drawer. */
@@ -34,7 +34,7 @@ for (const width of [390, 1280]) {
 for (const width of [390, 1280]) {
   test(`${width}px: the name lines up with the page text`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    await page.goto("/");
+    await page.goto("/about/");
 
     const name = await page.locator("header").getByRole("link", { name: "Thamires Helaysa" }).boundingBox();
     const text = await page.locator("main").evaluate((main) => {
@@ -46,36 +46,57 @@ for (const width of [390, 1280]) {
   });
 }
 
-test("the flower opens the menu as a modal, and Esc brings focus back", async ({ page }) => {
-  await page.goto("/");
-  const open = page.getByRole("button", { name: "Menu", exact: true });
+// Both headers: the title page's and the running one.
+for (const url of ["/", "/about/"]) {
+  test(`${url}: the flower opens the menu as a modal, and Esc brings focus back`, async ({ page }) => {
+    await page.goto(url);
+    const open = page.getByRole("button", { name: "Menu", exact: true });
 
-  await open.click();
-  const menu = page.getByRole("dialog", { name: "Navigation Menu" });
-  await expect(menu).toBeVisible();
-  expect(await menu.evaluate((el) => el.matches(":modal"))).toBe(true);
-  await expect(page.getByRole("button", { name: "Close menu" })).toBeFocused();
-  // Slotted links are the element's children, not the shadow dialog's: scope by the element.
-  for (const label of ["Home", "Work", "About", "Blog"]) {
-    await expect(page.locator('menu-mobile [slot="content"]').getByRole("link", { name: label })).toBeVisible();
-  }
-  await expect(page.locator('menu-mobile [slot="top"] menu-flower pre:visible')).toHaveAttribute("data-frame-name", "open");
+    await open.click();
+    const menu = page.getByRole("dialog", { name: "Navigation Menu" });
+    await expect(menu).toBeVisible();
+    expect(await menu.evaluate((el) => el.matches(":modal"))).toBe(true);
+    await expect(page.getByRole("button", { name: "Close menu" })).toBeFocused();
+    // Slotted links are the element's children, not the shadow dialog's: scope by the element.
+    for (const label of ["Home", "Work", "About", "Blog"]) {
+      await expect(page.locator('menu-mobile [slot="content"]').getByRole("link", { name: label })).toBeVisible();
+    }
+    await expect(page.locator('menu-mobile [slot="top"] menu-flower pre:visible')).toHaveAttribute("data-frame-name", "open");
 
-  await page.keyboard.press("Escape");
-  await expect(menu).toBeHidden();
-  await expect(open).toBeFocused();
-  await expect(page.locator(`${HEADER_FLOWER} pre:visible`)).toHaveAttribute("data-frame-name", "closed");
-});
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeHidden();
+    await expect(open).toBeFocused();
+    await expect(page.locator(`${HEADER_FLOWER} pre:visible`)).toHaveAttribute("data-frame-name", "closed");
+  });
 
-test("the close flower closes the menu", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  test(`${url}: the close flower closes the menu`, async ({ page }) => {
+    await page.goto(url);
+    await page.getByRole("button", { name: "Menu", exact: true }).click();
 
-  await page.getByRole("button", { name: "Close menu" }).click();
+    await page.getByRole("button", { name: "Close menu" }).click();
 
-  await expect(page.getByRole("dialog", { name: "Navigation Menu" })).toBeHidden();
-  await expect(page.locator("menu-mobile")).not.toHaveAttribute("isopen", "");
-});
+    await expect(page.getByRole("dialog", { name: "Navigation Menu" })).toBeHidden();
+    await expect(page.locator("menu-mobile")).not.toHaveAttribute("isopen", "");
+  });
+
+  test(`${url}: the keyboard opens and closes the menu`, async ({ page }) => {
+    await page.goto(url);
+    const open = page.getByRole("button", { name: "Menu", exact: true });
+    // Wait for the element to upgrade, then reach its button by Tab, as a visitor does.
+    await expect(open).toBeVisible();
+    for (let i = 0; i < 5 && !(await open.evaluate((el) => el.matches(":focus"))); i++) await page.keyboard.press("Tab");
+    await expect(open).toBeFocused();
+
+    await page.keyboard.press("Enter");
+    const menu = page.getByRole("dialog", { name: "Navigation Menu" });
+    await expect(menu).toBeVisible();
+    await expect(page.getByRole("button", { name: "Close menu" })).toBeFocused();
+
+    await page.keyboard.press("Enter");
+    await expect(menu).toBeHidden();
+    await expect(open).toBeFocused();
+  });
+}
 
 test("a link closes the menu, then goes to its page", async ({ page }) => {
   await page.goto("/");

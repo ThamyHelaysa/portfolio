@@ -5,3 +5,12 @@
   font-weight: 400;
   src: url('/assets/fonts/ibm-plex-mono-v20-latin/ibm-plex-mono-v20-latin-regular.woff2') format('woff2');
 }
+
+/* Book headings use the same real small-cap face as base-layout headings. */
+@font-face {
+  font-display: swap;
+  font-family: 'EB Garamond';
+  font-style: normal;
+  font-weight: 400;
+  src: url('/assets/fonts/eb-garamond/eb-garamond-regular.woff2') format('woff2');
+}

@@ -59,6 +59,12 @@
    Below md the two steps drop about 15% (-narrow). Static, so they are emitted even
    when nothing Tailwind compiles uses them: default.css (inline, never compiled) reads them. */
 @theme static {
+  --title-page-limit: 60rem;
+  --subtitle-measure: 40ch;
+  --catalogue-measure: 34rem;
+  --catalogue-padding: 1em 1.25em;
+  --catalogue-indent: 2em;
+  --catalogue-leading: 1.35;
   --text-title: 2.5rem;
   --text-title-narrow: 2.125rem;
   --text-section: 1.5rem;

@@ -9,16 +9,15 @@
   <div class="book-grid" data-book-pages>
     {%- for entry in spread.pages %}
     {%- set side = "verso" if entry.number % 2 == 1 else "recto" %}
-    <section class="book-page page-{{ side }}" data-url="{{ entry.url }}" aria-label="Page {{ entry.number }} of {{ entry.total }}">
+    <section class="book-page page-{{ side }}{% if entry.opening %} opening-page{% endif %}" data-url="{{ entry.url }}" aria-label="Page {{ entry.number }} of {{ entry.total }}">
       {%- if entry.opening %}
-      {%- if entry.number == 1 and c.case.index %}<p class="chapter-num" aria-hidden="true">{{ c.case.index | int }}</p>{% endif %}
       {%- include "partials/case-opening.njk" %}
       {%- else %}
       <p class="running-head small-caps" aria-hidden="true">{% if side == "verso" %}{{ c.title }}{% else %}{{ c.case.client }}{% if c.case.year %} · {{ c.case.year }}{% endif %}{% endif %}</p>
       {#- Section numbers hang in the page's left margin, verso and recto, once the page is full size: 66ch, copied from book.css (tests/unit/config/sectionNumbers.test.ts keeps them in sync). #}
       <div class="page-text @min-[66ch]:hang-section-numbers">{{ entry.html | safe }}</div>
-      {%- endif %}
       <p class="folio small-caps" aria-hidden="true">{{ entry.number }}</p>
+      {%- endif %}
     </section>
     {%- endfor %}
   </div>

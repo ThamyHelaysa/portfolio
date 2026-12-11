@@ -1,61 +1,14 @@
-{#- The chapter opening: the case's front matter, laid out over its first two pages.
-    Page 1 (left): label, title, description. Page 2 (right): the facts.
-    Edit for frontmatter data; the split between the two pages lives only in this file.
-    Expects `c` (the case data) and `entry` (the page being rendered). -#}
-{% from "macros/meta-label.njk" import metaLabel %}
 {%- if entry.number == 1 %}
-<header class="case-opening text-sm flex flex-col gap-4">
-
-  {% if c.case.index %}
-    {% call metaLabel("p", "my-0 text-xs") %}Case {{ c.case.index }}{% endcall %}
-  {% endif %}
-
-  <h1 data-scramble class="mb-0">{{ c.title }}</h1>
-
-  {% if c.description %}
-    <p class="text-xs my-2 inline-block text-text-gray">
-      {% call metaLabel("span", "shrink-0") %}Desc&nbsp;/{% endcall %}
-      <span>{{ c.description }}</span>
-    </p>
-  {% endif %}
-
+<header class="title-page flex-1">
+  <div>
+    <h1>{{ c.title | escape }}</h1>
+    {% if c.description %}<p class="title-subtitle">{{ c.description | escape }}</p>{% endif %}
+  </div>
+  <p class="m-0 small-caps text-muted">{{ c.case.client | escape }} · {{ c.case.year | escape }}</p>
 </header>
 {%- else %}
-<div class="case-opening text-sm flex flex-col gap-4">
-
-  <dl class="grid grid-cols-2 gap-x-8 gap-y-6">
-    {% for label, value in { "Client": c.case.client, "Year": c.case.year, "Role": c.case.role, "Scope": c.case.scope } %}
-      {% if value %}
-        <div class="flex flex-col">
-          {% call metaLabel("dt") %}{{ label }}{% endcall %}
-          <dd class="text-accent">{{ value }}</dd>
-        </div>
-      {% endif %}
-    {% endfor %}
-  </dl>
-
-  {% if c.case.numbers.length %}
-    <ul class="flex flex-wrap gap-x-6 gap-y-2 my-0 p-0">
-      {% for number in c.case.numbers %}
-        <li class="list-none my-0 text-accent">{{ number }}</li>
-      {% endfor %}
-    </ul>
-  {% endif %}
-
-  <hr class="border-0 border-t border-dashed border-accent/30" />
-
-  <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-    <p class="flex flex-wrap gap-x-4 my-0 text-xs">
-      {% if c.case.live %}<a href="{{ c.case.live }}">See it live</a>{% endif %}
-      {% if c.case.fullPost %}<a href="{{ c.case.fullPost }}">Full post</a>{% endif %}
-    </p>
-
-    <ul class="flex shrink-0 flex-wrap gap-2 my-0 p-0">
-      {% for tag in c.tags %}
-        <li class="text-xs list-none my-0 leading-4 whitespace-nowrap border border-accent/30 text-accent/80 px-2 py-1 rounded-full small-caps">{{ tag }}</li>
-      {% endfor %}
-    </ul>
-  </div>
-
-</div>
+  {% from "macros/catalogue-record.njk" import catalogueRecord %}
+  {% set info = personal.info %}
+  {{ catalogueRecord(info, c.title, info.displayName, info.catalogName, c.case.year,
+                     entry.total ~ " p.", c.case.scope, study=c.case) }}
 {%- endif %}

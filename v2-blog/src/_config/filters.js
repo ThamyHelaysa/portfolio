@@ -1,6 +1,31 @@
+import { URL } from "node:url";
+
 export default {
   gameLogByMood,
   editions,
+
+  /** Formats an Eleventy calendar date without shifting it to the build machine's zone. */
+  publicationDate(input) {
+    return new Date(input).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" });
+  },
+
+  /** The collection tag is metadata. Humanize the first letter and preserve acronyms. */
+  postSubjects(tags) {
+    return tags.filter(
+      /** Skip Eleventy's collection tag. */
+      tag => tag !== "posts",
+    ).map(
+      /** A hyphen separates words in a post tag. */
+      tag => tag.charAt(0).toUpperCase() + tag.slice(1).replaceAll("-", " "),
+    );
+  },
+
+  /** Resolve catalogue links against the imprint and only publish web addresses. */
+  catalogueUrl(value, website) {
+    if (!value || !URL.canParse(value, website)) return "";
+    const url = new URL(value, website);
+    return ["http:", "https:"].includes(url.protocol) ? url.href : "";
+  },
 
   formatYear: function () {
     return new Date().getFullYear();

@@ -102,17 +102,23 @@ test("no page of a paginated case runs past 2:3", async ({ page }) => {
 
 test("section numbers run on across a case's pages, hang in both margins, and no text outgrows the title", async ({ page }) => {
   let spanned = 0;
-  for (const url of await caseUrls(page)) {
+  await page.goto("/work/");
+  // The Work listing still prints the chapter index for each case.
+  const chapters = new Map<string, number>();
+  for (const link of await page.locator("main a[href^='/work/']").all()) {
+    const ordinal = await link.locator("h3 [aria-hidden]").innerText();
+    chapters.set((await link.getAttribute("href"))!, Number(ordinal));
+  }
+  for (const [url, chapter] of chapters) {
     await page.goto(url);
     await loadWholeCase(page);
 
-    const { chapter, sections, largest, ceiling, h1 } = await page.evaluate(() => {
+    const { sections, largest, ceiling, h1 } = await page.evaluate(() => {
       const root = getComputedStyle(document.documentElement);
       const sizes = [...document.querySelectorAll(".book-page *")]
         .filter((el) => [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim()) && el.checkVisibility())
         .map((el) => parseFloat(getComputedStyle(el).fontSize));
       return {
-        chapter: document.querySelector(".chapter-num")?.textContent?.trim() ?? "",
         sections: [...document.querySelectorAll(".book-page h2 .section-number")].map((span) => {
           const number = span.getBoundingClientRect();
           return {
@@ -128,7 +134,7 @@ test("section numbers run on across a case's pages, hang in both margins, and no
       };
     });
 
-    expect(chapter, url).not.toBe("");
+    expect(chapter, url).toBeGreaterThan(0);
     expect(sections.map((s) => s.text), url).toEqual(sections.map((_, i) => `${chapter}.${i + 1}`));
     expect(sections.filter((s) => !s.hangs), url).toEqual([]);
     expect(largest, url).toBeLessThanOrEqual(ceiling);

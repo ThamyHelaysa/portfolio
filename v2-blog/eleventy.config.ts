@@ -124,6 +124,9 @@ export default function (eleventyConfig: any) {
 
   // Filters
   eleventyConfig.addFilter("gameLogByMood", filters.gameLogByMood);
+  eleventyConfig.addFilter("publicationDate", filters.publicationDate);
+  eleventyConfig.addFilter("postSubjects", filters.postSubjects);
+  eleventyConfig.addFilter("catalogueUrl", filters.catalogueUrl);
   eleventyConfig.addFilter("formatYear", filters.formatYear);
   eleventyConfig.addFilter("formatDatefull", filters.formatDateFull);
   eleventyConfig.addFilter("formatDateShort", filters.formatDateShort);

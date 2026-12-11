@@ -30,9 +30,9 @@ permalink: /about/
         <div class="flex flex-col sm:flex-row sm:items-baseline sm:gap-3">
           <h3 class="m-0 min-w-0">{{ job.company }}</h3>
           {{ leaderDots() }}
-          <span class="sm:shrink-0 text-base text-muted">{{ job.period }}</span>
+          <span class="sm:shrink-0 text-base text-secondary">{{ job.period }}</span>
         </div>
-        <p class="m-0 text-base text-muted">{{ job.role }}{% if job.location %} · {{ job.location }}{% endif %}</p>
+        <p class="m-0 text-base text-secondary">{{ job.role }}{% if job.location %} · {{ job.location }}{% endif %}</p>
       </div>
       {% for item in job.highlights %}<p class="m-0">{{ item }}</p>{% endfor %}
     </div>
@@ -56,10 +56,10 @@ permalink: /about/
 
 <section aria-labelledby="write-heading" class="text-center">
   <h2 id="write-heading">Write to the author</h2>
-  <p class="m-0 text-xl"><a class="underline underline-offset-4 text-accent hover:text-accent-soft" href="mailto:{{ personal.info.email }}">{{ personal.info.email }}</a></p>
+  <p class="m-0 text-xl"><a href="mailto:{{ personal.info.email }}">{{ personal.info.email }}</a></p>
   <p class="m-0">
-    <a class="underline underline-offset-4 text-accent hover:text-accent-soft" href="{{ personal.info.linkedin }}" target="_blank" rel="noreferrer">LinkedIn</a> ·
-    <a class="underline underline-offset-4 text-accent hover:text-accent-soft" href="{{ personal.info.github }}" target="_blank" rel="noreferrer">GitHub</a>
+    <a href="{{ personal.info.linkedin }}" target="_blank" rel="noreferrer">LinkedIn</a> ·
+    <a href="{{ personal.info.github }}" target="_blank" rel="noreferrer">GitHub</a>
   </p>
-  <p class="m-0 text-base text-muted">{{ personal.info.location }}</p>
+  <p class="m-0 text-base text-secondary">{{ personal.info.location }}</p>
 </section>

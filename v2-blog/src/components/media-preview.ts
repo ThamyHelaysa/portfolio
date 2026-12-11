@@ -119,6 +119,13 @@ export class MediaPreview extends LitElement {
    * they read on either theme), with hotspot at the disc centre.
    */
   static styles = css`
+    /* The host is inline (the author's flap sets titles in running text), so the
+       wrapper is too: a block here would break the line around the title. The
+       template has no whitespace around the wrapper or the slot, or it would print before a comma. */
+    .wrapper {
+      display: inline;
+    }
+
     :host([preview-type="video"]),
     :host([preview-type="audio"]) {
       cursor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><circle cx='14' cy='14' r='13' fill='rgba(0,0,0,0.55)'/><path d='M11 8.5l8 5.5-8 5.5z' fill='white'/></svg>") 14 14, pointer;
@@ -313,13 +320,12 @@ export class MediaPreview extends LitElement {
   protected render(): unknown {
     const playable = this._isPlayable;
 
-    return html`
-      <div
+    return html`<div
         class="wrapper"
         tabindex="0"
         role=${playable ? 'button' : nothing}
         aria-pressed=${playable ? String(this._playing) : nothing}
-        aria-label=${playable ? this._ariaLabel() : nothing}
+        aria-description=${playable ? this._ariaDescription() : nothing}
         @mouseenter="${this._handleMouseEnter}"
         @mousemove="${this._handleMouseMove}"
         @mouseleave="${this._handleMouseLeave}"
@@ -327,15 +333,12 @@ export class MediaPreview extends LitElement {
         @focusout="${this._handleFocusOut}"
         @click="${this._handleClick}"
         @keydown="${this._handleKeydown}"
-      >
-        <slot></slot>
-      </div>
-    `;
+      ><slot></slot></div>`;
   }
 
-  private _ariaLabel(): string {
-    const noun = this.previewType === 'audio' ? 'audio preview' : 'video preview';
-    return `${this._playing ? 'Stop' : 'Play'} ${noun}`;
+  /** The title stays the button's name, so it still reads in the sentence; aria-pressed carries play/stop. */
+  private _ariaDescription(): string {
+    return this.previewType === 'audio' ? 'Plays an audio preview' : 'Plays a video preview';
   }
 }
 

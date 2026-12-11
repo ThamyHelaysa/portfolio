@@ -135,6 +135,7 @@ export default function (eleventyConfig: any) {
   eleventyConfig.addFilter("readingTimeMeter", filters.readingTimeMeter);
   eleventyConfig.addFilter("readingTimeCells", filters.readingTimeCells);
   eleventyConfig.addFilter("editions", filters.editions);
+  eleventyConfig.addFilter("flapClauses", filters.flapClauses);
   eleventyConfig.addFilter("bookSpread", bookSpread);
 
   // Shortcodes

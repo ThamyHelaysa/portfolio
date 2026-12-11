@@ -1,0 +1,12 @@
+{# The author's flap (#259): the Favorites as one sentence about the author, each title
+   still the trigger of its Media preview. The clauses come from the flapClauses filter. #}
+<section aria-labelledby="flap-heading">
+  <h2 id="flap-heading">About the author</h2>
+  <p class="my-0">
+    {{ personal.info.displayName.split(" ")[0] }} lives in {{ personal.info.city }}. She {% for clause in personal.favorites | flapClauses -%}
+      {%- set item = clause.favorite -%}
+      {{ clause.before }}<media-preview media-kind="{{ item.kind }}" preview-type="{{ item.previewType }}" preview-src="{{ item.previewUrl }}"{% if item.coverUrl %} preview-cover="{{ item.coverUrl }}"{% endif %}><cite>{{ item.title }}</cite></media-preview>{{ clause.after }}
+    {%- endfor %}.
+  </p>
+  <a class="block w-fit ml-auto text-base underline underline-offset-4 text-accent hover:text-accent-soft" href="/about/">More about the author</a>
+</section>

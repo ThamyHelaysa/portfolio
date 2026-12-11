@@ -28,7 +28,7 @@
     gap: var(--part-spacing);
   }
 
-  .page-frame > :is(section, div) > :is(h2, hgroup) {
+  .page-frame > :is(section, div) > h2 {
     margin-block: 0 var(--part-gap);
   }
 
@@ -161,21 +161,18 @@
   letter-spacing: var(--tracking-wider);
 }
 
-/* List item titles (#250): cases on home and /work/, posts on home and /blog/,
-   companies and degrees on /about/. One level, one size everywhere (--text-section,
-   like h2), set upright whatever their heading level; the row spaces them, so no
+/* List item titles (#250, #258): cases on home and /work/, posts on home and /blog/,
+   companies and degrees on /about/. One level, one size everywhere, a step below
+   h2, set upright whatever their heading level; the row spaces them, so no
    margin. They stay ink (the heading colour, default.css); a linked one may turn
    accent on hover/focus, set where the link is. */
 @utility item-title {
   margin-block: 0;
-  font-size: var(--text-section-narrow);
+  font-size: var(--text-xl);
   font-style: normal;
   font-variant-caps: normal;
   letter-spacing: normal;
   line-height: var(--leading-tight);
-  @variant md {
-    font-size: var(--text-section);
-  }
 }
 
 /* An h3's section number (src/_config/sectionNumbers.js) hangs in the left margin,

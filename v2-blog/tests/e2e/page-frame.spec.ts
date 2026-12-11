@@ -42,7 +42,7 @@ for (const theme of ["pinky", "dark"]) {
         expect(column.width, url).toBeCloseTo(column.expected, 0);
         expect(column.centre, url).toBeCloseTo(width / 2, 0);
         const footer = page.getByRole("contentinfo");
-        await expect(page.locator("hr.dinkus")).toHaveCount(url === "/" ? 3 : 1);
+        await expect(page.locator("hr.dinkus")).toHaveCount(url === "/" ? 4 : 1);
         await expect(footer.locator(":scope > :first-child")).toHaveClass("dinkus");
         await expect(footer.getByRole("heading")).toHaveCount(0);
         await expect(footer).toContainText("Set in EB Garamond");
@@ -62,7 +62,8 @@ for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
     for (const url of ["/", "/about/", "/blog/", "/notes/", "/work/", "/games-that-i-may-or-may-not-play/", "/copyrighty/", post, "/work/cadence/3/"]) {
       await page.goto(url);
-      for (const heading of await page.locator("main h2").all()) {
+      // The home's Contents is the one exception (#258, home.spec.ts).
+      for (const heading of await page.locator("main h2:not(#contents-heading)").all()) {
         await expect(heading).toHaveCSS("text-align", "center");
         await expect(heading).toHaveCSS("font-variant-caps", "all-small-caps");
       }

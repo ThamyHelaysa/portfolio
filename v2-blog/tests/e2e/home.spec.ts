@@ -1,3 +1,6 @@
+import { globSync, readFileSync } from "node:fs";
+
+import matter from "@11ty/gray-matter";
 import { expect, test } from "@playwright/test";
 import personal from "../../src/_data/personal.json" with { type: "json" };
 
@@ -51,7 +54,7 @@ for (const { width, size } of [{ width: 1280, size: "--text-title" }, { width: 3
     await expect(imprint).toHaveText([`${personal.info.city}, ${personal.info.birthYear}`]);
     await expect(dedication).toContainText("Hello, ");
     await expect(parts.nth(2)).toHaveClass("dinkus");
-    await expect(page.locator("main hr.dinkus")).toHaveCount(2);
+    await expect(page.locator("main hr.dinkus")).toHaveCount(3);
 
     const px = await page.evaluate((names) => {
       const root = getComputedStyle(document.documentElement);
@@ -128,6 +131,114 @@ for (const width of [1280, 390]) {
     );
     expect(title.lines).toBeGreaterThan(1.5);
     expect(title.fits).toBe(true);
+  });
+}
+
+/** The frontmatter of every file matching a glob, relative to v2-blog. */
+const frontmatter = (glob: string) => globSync(glob).map(
+  /** Parse one file. */
+  (file) => matter(readFileSync(file, "utf8")).data,
+);
+
+/** Every case and the 3 latest posts, from their files: drafts and future posts stay out. */
+test("the Contents lists every case and the 3 latest posts", async ({ page }) => {
+  const cases = frontmatter("src/work/*.md").sort(
+    /** In chapter order. */
+    (a, b) => a.case.index.localeCompare(b.case.index),
+  );
+  const posts = frontmatter("src/posts/*/index.md")
+    .filter(
+      /** What the `published` collection keeps. */
+      (post) => !post.draft && new Date(post.date) <= new Date(),
+    )
+    .sort(
+      /** Newest first. */
+      (a, b) => +new Date(b.date) - +new Date(a.date),
+    )
+    .slice(0, 3);
+  expect(cases.length).toBeGreaterThan(0);
+  expect(posts).toHaveLength(3);
+
+  await page.goto("/");
+  const contents = page.getByRole("region", { name: "Contents" });
+  const work = contents.getByRole("list", { name: "I. Work" });
+  const writing = contents.getByRole("list", { name: "II. Writing" });
+  /** Each text on one line, as it reads. */
+  const collapse = (texts: string[]) => texts.map((text) => text.replace(/\s+/g, " ").trim());
+
+  expect(collapse(await work.getByRole("listitem").allTextContents())).toEqual(
+    cases.map((data) => `${Number(data.case.index)} ${data.title} ${data.case.client}, ${data.case.year} ${data.description}`),
+  );
+  expect(await work.getByRole("link").evaluateAll((links) => links.map((a) => a.getAttribute("href")))).toEqual(cases.map((data) => data.permalink));
+  // The calendar date of the file, whatever the build machine's time zone.
+  expect(collapse(await writing.getByRole("listitem").allTextContents())).toEqual(posts.map((data) => {
+    const date = new Date(data.date).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "2-digit", timeZone: "UTC" });
+    return `${data.title} ${date}`;
+  }));
+
+  await expect(contents.getByRole("link", { name: "All work" })).toHaveAttribute("href", "/work/");
+  await expect(contents.getByRole("link", { name: "All writing" })).toHaveAttribute("href", "/blog/");
+  await expect(page.getByText(/^(Selected work|Last published)$/)).toHaveCount(0);
+  const html = await page.content();
+  for (const number of cases.flatMap((data) => data.case.numbers ?? [])) expect(html).not.toContain(number);
+
+  for (const link of await writing.getByRole("link").all()) {
+    expect((await page.request.get((await link.getAttribute("href"))!)).ok()).toBe(true);
+  }
+});
+
+for (const width of [1280, 390]) {
+  /** One column of titles, numbered or not, at both widths. */
+  test(`${width}px: the Contents aligns its titles, clamps descriptions to a line and ${width < 640 ? "stacks the meta" : "dots the way to the meta"}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    const contents = page.getByRole("region", { name: "Contents" });
+
+    const heading = contents.getByRole("heading", { name: "Contents" });
+    await expect(heading).toHaveCSS("font-style", "italic");
+    await expect(heading).toHaveCSS("font-variant-caps", "normal");
+    await expect(heading).toHaveCSS("text-align", "center");
+    await expect(heading).toHaveCSS("font-size", await page.locator("body").evaluate((body) => getComputedStyle(body).fontSize));
+    // The Contents' dinkus comes next, then today's favorites.
+    const next = contents.locator("xpath=following-sibling::*");
+    await expect(next.nth(0)).toHaveClass("dinkus");
+    await expect(next.nth(1).locator("media-preview")).not.toHaveCount(0);
+
+    const entries = await contents.getByRole("listitem").evaluateAll(
+      /** Measure each entry's parts. */
+      (items) => items.map((item) => {
+        const title = item.querySelector(".item-title")!.getBoundingClientRect();
+        const dots = item.querySelector(".item-title + [aria-hidden]")!;
+        const meta = dots.nextElementSibling!.getBoundingClientRect();
+        const description = item.querySelector("p");
+        return {
+          left: title.left,
+          dots: dots.clientWidth,
+          stacked: meta.top >= title.bottom,
+          indent: meta.left - title.left,
+          description: description && {
+            lines: description.clientHeight / parseFloat(getComputedStyle(description).lineHeight),
+            cut: description.scrollHeight > description.clientHeight,
+          },
+        };
+      }),
+    );
+    expect(new Set(entries.map((entry) => entry.left)).size).toBe(1);
+    const descriptions = entries.flatMap((entry) => entry.description ?? []);
+    expect(descriptions.some((description) => description.cut)).toBe(true);
+    for (const { lines } of descriptions) expect(lines).toBe(1);
+    for (const entry of entries) {
+      if (width < 640) {
+        expect(entry.dots).toBe(0);
+        expect(entry.stacked).toBe(true);
+        expect(entry.indent).toBeCloseTo(0, 0);
+      } else {
+        expect(entry.dots).toBeGreaterThan(20);
+        expect(entry.stacked).toBe(false);
+      }
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
   });
 }
 

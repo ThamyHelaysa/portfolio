@@ -53,8 +53,8 @@
 /* Heading scale (#250): hierarchy comes from form (italic, small caps, section
    numbers, space), not from size. --text-title is the title page's h1, the
    header wordmark and the ceiling: nothing on a base.njk page renders larger.
-   --text-section sets h2 and list item titles (the item-title utility, global.css).
-   h3 and h4 run at body size.
+   --text-section sets h2. List item titles run at --text-xl (the item-title utility,
+   global.css), h3 and h4 at body size.
    Below md the two steps drop about 15% (-narrow). Static, so they are emitted even
    when nothing Tailwind compiles uses them: default.css (inline, never compiled) reads them. */
 @theme static {

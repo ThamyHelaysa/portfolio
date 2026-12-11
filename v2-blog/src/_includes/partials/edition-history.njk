@@ -1,3 +1,4 @@
+{% from "macros/entry.njk" import leaderDots %}
 {# Experience as a book's edition history: the newest job is the latest
    edition. Labels come from the `editions` filter; the full list with
    highlights lives on /about/. #}
@@ -8,7 +9,7 @@
     {% for edition in personal.experience | editions %}
       <li class="list-none my-0 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3 text-base">
         <span class="sm:shrink-0 text-muted small-caps">{{ edition.label }}</span>
-        <span aria-hidden="true" class="hidden sm:block grow h-5 shrink pl-3 bg-origin-content bg-bottom bg-repeat-x bg-size-[20px_2px] bg-[radial-gradient(circle,currentColor_1px,transparent_1px)] text-accent/30"></span>
+        {{ leaderDots() }}
         <span class="min-w-0">{{ edition.role }}, {{ edition.company }}</span>
       </li>
     {% endfor %}

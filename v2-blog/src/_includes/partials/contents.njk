@@ -1,0 +1,28 @@
+{% from "macros/entry.njk" import entry %}
+{# The table of contents: the cases, then the latest posts. Its heading is the one h2
+   that isn't small caps (#258). #}
+<section aria-labelledby="contents-heading">
+  <h2 id="contents-heading" class="text-(length:--text-body) italic tracking-normal [font-variant-caps:normal]">Contents</h2>
+
+  <div class="flex flex-col gap-8 bg-background">
+    <div>
+      <p id="contents-work" class="m-0 text-base text-muted small-caps">I. Work</p>
+      <ol class="m-0 p-0" aria-labelledby="contents-work">
+        {% for item in collections.work %}
+          {{ entry(item.data.title, item.data.case.client ~ ", " ~ item.data.case.year, item.url, item.data.case.index | int, item.data.description) }}
+        {% endfor %}
+      </ol>
+      <a class="block w-fit ml-auto text-base underline underline-offset-4 text-accent hover:text-accent-soft" href="/work/">All work</a>
+    </div>
+
+    <div>
+      <p id="contents-writing" class="m-0 text-base text-muted small-caps">II. Writing</p>
+      <ol class="m-0 p-0" aria-labelledby="contents-writing">
+        {% for post in (collections.published | reverse).slice(0, 3) %}
+          {{ entry(post.data.title, post.date | formatDatefull, post.url) }}
+        {% endfor %}
+      </ol>
+      <a class="block w-fit ml-auto text-base underline underline-offset-4 text-accent hover:text-accent-soft" href="/blog/">All writing</a>
+    </div>
+  </div>
+</section>

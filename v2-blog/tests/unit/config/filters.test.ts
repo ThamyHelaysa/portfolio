@@ -123,3 +123,39 @@ describe("editions", () => {
     expect(filters.editions(undefined)).toEqual([]);
   });
 });
+
+describe("flapClauses", () => {
+  /** The clauses as they read, each title in asterisks. */
+  const sentence = (favorites: Array<{ kind: string; title: string; details?: string }>) =>
+    filters.flapClauses(favorites).map(
+      /** One clause around its title. */
+      ({ before, favorite, after }) => `${before}*${favorite.title}*${after}`,
+    ).join("");
+
+  it("reads one clause per Media kind, with commas, a final and, and & as and", () => {
+    expect(sentence([
+      { kind: "book", title: "The Canterville Ghost and Other Stories", details: "Oscar Wilde" },
+      { kind: "album", title: "Cochise", details: "Audioslave" },
+      { kind: "game", title: "Chocolatier", details: "All time favorite that I love <3" },
+      { kind: "project", title: "Team Topologies", details: "Matthew Skelton & Manuel Pais" },
+    ])).toBe("is reading *The Canterville Ghost and Other Stories*, by Oscar Wilde, has *Cochise*, by Audioslave, on repeat, keeps coming back to *Chocolatier*, and is studying *Team Topologies*, by Matthew Skelton and Manuel Pais");
+  });
+
+  it("follows the occupants: other titles, another order, & without spaces", () => {
+    expect(sentence([
+      { kind: "album", title: "Rumours", details: "Fleetwood Mac" },
+      { kind: "book", title: "Good Omens", details: "Terry Pratchett&Neil Gaiman" },
+      { kind: "game", title: "Hades" },
+    ])).toBe("has *Rumours*, by Fleetwood Mac, on repeat, is reading *Good Omens*, by Terry Pratchett and Neil Gaiman, and keeps coming back to *Hades*");
+  });
+
+  it("joins two clauses with a bare and, and leaves one alone", () => {
+    expect(sentence([{ kind: "game", title: "Hades" }, { kind: "project", title: "Refactoring UI", details: "Adam Wathan & Steve Schoger" }]))
+      .toBe("keeps coming back to *Hades* and is studying *Refactoring UI*, by Adam Wathan and Steve Schoger");
+    expect(sentence([{ kind: "game", title: "Hades" }])).toBe("keeps coming back to *Hades*");
+  });
+
+  it("fails the build on a Media kind it has no clause for", () => {
+    expect(() => filters.flapClauses([{ kind: "film", title: "Heat" }])).toThrow('Media kind "film"');
+  });
+});

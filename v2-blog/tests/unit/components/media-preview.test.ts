@@ -113,8 +113,21 @@ describe("media-preview", () => {
 
     expect(previewApi.reveal).toHaveBeenCalledWith(
       expect.objectContaining({ src: "/assets/example.webp", placement: "bottom", getRect: expect.any(Function) }),
-      { immediate: true }
+      { immediate: true, anchor: false }
     );
+  });
+
+  it("on touch, a tap reveals the glimpse beside the title, not over it", async () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(hover: none)" }));
+    const element = new MediaPreview();
+    element.previewSrc = "/assets/example.webp";
+    document.body.appendChild(element);
+    await element.updateComplete;
+
+    element.shadowRoot?.querySelector(".wrapper")?.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+
+    expect(previewApi.reveal).toHaveBeenCalledWith(expect.anything(), { immediate: true, anchor: true });
+    vi.unstubAllGlobals();
   });
 
   it("hides the preview when focus leaves the component", async () => {

@@ -1,11 +1,11 @@
 ---
 layout: base.njk
-mainSpacing: pb-12
+pageFrame: true
 title: About me
 permalink: /about/
 ---
 
-<div class="max-w-4xl mx-auto">
+<section>
   {% include "partials/part-title.njk" %}
 
   <div class="max-w-2xl">
@@ -16,9 +16,9 @@ permalink: /about/
       wobiwan-kenobi once told me, "Frontend is lame. Don't do it". Naturally, I ignored him and joined the rebellion. And now I fight daily battles on the dark side of the DOM.
     </p>
   </div>
-</div>
+</section>
 
-<div class="max-w-4xl mx-auto">
+<section>
   <!-- Personal Experience: an h2 section, a company per h3 (sectionBlock) -->
   <h2>Where I've been</h2>
   {% for job in personal.experience %}
@@ -43,7 +43,9 @@ permalink: /about/
     </div>
   {% endsectionBlock %}
   {% endfor %}
+</section>
 
+<section>
   <!-- Education -->
   <h2>Where I've learned</h2>
   {% sectionBlock "Education", "Academic background" %}<ul class="space-y-8">
@@ -55,4 +57,4 @@ permalink: /about/
         </li>
       {% endfor %}
     </ul>{% endsectionBlock %}
-</div>
+</section>

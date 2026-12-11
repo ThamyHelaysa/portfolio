@@ -20,7 +20,7 @@ blockquote {
 /* Section numbers (src/_config/sectionNumbers.js): the heading's own face and
    style (italic in an h3), old-style figures, muted ink. Inline before the heading
    by default, its trailing space keeping them apart; where the margin can hold it,
-   the hang-section-numbers utility (global.css) hangs it there. */
+   the hang-section-numbers utility (global.css) hangs an h3's there. */
 .section-number {
   color: var(--color-muted);
   font-variant-numeric: oldstyle-nums proportional-nums;
@@ -186,6 +186,11 @@ figure,
   color: var(--color-gray-700);
   text-decoration: none;
   opacity: 0;
+}
+
+/* Out of flow, so the hidden anchor doesn't push a centred heading off centre. */
+h2 .header-anchor {
+  position: absolute;
 }
 
 h2:hover .header-anchor,

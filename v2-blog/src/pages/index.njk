@@ -1,6 +1,7 @@
 ---
 title: Home
 layout: base.njk
+pageFrame: true
 description: "A modern lament in markdown, featuring code, emotion, messy ideas, and the occasional spiritual crisis. Come for the sarcasm, stay for the feelings."
 permalink: /
 pageModules: 
@@ -10,7 +11,6 @@ pageModules:
   - "/components/user-fake-id.js"
 ---
 
-{# Intro. Sections below are spaced by their heading's rhythm (default.css), not per-section margins. #}
 <section>
   <div class="max-w-4xl max-sm:min-h-[50dvh]">
     <h1 data-typewriter>
@@ -33,6 +33,7 @@ pageModules:
 {# As of now #}
 {% include "partials/favorites.njk" %}
 
+<section>
 <h2>Last published</h2>
 {# Last published #}
 <ul class="space-y-6 bg-background border-y border-accent/10">
@@ -46,3 +47,4 @@ pageModules:
     </li>
   {% endfor %}
 </ul>
+</section>

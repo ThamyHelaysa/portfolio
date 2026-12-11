@@ -64,16 +64,18 @@ for (const theme of ["pinky", "dark"]) {
     );
     expect(faces).toEqual([["normal 600"], ["italic 400"]]);
 
-    // Headings are regular weight; the level shows in form (#250): h3 italic, h4 true small caps.
+    // Headings are regular weight; h3 is italic, h2 and h4 use true small caps (#255).
     for (const heading of await page.locator("h1, h2, h3, h4").all()) {
-      const { tag, tracking } = await heading.evaluate((el) => ({
+      const { tag, tracking, spacing } = await heading.evaluate((el) => ({
         tag: el.tagName.toLowerCase(),
-        tracking: `${parseFloat(getComputedStyle(el).getPropertyValue("--tracking-wider")) * parseFloat(getComputedStyle(el).fontSize)}px`,
+        tracking: parseFloat(getComputedStyle(el).getPropertyValue("--tracking-wider")) * parseFloat(getComputedStyle(el).fontSize),
+        spacing: getComputedStyle(el).letterSpacing,
       }));
       await expect(heading).toHaveCSS("font-weight", "400");
       await expect(heading).toHaveCSS("font-style", tag === "h3" ? "italic" : "normal");
-      await expect(heading).toHaveCSS("font-variant-caps", tag === "h4" ? "all-small-caps" : "normal");
-      await expect(heading).toHaveCSS("letter-spacing", tag === "h4" ? tracking : "normal");
+      await expect(heading).toHaveCSS("font-variant-caps", tag === "h2" || tag === "h4" ? "all-small-caps" : "normal");
+      if (tag === "h2" || tag === "h4") expect(parseFloat(spacing)).toBeCloseTo(tracking);
+      else expect(spacing).toBe("normal");
     }
 
     await page.keyboard.press("Control+Shift+C");
@@ -125,9 +127,12 @@ for (const { theme, width } of [{ theme: "pinky", width: 1280 }, { theme: "dark"
         probe.style.color = "var(--color-accent)";
         document.body.append(probe);
         const accent = getComputedStyle(probe).color;
+        // The body's colour transitions on load; compare headings with the ink token.
+        probe.style.color = "var(--color-foreground)";
+        const ink = getComputedStyle(probe).color;
         probe.remove();
         return {
-          ink: getComputedStyle(document.body).color,
+          ink,
           accent,
           wordmark: getComputedStyle(document.querySelector('header a[href="/"]:not(menu-mobile *)')!).color,
           headings: [...document.querySelectorAll("main :is(h1, h2, h3, h4)")].map((h) => `${getComputedStyle(h).color} ${h.textContent!.trim().slice(0, 30)}`),
@@ -151,7 +156,7 @@ test("the open menu stays under the title size", async ({ page }) => {
 });
 
 for (const width of [390, 1280]) {
-  test(`${width}px: in a post, h2 > h3 ≥ body, and section numbers ${width < 768 ? "run inline before" : "hang in the margin beside"} their heading`, async ({ page }) => {
+  test(`${width}px: in a post, h2 > h3 ≥ body, and section numbers run inline before an h2 and ${width < 768 ? "before" : "hang in the margin beside"} an h3`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(POST);
     await page.evaluate(() => document.fonts.ready);
@@ -164,11 +169,11 @@ for (const width of [390, 1280]) {
     const numbers = await page.locator("article .section-number").evaluateAll((spans) => spans.map((span) => {
       const number = span.getBoundingClientRect();
       const heading = span.parentElement!.getBoundingClientRect();
-      return { text: span.textContent!.trim(), right: number.right, left: number.left, top: number.top, headingLeft: heading.left, headingTop: heading.top };
+      return { text: span.textContent!.trim(), tag: span.parentElement!.tagName, right: number.right, left: number.left, top: number.top, headingLeft: heading.left, headingTop: heading.top };
     }));
     expect(numbers.map((n) => n.text).slice(0, 2)).toEqual(["1", "1.1"]);
     for (const n of numbers) {
-      if (width < 768) {
+      if (width < 768 || n.tag === "H2") {
         expect(n.left, n.text).toBeGreaterThanOrEqual(n.headingLeft - 0.5);
       } else {
         expect(n.right, n.text).toBeLessThanOrEqual(n.headingLeft);

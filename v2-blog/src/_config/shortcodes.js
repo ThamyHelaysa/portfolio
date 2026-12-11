@@ -28,27 +28,6 @@ export default {
     `;
   },
 
-  // One entry of an /about/ section (a company, Education): an h3 under the page's h2 sections.
-  sectionBlock: function (content, title, subtitle) {
-    return `
-      <div class="bg-background flex flex-col gap-(--part-gap) py-(--part-gap) border-t border-accent/10 first:border-t-0">
-        <div>
-          <h3 id="${headingSlug(title)}" class="item-title">
-            ${title}
-          </h3>
-          ${subtitle ? `
-            <p class="text-sm text-accent/60 small-caps mt-2">
-              ${subtitle}
-            </p>
-          ` : ""}
-        </div>
-        <div class="min-w-0 leading-relaxed text-text-gray font-light text-lg">
-          ${content}
-        </div>
-      </div>
-    `;
-  },
-
   videoContainer: function (content, desktopSrc, mobileSrc, props) {
     return `
     <figure class="video-wrapper">

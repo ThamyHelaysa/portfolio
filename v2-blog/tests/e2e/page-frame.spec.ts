@@ -42,7 +42,8 @@ for (const theme of ["pinky", "dark"]) {
         expect(column.width, url).toBeCloseTo(column.expected, 0);
         expect(column.centre, url).toBeCloseTo(width / 2, 0);
         const footer = page.getByRole("contentinfo");
-        await expect(page.locator("hr.dinkus")).toHaveCount(url === "/" ? 4 : 1);
+        // Three between the parts, and the colophon's.
+        await expect(page.locator("hr.dinkus")).toHaveCount(4);
         await expect(footer.locator(":scope > :first-child")).toHaveClass("dinkus");
         await expect(footer.getByRole("heading")).toHaveCount(0);
         await expect(footer).toContainText("Set in EB Garamond");

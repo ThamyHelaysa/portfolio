@@ -70,7 +70,7 @@ Both layouts build the `Content-Security-Policy` meta tag **at build time** by h
 - `src/books/*.md` — tag `books`, layout `books.njk`; frontmatter carries `title/author/id/isbn/...`; `id` links to the ASCII art JSON.
 - `src/pages/` — top-level pages with explicit `permalink` frontmatter (Lighthouse CI audits these exact routes — keep them in sync).
 - `src/_data/` — `navigation.json`, `books.json`, `personal.json`.
-- Collections, filters (`formatYear`, `formatDatefull`), and paired shortcodes (`sectionBlock`, `blogSectionBlock`, `videoContainer`, async `imageContainer` using @11ty/eleventy-img) are registered from `src/_config/`.
+- Collections, filters (`formatYear`, `formatDatefull`, `shortMonths`), and paired shortcodes (`blogSectionBlock`, `videoContainer`, async `imageContainer` using @11ty/eleventy-img) are registered from `src/_config/`.
 
 ## Tests
 

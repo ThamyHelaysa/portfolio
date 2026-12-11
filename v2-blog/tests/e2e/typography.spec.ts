@@ -149,9 +149,9 @@ for (const { theme, width } of [{ theme: "pinky", width: 1280 }, { theme: "dark"
 
 /** List titles share one size (#258), read from the token. */
 for (const width of [1280, 390]) {
-  test(`${width}px: list titles are --text-xl on the home, /work/ and /blog/`, async ({ page }) => {
+  test(`${width}px: list titles are --text-xl on the home, /work/, /blog/ and /about/`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    for (const url of ["/", "/work/", "/blog/"]) {
+    for (const url of ["/", "/work/", "/blog/", "/about/"]) {
       await page.goto(url);
       const { expected, sizes } = await page.evaluate((lists) => {
         const root = getComputedStyle(document.documentElement);
@@ -159,7 +159,7 @@ for (const width of [1280, 390]) {
           expected: parseFloat(root.getPropertyValue("--text-xl")) * parseFloat(root.fontSize),
           sizes: [...document.querySelectorAll(`main ${lists} .item-title`)].map((title) => parseFloat(getComputedStyle(title).fontSize)),
         };
-      }, url === "/" ? "[aria-labelledby=contents-heading]" : "ul");
+      }, url === "/" ? "[aria-labelledby=contents-heading]" : url === "/about/" ? "[aria-labelledby=learned-heading]" : "ul");
       expect(sizes.length, url).toBeGreaterThan(0);
       expect(new Set(sizes), url).toEqual(new Set([expected]));
     }

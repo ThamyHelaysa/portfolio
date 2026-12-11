@@ -162,7 +162,7 @@
 }
 
 /* List item titles (#250, #258): cases on home and /work/, posts on home and /blog/,
-   companies and degrees on /about/. One level, one size everywhere, a step below
+   degrees on /about/. One level, one size everywhere, a step below
    h2, set upright whatever their heading level; the row spaces them, so no
    margin. They stay ink (the heading colour, default.css); a linked one may turn
    accent on hover/focus, set where the link is. */

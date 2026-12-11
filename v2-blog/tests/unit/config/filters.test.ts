@@ -19,6 +19,14 @@ describe("formatDateFull", () => {
   });
 });
 
+describe("shortMonths", () => {
+  it("shortens every month before a year and leaves the rest", () => {
+    expect(filters.shortMonths("July 2026 – July 2027")).toBe("Jul 2026 – Jul 2027");
+    expect(filters.shortMonths("September 2021 – Present")).toBe("Sep 2021 – Present");
+    expect(filters.shortMonths("May 2020 – March 2024")).toBe("May 2020 – Mar 2024");
+  });
+});
+
 describe("formatDateShort", () => {
   it("formats as DD/MM/YYYY", () => {
     expect(filters.formatDateShort("2025-12-25")).toBe("25/12/2025");

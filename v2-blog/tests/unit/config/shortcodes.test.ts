@@ -6,12 +6,6 @@ import { parseHeadings } from "../../../src/_config/toc/parse.js";
 describe("section shortcode headings", () => {
   it.each([
     {
-      // An /about/ entry (a company) sits under the page's h2 sections (#250).
-      name: "sectionBlock",
-      level: 3,
-      render: () => shortcodes.sectionBlock("Body", 'Café & "Sugar"', "Subtitle"),
-    },
-    {
       name: "blogSectionBlock",
       level: 3,
       render: () => shortcodes.blogSectionBlock("Excerpt", "/post/", 'Café & "Sugar"', "2026", [], 1),

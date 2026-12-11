@@ -64,16 +64,18 @@ for (const theme of ["pinky", "dark"]) {
     );
     expect(faces).toEqual([["normal 600"], ["italic 400"]]);
 
-    // Headings are regular weight; the level shows in form (#250): h3 italic, h4 true small caps.
+    // Headings are regular weight; h3 is italic, h2 and h4 use true small caps (#255).
     for (const heading of await page.locator("h1, h2, h3, h4").all()) {
-      const { tag, tracking } = await heading.evaluate((el) => ({
+      const { tag, tracking, spacing } = await heading.evaluate((el) => ({
         tag: el.tagName.toLowerCase(),
-        tracking: `${parseFloat(getComputedStyle(el).getPropertyValue("--tracking-wider")) * parseFloat(getComputedStyle(el).fontSize)}px`,
+        tracking: parseFloat(getComputedStyle(el).getPropertyValue("--tracking-wider")) * parseFloat(getComputedStyle(el).fontSize),
+        spacing: getComputedStyle(el).letterSpacing,
       }));
       await expect(heading).toHaveCSS("font-weight", "400");
       await expect(heading).toHaveCSS("font-style", tag === "h3" ? "italic" : "normal");
-      await expect(heading).toHaveCSS("font-variant-caps", tag === "h4" ? "all-small-caps" : "normal");
-      await expect(heading).toHaveCSS("letter-spacing", tag === "h4" ? tracking : "normal");
+      await expect(heading).toHaveCSS("font-variant-caps", tag === "h2" || tag === "h4" ? "all-small-caps" : "normal");
+      if (tag === "h2" || tag === "h4") expect(parseFloat(spacing)).toBeCloseTo(tracking);
+      else expect(spacing).toBe("normal");
     }
 
     await page.keyboard.press("Control+Shift+C");
@@ -125,9 +127,12 @@ for (const { theme, width } of [{ theme: "pinky", width: 1280 }, { theme: "dark"
         probe.style.color = "var(--color-accent)";
         document.body.append(probe);
         const accent = getComputedStyle(probe).color;
+        // The body's colour transitions on load; compare headings with the ink token.
+        probe.style.color = "var(--color-foreground)";
+        const ink = getComputedStyle(probe).color;
         probe.remove();
         return {
-          ink: getComputedStyle(document.body).color,
+          ink,
           accent,
           wordmark: getComputedStyle(document.querySelector('header a[href="/"]:not(menu-mobile *)')!).color,
           headings: [...document.querySelectorAll("main :is(h1, h2, h3, h4)")].map((h) => `${getComputedStyle(h).color} ${h.textContent!.trim().slice(0, 30)}`),

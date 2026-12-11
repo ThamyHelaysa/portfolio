@@ -31,8 +31,8 @@ export default {
   // One entry of an /about/ section (a company, Education): an h3 under the page's h2 sections.
   sectionBlock: function (content, title, subtitle) {
     return `
-      <div class="bg-background flex flex-col md:flex-row gap-8 md:gap-24 py-12 md:py-12 px-6 md:px-8 border-t border-accent/10 first:border-t-0">
-        <div class="md:w-1/3 shrink-0">
+      <div class="bg-background flex flex-col gap-(--part-gap) py-(--part-gap) border-t border-accent/10 first:border-t-0">
+        <div>
           <h3 id="${headingSlug(title)}" class="item-title">
             ${title}
           </h3>
@@ -42,7 +42,7 @@ export default {
             </p>
           ` : ""}
         </div>
-        <div class="md:w-2/3 leading-relaxed text-text-gray font-light text-lg">
+        <div class="min-w-0 leading-relaxed text-text-gray font-light text-lg">
           ${content}
         </div>
       </div>

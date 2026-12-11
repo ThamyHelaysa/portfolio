@@ -55,7 +55,7 @@ main {
 
 /* Headings (#250, after Bringhurst): hierarchy from form, not size or colour.
    All ink, regular weight. Only the title page's h1 is big (--text-title, the
-   ceiling, config-theme.css); h2 is the section step; h3 is body size in italic,
+   ceiling, config-theme.css); h2 is the centred small-caps section step (#255); h3 is body size in italic,
    h4 body size in true small caps. A heading sits closer to the text it introduces
    than to the text above it: 2 lines above / half a line below an h2, 1.5 / 0.25
    around an h3 or h4. An <hgroup> (a label over an h2) takes the h2's space as one unit. */
@@ -82,6 +82,9 @@ h1 {
 }
 
 h2 {
+  text-align: center;
+  font-variant-caps: all-small-caps;
+  letter-spacing: var(--tracking-wider, .05em);
   font-size: var(--text-section-narrow, 1.25rem);
   line-height: var(--leading-tight, 1.25);
   @media (width >= 768px) {

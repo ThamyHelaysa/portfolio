@@ -50,7 +50,7 @@
 
       {#- On posts this flex item measures the space left after the banner and header. #}
       {%- if postTitlePage %}<div class="grow min-h-0 [container-type:size]">{% endif %}
-      <main class="will-change-[opacity] transition grow flex flex-col w-full {{ mainWidth or "max-w-4xl" }} min-h-dvh mx-auto px-6 md:px-12 {{ mainSpacing or "py-12" }}">
+      <main class="will-change-[opacity] transition grow flex flex-col w-full min-h-dvh mx-auto {{ "page-frame" if pageFrame else (mainWidth or "max-w-4xl") ~ " px-6 md:px-12 " ~ (mainSpacing or "py-12") }}">
         {{ content | safe }}
       </main>
 

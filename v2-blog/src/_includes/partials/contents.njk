@@ -6,23 +6,23 @@
 
   <div class="flex flex-col gap-8 bg-background">
     <div>
-      <p id="contents-work" class="m-0 text-base text-muted small-caps">I. Work</p>
+      <p id="contents-work" class="m-0 text-base text-secondary small-caps">I. Work</p>
       <ol class="m-0 p-0" aria-labelledby="contents-work">
         {% for item in collections.work %}
           {{ entry(item.data.title, item.data.case.client ~ ", " ~ item.data.case.year, item.url, item.data.case.index | int, item.data.description) }}
         {% endfor %}
       </ol>
-      <a class="block w-fit ml-auto text-base underline underline-offset-4 text-accent hover:text-accent-soft" href="/work/">All work</a>
+      <a class="block w-fit ml-auto text-base" href="/work/">All work</a>
     </div>
 
     <div>
-      <p id="contents-writing" class="m-0 text-base text-muted small-caps">II. Writing</p>
+      <p id="contents-writing" class="m-0 text-base text-secondary small-caps">II. Writing</p>
       <ol class="m-0 p-0" aria-labelledby="contents-writing">
         {% for post in (collections.published | reverse).slice(0, 3) %}
           {{ entry(post.data.title, post.date | formatDatefull, post.url) }}
         {% endfor %}
       </ol>
-      <a class="block w-fit ml-auto text-base underline underline-offset-4 text-accent hover:text-accent-soft" href="/blog/">All writing</a>
+      <a class="block w-fit ml-auto text-base" href="/blog/">All writing</a>
     </div>
   </div>
 </section>

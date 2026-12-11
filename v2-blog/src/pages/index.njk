@@ -12,15 +12,15 @@ pageModules:
 {# Title page: the header's name and tagline, the frontispiece, the imprint #}
 <section>
   {% include "partials/frontispiece.njk" %}
-  <p class="mt-(--part-spacing) mb-0 text-center text-base text-muted small-caps">{{ personal.info.city }}, {{ personal.info.birthYear }}</p>
+  <p class="mt-(--part-spacing) mb-0 text-center text-base text-secondary small-caps">{{ personal.info.city }}, {{ personal.info.birthYear }}</p>
 </section>
 
 {# Dedication #}
 <p class="mx-auto my-0 max-w-md text-center italic">
   Hello, <user-fakeid></user-fakeid><br>
-  I'm Thamires, and I like <a class="link-glyph text-accent hover:text-accent-soft" href="/games-that-i-may-or-may-not-play">games</a>,
-  <a class="link-glyph text-accent hover:text-accent-soft" href="/books-that-a-may-or-may-not-like">books</a> and <a class="link-glyph text-accent hover:text-accent-soft" href="/blog">writing</a>.
-  Dont be shy and drop me a <a class="link-glyph text-accent hover:text-accent-soft" href="mailto:{{personal.info.email}}">message</a>.
+  I'm Thamires, and I like <a class="link-glyph" href="/games-that-i-may-or-may-not-play">games</a>,
+  <a class="link-glyph" href="/books-that-a-may-or-may-not-like">books</a> and <a class="link-glyph" href="/blog">writing</a>.
+  Dont be shy and drop me a <a class="link-glyph" href="mailto:{{personal.info.email}}">message</a>.
   Lets talk about life and a little bit about *code*.
 </p>
 
@@ -35,8 +35,8 @@ pageModules:
 {{ catalogueRecord(info, info.tagline | replace(r/\.$/, ""), info.displayName, info.catalogName,
                    buildDate.slice(-4), none, info.subjects) }}
 
-<p class="m-0 text-base text-muted">
-  I don’t care about copyright: <a class="underline underline-offset-4 text-accent hover:text-accent-soft" href="/copyrighty" rel="internal">thoughts are not property</a>.
+<p class="m-0 text-base text-secondary">
+  I don’t care about copyright: <a href="/copyrighty" rel="internal">thoughts are not property</a>.
   This site doesn’t track personal info, just like the web was supposed to be.
 </p>
 

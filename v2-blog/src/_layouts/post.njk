@@ -20,7 +20,7 @@ inlineStyles:
     </div>
     <p class="post-imprint">
       <span>{{ authorName | escape }}</span>
-      <span>{{ info.city | escape }}, <time class="text-muted" datetime="{{ page.date.toISOString().slice(0, 10) }}">{{ page.date | publicationDate }}</time></span>
+      <span>{{ info.city | escape }}, <time class="text-secondary" datetime="{{ page.date.toISOString().slice(0, 10) }}">{{ page.date | publicationDate }}</time></span>
     </p>
   </header>
 

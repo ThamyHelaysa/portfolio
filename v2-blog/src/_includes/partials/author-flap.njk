@@ -8,5 +8,5 @@
       {{ clause.before }}<media-preview media-kind="{{ item.kind }}" preview-type="{{ item.previewType }}" preview-src="{{ item.previewUrl }}"{% if item.coverUrl %} preview-cover="{{ item.coverUrl }}"{% endif %}><cite>{{ item.title }}</cite></media-preview>{{ clause.after }}
     {%- endfor %}.
   </p>
-  <a class="block w-fit ml-auto text-base underline underline-offset-4 text-accent hover:text-accent-soft" href="/about/">More about the author</a>
+  <a class="block w-fit ml-auto text-base" href="/about/">More about the author</a>
 </section>

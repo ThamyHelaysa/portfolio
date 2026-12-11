@@ -22,7 +22,7 @@
 <header class="bg-background pt-6 md:pt-8{% if not isHome %} pb-6 md:pb-8{% endif %}">
   <div class="mx-auto flex w-full items-center gap-6 measure-column">
     {%- if not isHome %}
-    <a href="/" class="{{ wordmark }} py-0 hover:opacity-80 transition-opacity">{{ personal.info.displayName }}</a>
+    <a href="/" class="{{ wordmark }} py-0 no-underline">{{ personal.info.displayName }}</a>
     {%- endif %}
 
     <menu-mobile class="group ml-auto">
@@ -40,7 +40,7 @@
         {%- set isCurrentPage = (page.url == link.url) %}
         <a
           href="{{ link.url }}"
-          class="{% if isCurrentPage %}pointer-events-none text-accent/50{% endif %} -translate-x-8 opacity-0 group-[[isopen]]:opacity-100 group-[[isopen]]:translate-x-0 text-3xl md:text-4xl font-serif text-accent transition-all duration-350 {{ delayMap[loop.index0] or delayMap['default'] }}"
+          class="{% if isCurrentPage %}pointer-events-none text-accent/50{% endif %} -translate-x-8 opacity-0 group-[[isopen]]:opacity-100 group-[[isopen]]:translate-x-0 text-3xl md:text-4xl font-serif text-accent no-underline transition-all duration-350 {{ delayMap[loop.index0] or delayMap['default'] }}"
           {% if isCurrentPage %}aria-current="page"{% endif %}
           {% if link.url.startsWith("http") %}rel="noopener noreferrer" target="_blank"{% else %}rel="internal"{% endif %}
         >{% if isCurrentPage %}&gt; {% endif %}{{ link.label }}</a>
@@ -59,7 +59,7 @@
           href="{{ personal.info.linkedin }}"
           target="_blank"
           rel="noreferrer"
-          class="py-3 text-accent/80 hover:text-accent"
+          class="py-3 text-accent/80 no-underline"
         >LinkedIn &rarr;</a>
         <div class="py-3 flex items-center gap-4 text-accent small-caps">
           <span class="text-sm opacity-50">Theme</span>
@@ -71,7 +71,7 @@
   <noscript>
     <nav class="mx-auto flex w-full measure-column flex-wrap gap-6 pt-4 text-sm small-caps">
       {%- for link in navigation.links %}
-      <a href="{{ link.url }}" class="text-muted hover:text-accent" {% if page.url == link.url %}aria-current="page"{% endif %}>{{ link.label }}</a>
+      <a href="{{ link.url }}" class="text-secondary no-underline" {% if page.url == link.url %}aria-current="page"{% endif %}>{{ link.label }}</a>
       {%- endfor %}
     </nav>
   </noscript>

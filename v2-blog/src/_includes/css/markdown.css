@@ -10,7 +10,6 @@ blockquote {
   padding-inline: calc(var(--spacing) * 5);
   border: 1px solid currentColor;
   color: color-mix(in oklab, var(--color-accent) 70%, transparent);
-  font-family: var(--font-mono);
   font-weight: var(--font-weight-normal);
   p { margin: 0; }
   &, p {
@@ -18,9 +17,13 @@ blockquote {
   }
 }
 
-h2, h3, h4 {
-  margin-block-start: calc(var(--spacing) * 10);
-  margin-block-end: calc(var(--spacing) * 7);
+/* Section numbers (src/_config/sectionNumbers.js): the heading's own face and
+   style (italic in an h3), old-style figures, muted ink. Inline before the heading
+   by default, its trailing space keeping them apart; where the margin can hold it,
+   the hang-section-numbers utility (global.css) hangs it there. */
+.section-number {
+  color: var(--color-muted);
+  font-variant-numeric: oldstyle-nums proportional-nums;
 }
 
 /* The :target variant outranks the generic `:target` rule below, which
@@ -80,6 +83,10 @@ pre {
   }
 }
 
+table {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
 ol, ul {
   padding-inline-start: calc(var(--spacing) * 7);
   margin-block-end: calc(var(--spacing) * 7);
@@ -102,7 +109,6 @@ article details {
   padding-block: calc(var(--spacing) * 3);
   padding-inline: calc(var(--spacing) * 4);
   border: 1px solid currentColor;
-  font-family: monospace;
   font-weight: var(--font-weight-normal);
   &[open] summary {
     margin-block-end: calc(var(--spacing) * 5);
@@ -119,9 +125,7 @@ figure,
   margin-block-end: calc(var(--spacing) * 10);
   figcaption {
     text-align: center;
-    font-family: var(--font-serif);
-    font-style: normal;
-    font-size: var(--text-emphasis);
+    font-style: italic;
   }
   .dark & {
     filter: grayscale(50%);
@@ -190,10 +194,13 @@ h4:hover .header-anchor {
   opacity: 1;
 }
 
+/* Each entry starts with its heading's section number (1, 1.2), read from the
+   heading's own text, so the two always match; lining tabular figures keep them
+   in a column. */
 .post-toc {
   color: var(--color-accent);
-  font-family: var(--font-mono);
   font-size: var(--text-xs);
+  font-variant-numeric: lining-nums tabular-nums;
 
   &[open] summary {
     margin-block-end: calc(var(--spacing) * 4);
@@ -225,32 +232,9 @@ h4:hover .header-anchor {
     text-decoration: underline;
   }
 
-  > nav > ol {
-    counter-reset: toc-root;
-  }
-
-  > nav > ol > li {
-    counter-increment: toc-root;
-  }
-
-  > nav > ol > li > a::before {
-    content: counter(toc-root, decimal-leading-zero) ". ";
-    color: color-mix(in oklab, var(--color-accent) 60%, transparent);
-  }
-
   ol ol {
     padding-block-start: calc(var(--spacing) * 2);
     padding-inline-start: calc(var(--spacing) * 5);
-    counter-reset: toc-sub;
-  }
-
-  ol ol > li {
-    counter-increment: toc-sub;
-  }
-
-  ol ol > li > a::before {
-    content: counter(toc-root) "." counters(toc-sub, ".") ". ";
-    color: color-mix(in oklab, var(--color-accent) 60%, transparent);
   }
 }
 

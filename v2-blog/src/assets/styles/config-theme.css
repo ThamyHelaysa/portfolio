@@ -20,17 +20,26 @@
   --color-code-bg: var(--color-code-bg);
   --color-code-border: var(--color-code-border);
 
-  /* Headings: Dreamer Culture; body (sans + mono): Ingram Mono */
-  --font-serif: "Dreamer Culture", "Dreamer Culture Fallback", serif;
+  /* One book face carries the site (#249): EB Garamond sets headings and body.
+     Ingram Mono is only the Terminal, code and the header flower; Dreamer Culture
+     only the wordmark. --font-sans is Tailwind's default body family, so it follows
+     the serif. */
+  --font-serif: "EB Garamond", "EB Garamond Fallback", serif;
   --font-mono: "Ingram Mono", "Ingram Mono Fallback", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --font-sans: var(--font-mono);
-  /* Dreamer Culture reads small beside Ingram Mono; one knob for inline emphasis */
-  --text-emphasis: 1.35em;
+  --font-sans: var(--font-serif);
+  --font-display: "Dreamer Culture", "Dreamer Culture Fallback", serif;
   /* Header wordmark; no Tailwind step at 2rem (3xl = 1.875, 4xl = 2.25) */
   --text-logo: 2rem;
-  /* Reading measure for mono body copy (65–70 chars per line) */
-  --container-measure: 68ch;
-  --color-highlight: color-mix(in oklab, var(--color-accent-primary) 18%, transparent);
+  /* Reading measure for the post body: about 67 characters of EB Garamond per line
+     (65–70; measured in Chromium, #249). ch is the face's "0", wider than its average letter. */
+  --container-measure: 53ch;
+  /* Header flower (src/_includes/css/header.css): the art is --flower-cols glyphs
+     of --flower-advance em each, shown --flower-width wide. npm run flower writes
+     cols/advance into src/assets/menu-flower/art.json; tests/unit/config/menuFlower.test.ts
+     fails if the JSON and these tokens drift apart. */
+  --flower-width: 50px;
+  --flower-cols: 34;
+  --flower-advance: 0.61;
 
   /* Animations */
   /* https://conorhaining.com/posts/view-transitions-for-your-static-site/ */
@@ -41,5 +50,24 @@
   @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
   @keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
   @keyframes dropIn { 0% { transform: translateY(-50px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+}
+
+/* Heading scale (#250): hierarchy comes from form (italic, small caps, section
+   numbers, space), not from size. --text-title is the title page's h1 and the
+   ceiling: nothing on a base.njk page renders larger. --text-section sets h2 and
+   list item titles (the item-title utility, global.css). h3 and h4 run at body size.
+   Below md the two steps drop about 15% (-narrow). Static, so they are emitted even
+   when nothing Tailwind compiles uses them: default.css (inline, never compiled) reads them. */
+@theme static {
+  --title-page-limit: 60rem;
+  --subtitle-measure: 40ch;
+  --catalogue-measure: 34rem;
+  --catalogue-padding: 1em 1.25em;
+  --catalogue-indent: 2em;
+  --catalogue-leading: 1.35;
+  --text-title: 2.5rem;
+  --text-title-narrow: 2.125rem;
+  --text-section: 1.5rem;
+  --text-section-narrow: 1.25rem;
 }
 

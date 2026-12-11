@@ -1,5 +1,7 @@
 export const layout = "post.njk";
 export const tags = ["posts"];
+// Number the post's h2/h3 from 1 (markdown-it reads this from the render env; src/_config/sectionNumbers.js).
+export const sectionNumbers = true;
 export const eleventyComputed = {
   permalink: data => {
     // 1. Get the date safely

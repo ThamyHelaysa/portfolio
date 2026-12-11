@@ -129,6 +129,10 @@ describe("toAsciiFace", () => {
     expect(face.lines).toEqual([QUIET_GLYPH.repeat(4), QUIET_GLYPH.repeat(4)]);
   });
 
+  it("draws blank cells with the background glyph it is given", () => {
+    expect(toAsciiFace(solid(WHITE, 3, 3), 1, 1, palette, { background: " " }).lines).toEqual([" "]);
+  });
+
   it("draws a dark diagonal on a light cover as /", () => {
     const fine = drawn(["..#", ".#.", "#.."], NAVY, WHITE);
     const face = toAsciiFace(

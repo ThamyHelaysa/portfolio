@@ -96,13 +96,13 @@ export class NoteModal extends LitElement {
               class="nm:w-full nm:h-full nm:relative nm:transition-transform nm:duration-700 nm:transform-3d">
               
               <div id="frontSide" class="sidesWrapper nm:absolute nm:inset-0 nm:flex nm:flex-col nm:items-center nm:justify-between nm:backface-hidden nm:p-8 nm:md:p-12">
-                <div class="content nm:full nm:overflow-x-scroll nm:overflow-y-auto nm:grow nm:flex nm:items-center nm:md:items-start nm:justify-center nm:*:font-mono nm:*:text-foreground/80 nm:*:text-pretty nm:*:leading-7">
+                <div class="content nm:full nm:overflow-x-scroll nm:overflow-y-auto nm:grow nm:flex nm:items-center nm:md:items-start nm:justify-center nm:*:text-foreground/80 nm:*:text-pretty nm:*:leading-7">
                     <p id="frontContent" class="nm:transition-opacity">${frontText}</p>
                 </div>
               </div>
 
               <div id="backSide" class="sidesWrapper nm:absolute nm:inset-0 nm:flex nm:flex-col nm:items-center nm:justify-between nm:backface-hidden nm:p-8 nm:md:p-12 nm:rotate-y-180">
-                <div class="content nm:full nm:overflow-x-scroll nm:overflow-y-auto nm:grow nm:flex nm:items-center nm:md:items-start nm:justify-center nm:*:font-mono nm:*:text-foreground/80 nm:*:text-pretty nm:*:leading-7">
+                <div class="content nm:full nm:overflow-x-scroll nm:overflow-y-auto nm:grow nm:flex nm:items-center nm:md:items-start nm:justify-center nm:*:text-foreground/80 nm:*:text-pretty nm:*:leading-7">
                     <p id="backContent" class="nm:transition-opacity">${backText}</p>
                 </div>
               </div>

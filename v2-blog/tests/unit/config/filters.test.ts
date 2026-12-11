@@ -86,3 +86,32 @@ describe("readingTimeCells", () => {
     expect(filters.readingTimeCells(60, 5)).toBe(5);
   });
 });
+
+describe("editions", () => {
+  const experience = [
+    { company: "CI&T", role: "Senior UX Engineer", period: "February 2026 – Present" },
+    { company: "Interfocus Tecnologia", role: "Senior Front-End Engineer", period: "March 2023 – July 2026" },
+    { company: "BizCommerce", role: "Senior Front-End Developer", period: "October 2017 – September 2021" },
+  ];
+
+  it("numbers the newest job as the latest edition", () => {
+    expect(filters.editions(experience).map((e: { label: string }) => e.label)).toEqual([
+      "Third edition, 2026",
+      "Second edition, 2023",
+      "First edition, 2017",
+    ]);
+  });
+
+  it("keeps role and company for each edition", () => {
+    expect(filters.editions(experience)[0]).toMatchObject({ role: "Senior UX Engineer", company: "CI&T" });
+  });
+
+  it("falls back to a numeric ordinal past the word list and to no year when the period has none", () => {
+    const many = Array.from({ length: 11 }, () => ({ company: "X", role: "Y", period: "" }));
+    expect(filters.editions(many)[0].label).toBe("11th edition");
+  });
+
+  it("returns an empty list for missing input", () => {
+    expect(filters.editions(undefined)).toEqual([]);
+  });
+});

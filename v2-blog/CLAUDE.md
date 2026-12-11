@@ -4,6 +4,8 @@ Personal portfolio/blog. Eleventy 4 (alpha) + Nunjucks + TypeScript + Tailwind v
 
 **Read [AGENTS.md](./AGENTS.md) first** — it holds the workflow rules (git branching off `develop`, conventional commits, test priorities, dos/don'ts, CI troubleshooting). This file is the architecture reference.
 
+**Review changes against [CODING_STANDARDS.md](./CODING_STANDARDS.md)** — the tracked coding standards (tokens, doc comments, content in data, glossary terms, tests that can fail).
+
 Context: the parent repo also contains `../thamy-blog` (the still-live Gatsby site). v2-blog is its replacement under active development. CI workflows live in the parent repo at `../.github/workflows/`, not here.
 
 ## Commands
@@ -24,7 +26,7 @@ npm run test:e2e     # playwright
 2. **TS → browser JS**: a custom `addExtension("ts", ...)` compiles files under `src/components/` and `src/_helpers/` with esbuild (bundled ESM, minified, es2020). Output mirrors the source path, so `src/components/theme-toggle.ts` is served as `/components/theme-toggle.js`. The rules live in `src/_config/buildConventions.ts` (`classifyTsInput`): `.d.ts` files and known non-browser TS (`src/@types/`, `src/_config/`) are ignored; **any other `.ts` under `src/` fails the build** with an error naming the file — move it under `src/components|src/_helpers` or add it to the ignore list.
 3. **Tailwind v4 is compiled manually** in the `eleventy.before` hook via PostCSS (tailwind + autoprefixer + cssnano). Targets are discovered by convention (`cssTargets` in `src/_config/buildConventions.ts`): **every** `src/assets/styles/*.css` compiles to `dist/assets/css/<basename>` — a new shadow/global CSS file just works. Exception: `@import`-only partials (`config-theme.css`, `shadow-config.css`) are listed in `CSS_PARTIALS` there and produce no standalone output. `books-terminal-deferred.css` goes through the same pipeline (no passthrough copy anymore).
 4. Passthrough copies: images, fonts, videos, and `asciiart/` JSON.
-5. Markdown uses markdown-it + markdown-it-anchor with slugified header permalinks; templates render with Nunjucks (`markdownTemplateEngine: "njk"`).
+5. Markdown uses markdown-it + markdown-it-anchor with slugified header permalinks (`createMarkdown()` in `src/_config/markdown.js`, shared with the case book pages); templates render with Nunjucks (`markdownTemplateEngine: "njk"`). Posts and cases get build-time section numbers in their h2/h3 (`src/_config/sectionNumbers.js`): posts opt in through their data (the render env), cases through `bookPagesFor`, which carries one count across a case's pages. The number is its own `aria-hidden` span, so ids and the TOC's links stay as they were.
 
 ## CSP pattern (the most fragile part of the head)
 
@@ -42,12 +44,13 @@ Both layouts build the `Content-Security-Policy` meta tag **at build time** by h
 | Used by | pages, posts, notes | books listing + book detail pages |
 | Chrome | header/footer partials, `global.css` link | full-screen `<terminal-shell>` fake CLI |
 | Inline CSS | `fonts.css`, `default.css` | `terminal-fonts.css`, `terminal.css` |
-| Components | `theme-toggle`, `menu-mobile` | `theme-toggle` (terminal mode), `terminal-shell` |
+| Components | `theme-toggle`, `menu-mobile`, `menu-flower` | `theme-toggle` (terminal mode), `terminal-shell` |
 
 `books.njk` also inlines `inline-books-shell-css.js`, which lazy-loads `books-terminal-deferred.css` using the `media="print"` → `media="all"` on-load trick. Book data is embedded in the books page as a `<script type="application/json" id="raw-book-data">` blob that `terminal-shell` parses at runtime; ASCII covers come from `/assets/asciiart/Book*.json`.
 
 ## Components (`src/components/`, Lit 3)
 
+- **Behaviour-only elements** (`book-pages`, `menu-flower`) extend plain `HTMLElement`, not Lit: the server renders their markup and they only add behaviour, so they work without JS.
 - **Shadow DOM components** (`theme-toggle`, `menu-mobile`, `note-modal`, …) load their Tailwind CSS at runtime via `adoptTailwind()` from `src/_helpers/styleLoader.ts` — constructable stylesheets shared across roots, request-coalesced fetches, `<style>`-tag fallback. Never inject shadow styles ad hoc.
 - **`terminal-shell`** renders in **light DOM** (`createRenderRoot() { return this }`) and is styled by the inline `terminal.css`. It implements the books CLI (`help`, `list`, `book`, …), uses `IdentityManager`, batched book listing, and rAF/timer handles that must be cleaned up.
 - Theme: two themes, `pinky` and `dark`, applied to the document and persisted in `localStorage("theme")`; `inline-theme.js` boots the theme pre-paint to avoid a flash. Verify both themes when touching head/theme/CSS-token code.

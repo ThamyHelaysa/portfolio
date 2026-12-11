@@ -14,12 +14,33 @@
   initial-value: 0s;
 }
 
+/* One line of body text (body sets it to 1lh). Registered so it resolves once,
+   on body, and inherits as a length: unregistered, each heading would read 1lh
+   in its own size and leading. The heading rhythm counts in it. */
+@property --line {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0;
+}
+
 @layer app {
 
+/* EB Garamond's small x-height needs a bigger body than the old mono 16px (#249).
+   Running text uses old-style proportional figures; whatever must align
+   (tables, counters, the odometer) opts into lining tabular ones. */
 body {
+  /* Body size, which h3 and h4 also run at (#250). */
+  --text-body: var(--text-lg, 1.125rem);
+  --line: 1lh;
   color: var(--color-foreground, #292524);
+  font-size: var(--text-body);
   font-weight: 400;
   font-synthesis: none;
+  font-variant-numeric: oldstyle-nums proportional-nums;
+  line-height: var(--leading-normal, 1.5);
+  @media (width >= 768px) {
+    --text-body: var(--text-xl, 1.25rem);
+  }
   transition: color 300ms ease 0ms;
   .dark & {
     color: var(--color-foreground, #a8a29e);
@@ -32,58 +53,62 @@ main {
   scrollbar-gutter: stable both-edges;
 }
 
+/* Headings (#250, after Bringhurst): hierarchy from form, not size or colour.
+   All ink, regular weight. Only the title page's h1 is big (--text-title, the
+   ceiling, config-theme.css); h2 is the section step; h3 is body size in italic,
+   h4 body size in true small caps. A heading sits closer to the text it introduces
+   than to the text above it: 2 lines above / half a line below an h2, 1.5 / 0.25
+   around an h3 or h4. An <hgroup> (a label over an h2) takes the h2's space as one unit. */
 h1, h2, h3, h4 {
-  display: inline-block;
   max-width: var(--container-5xl, 64rem);
-  margin-bottom: calc(var(--spacing, .25rem) * 4);
+  color: var(--color-foreground, currentcolor);
   font-family: var(--font-serif, serif);
   font-weight: 400;
   font-style: normal;
   text-wrap: balance;
-  letter-spacing: 1.5px;
-  line-height: 1.1;
+  line-height: var(--leading-snug, 1.375);
   hyphens: auto;
   overflow-wrap: break-word;
-  @media (width >= 768px) {
-    margin-bottom: calc(var(--spacing, .25rem) * 16);
-  }
 }
 
 h1 {
-  font-size: var(--text-3xl, 1.875rem);
-  letter-spacing: var(--tracking-wide, 0.025em);
+  margin-bottom: calc(var(--spacing, .25rem) * 4);
+  font-size: var(--text-title-narrow, 2.125rem);
+  line-height: 1.1;
   @media (width >= 768px) {
-    font-size: var(--text-5xl, 3rem);
-    line-height: var(--leading-tight, 1.25rem);
+    font-size: var(--text-title, 2.5rem);
+    line-height: var(--leading-tight, 1.25);
   }
 }
 
-
 h2 {
-  font-size: var(--text-3xl, 1.875rem);
-  line-height: var(--tw-leading, var(--text-3xl--line-height), 1.2);
+  font-size: var(--text-section-narrow, 1.25rem);
+  line-height: var(--leading-tight, 1.25);
   @media (width >= 768px) {
-    font-size: var(--text-4xl, 2.25rem);
-    line-height: 1.1;
+    font-size: var(--text-section, 1.5rem);
   }
+}
+
+h2, hgroup {
+  margin-block: calc(var(--line) * 2) calc(var(--line) * .5);
+}
+
+h3, h4 {
+  margin-block: calc(var(--line) * 1.5) calc(var(--line) * .25);
+  font-size: var(--text-body);
 }
 
 h3 {
-  font-size: var(--text-2xl, 1.5rem);
-  line-height: var(--tw-leading, var(--text-3xl--line-height), 1.3);
-  @media (width >= 768px) {
-    font-size: var(--text-3xl, 1.875rem);
-    line-height: 1.1;
-  }
+  font-style: italic;
 }
 
 h4 {
-  font-size: var(--text-lg, 1.125rem);
-  line-height: var(--tw-leading, var(--text-lg--line-height), 1.4);
-  @media (width >= 768px) {
-    font-size: var(--text-xl, 1.25rem);
-    line-height: 1.1;
-  }
+  font-variant-caps: all-small-caps;
+  letter-spacing: var(--tracking-wider, .05em);
+}
+
+hgroup > * {
+  margin-block: 0;
 }
 
 a {
@@ -103,6 +128,11 @@ dt {
 
 dd {
   font-size: var(--text-sm, 0.875rem);
+}
+
+/* Mono keeps its default figures: the body's old-style ones are for the book face. */
+code, kbd, samp, pre, terminal-overlay {
+  font-variant-numeric: normal;
 }
 
 /* Animated post-meta elements (spin-date, meter-bar). Kept invisible until
@@ -130,6 +160,7 @@ spin-date .sd-sr {
 spin-date .sd-view {
   display: inline-flex;
   align-items: center;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 /* One-line viewport clipping the digit strip below it. */
@@ -224,20 +255,10 @@ meter-bar .mb-filled .mb-base {
   }
 }
 
-em, i {
-  font-family: var(--font-serif);
-  font-style: normal;
-  font-size: var(--text-emphasis, 1.35em);
-  letter-spacing: .5px;
-}
-
-/* Links own the underline; strong is a highlight so the two never look alike. */
+/* The book face's real SemiBold: the weight that ships (fonts.css), no faux bold.
+   em/i keep the UA italic, which is the real Italic. */
 b, strong {
-  font-weight: 400;
-  background-color: var(--color-highlight, color-mix(in oklab, currentColor 15%, transparent));
-  padding-inline: .15em;
-  box-decoration-break: clone;
-  letter-spacing: .5px;
+  font-weight: 600;
 }
 
 button {
@@ -249,21 +270,6 @@ button {
 /* Custom elements fixed default */
 theme-toggle {
   min-width: 85px;
-}
-
-menu-mobile,
-menu-mobile > button {
-  width: 65px;
-  height: 30px;
-}
-
-menu-mobile:not(:defined) > [slot] {
-  display: none!important;
-}
-
-menu-mobile:not(:defined) {
-  max-width: 65px;
-  max-height: 30px;
 }
 
 user-fakeid {
@@ -285,14 +291,7 @@ user-fakeid {
   display: none;
 }
 
-html.term-unlocked .terminal-launch-desktop {
-  display: none;
-  @media (width >= 768px) {
-    display: inline-flex;
-  }
-}
-
-html.term-unlocked .terminal-launch-mobile {
+html.term-unlocked .terminal-launch {
   display: inline-flex;
 }
 

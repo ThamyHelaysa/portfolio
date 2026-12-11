@@ -1,0 +1,26 @@
+{%- macro catalogueRecord(info, title, author, catalogName, year, extent, subjects, study=none, updateDate=none, mood=none) -%}
+<section class="catalogue-record" aria-label="Catalogue record">
+  <p>{{ catalogName | escape }}</p>
+  <p>{{ title | escape }} / {{ author | escape }}. – {{ info.city | escape }}: {{ info.website | replace("https://", "") | replace("http://", "") | escape }}, {{ year }}.</p>
+  <p>{{ extent | escape }}</p>
+
+  {%- if study %}
+  <p class="catalogue-group">Case study. {{ study.role | escape }} for {{ study.client | escape }}.</p>
+  {%- for label, target in {"Available at": study.live, "Also published as a post": study.fullPost} %}
+    {%- set url = target | catalogueUrl(info.website) %}
+    {%- if url %}
+  <p>{{ label }}: <a href="{{ url | escape }}">{{ url | replace("https://", "") | replace("http://", "") | escape }}</a></p>
+    {%- endif %}
+  {%- endfor %}
+  {%- else %}
+    {%- if updateDate %}
+  <p class="catalogue-group">Updated {{ updateDate | publicationDate }}.</p>
+    {%- endif %}
+    {%- if mood %}
+  <p{% if not updateDate %} class="catalogue-group"{% endif %}>Mood: {{ mood.label | escape }}.</p>
+    {%- endif %}
+  {%- endif %}
+
+  <p class="catalogue-group">{% for subject in subjects %}{{ loop.index }}. {{ subject | escape }}. {% endfor %}I. Title.</p>
+</section>
+{%- endmacro -%}

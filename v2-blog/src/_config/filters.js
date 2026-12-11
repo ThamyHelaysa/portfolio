@@ -1,5 +1,31 @@
+import { URL } from "node:url";
+
 export default {
   gameLogByMood,
+  editions,
+
+  /** Formats an Eleventy calendar date without shifting it to the build machine's zone. */
+  publicationDate(input) {
+    return new Date(input).toLocaleDateString("en-US", { dateStyle: "long", timeZone: "UTC" });
+  },
+
+  /** The collection tag is metadata. Humanize the first letter and preserve acronyms. */
+  postSubjects(tags) {
+    return tags.filter(
+      /** Skip Eleventy's collection tag. */
+      tag => tag !== "posts",
+    ).map(
+      /** A hyphen separates words in a post tag. */
+      tag => tag.charAt(0).toUpperCase() + tag.slice(1).replaceAll("-", " "),
+    );
+  },
+
+  /** Resolve catalogue links against the imprint and only publish web addresses. */
+  catalogueUrl(value, website) {
+    if (!value || !URL.canParse(value, website)) return "";
+    const url = new URL(value, website);
+    return ["http:", "https:"].includes(url.protocol) ? url.href : "";
+  },
 
   formatYear: function () {
     return new Date().getFullYear();
@@ -76,4 +102,27 @@ function gameLogByMood(entries, mood) {
 
 function readingCells(minutes, total) {
   return Math.min(total, Math.round((Number(minutes) || 0) / 15 * total));
+}
+
+const EDITION_WORDS = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth"];
+
+/**
+ * Turns the experience list (newest job first) into a book's edition history:
+ * the newest job is the latest edition, labelled with the year it started.
+ *
+ * @param {Array<{ company?: string, role?: string, period?: string }> | undefined} experience Jobs, newest first.
+ * @returns {Array<{ label: string, company?: string, role?: string }>} One edition per job, in the same order.
+ */
+function editions(experience) {
+  const jobs = Array.isArray(experience) ? experience : [];
+  return jobs.map((job, i) => {
+    const number = jobs.length - i;
+    const ordinal = EDITION_WORDS[number - 1] ?? `${number}th`;
+    const year = /\d{4}/.exec(String(job.period ?? ""))?.[0];
+    return {
+      label: year ? `${ordinal} edition, ${year}` : `${ordinal} edition`,
+      company: job.company,
+      role: job.role,
+    };
+  });
 }

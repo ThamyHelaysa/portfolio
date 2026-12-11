@@ -1,5 +1,6 @@
 ---
 layout: base.njk
+mainSpacing: pb-12
 title: Nice stuff I wrote
 description: A semi-functioning human's blog featuring some dark humor, unsolicited opinions, and occasional insights. Updated whenever existential dread takes a coffee break.
 permalink: /blog/
@@ -11,7 +12,7 @@ pagination:
 
 <div class="max-w-4xl mx-auto">
 
-  <h1 data-scramble>{{ title }}</h1>
+  {% include "partials/part-title.njk" %}
 
   <ul class="space-y-6 border-y border-accent/10">
     {% for post in collections.published | reverse %}

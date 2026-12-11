@@ -3,8 +3,6 @@ import path from 'node:path';
 import esbuild from "esbuild";
 import { createHash } from 'node:crypto';
 
-import MarkdownIt from "markdown-it";
-import markdownItAnchor from "markdown-it-anchor";
 import Image, { ImageMetadata, ImageEntry } from "@11ty/eleventy-img";
 
 import cssnano from 'cssnano';
@@ -14,11 +12,16 @@ import tailwindcss from '@tailwindcss/postcss';
 import collections from './src/_config/collections.js';
 import shortcodes from "./src/_config/shortcodes.js";
 import filters from './src/_config/filters.js';
-import { headingSlug } from './src/_config/headingSlug.js';
+import { createMarkdown } from './src/_config/markdown.js';
 import { classifyTsInput, cssTargets } from './src/_config/buildConventions.js';
 import tocPlugin from './src/_config/toc/index.js';
+// Exemplar of a plugin that is not published to npm, but is used in this project.
+// It is located in the `lib` folder and is imported directly from there.
+// import typetron from "<path>/eleventy-plugin-typetron/lib/index.js";
+import { bookPagesFor, bookSpread } from './src/_config/bookPages.js';
 
 export default function (eleventyConfig: any) {
+  // eleventyConfig.addPlugin(typetron);
 
   // Plugin defaults match site policy; it also publishes `tocConfig`
   // global data for templates rendering their own TOC.
@@ -60,19 +63,9 @@ export default function (eleventyConfig: any) {
 
   eleventyConfig.addTemplateFormats("ts");
 
-  const mdLib = MarkdownIt({ html: true })
-    .use(markdownItAnchor, {
-      slugify: headingSlug,
-      permalink: markdownItAnchor.permalink.linkInsideHeader({
-        symbol: "#",
-        placement: "after",
-        class: "header-anchor",
-        ariaHidden: false, // Keep visible for screen readers
-        // @ts-ignore
-        assistiveText: (title) => `Direct link to “${title}”`,
-        visuallyHiddenClass: "visually-hidden",
-      }),
-    });
+  // Eleventy hands each template's data to markdown-it as its env, so posts opt
+  // into section numbers through their data (posts.11tydata.js).
+  const mdLib = createMarkdown();
 
   eleventyConfig.setLibrary("md", mdLib);
 
@@ -118,7 +111,12 @@ export default function (eleventyConfig: any) {
   });
 
 
-  eleventyConfig.addCollection("projects", collections.projects);
+  eleventyConfig.addCollection("work", collections.work);
+  // Each case split into book pages at its `<!-- page -->` markers, rendered with the site's markdown
+  // (the env bookPagesFor passes carries the case's section count across its pages).
+  eleventyConfig.addCollection("workPages", (collectionApi: Parameters<typeof collections.work>[0]) =>
+    bookPagesFor(collections.work(collectionApi), (markdown, env) => mdLib.render(markdown, env)),
+  );
   eleventyConfig.addCollection("games", collections.games);
   eleventyConfig.addCollection("pages", collections.pages);
   eleventyConfig.addCollection("published", collections.published);
@@ -126,6 +124,9 @@ export default function (eleventyConfig: any) {
 
   // Filters
   eleventyConfig.addFilter("gameLogByMood", filters.gameLogByMood);
+  eleventyConfig.addFilter("publicationDate", filters.publicationDate);
+  eleventyConfig.addFilter("postSubjects", filters.postSubjects);
+  eleventyConfig.addFilter("catalogueUrl", filters.catalogueUrl);
   eleventyConfig.addFilter("formatYear", filters.formatYear);
   eleventyConfig.addFilter("formatDatefull", filters.formatDateFull);
   eleventyConfig.addFilter("formatDateShort", filters.formatDateShort);
@@ -133,6 +134,8 @@ export default function (eleventyConfig: any) {
   eleventyConfig.addFilter("meterBar", filters.meterBar);
   eleventyConfig.addFilter("readingTimeMeter", filters.readingTimeMeter);
   eleventyConfig.addFilter("readingTimeCells", filters.readingTimeCells);
+  eleventyConfig.addFilter("editions", filters.editions);
+  eleventyConfig.addFilter("bookSpread", bookSpread);
 
   // Shortcodes
   eleventyConfig.addPairedShortcode("sectionBlock", shortcodes.sectionBlock);

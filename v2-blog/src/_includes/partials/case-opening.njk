@@ -1,0 +1,14 @@
+{%- if entry.number == 1 %}
+<header class="title-page flex-1">
+  <div>
+    <h1>{{ c.title | escape }}</h1>
+    {% if c.description %}<p class="title-subtitle">{{ c.description | escape }}</p>{% endif %}
+  </div>
+  <p class="m-0 small-caps text-muted">{{ c.case.client | escape }} · {{ c.case.year | escape }}</p>
+</header>
+{%- else %}
+  {% from "macros/catalogue-record.njk" import catalogueRecord %}
+  {% set info = personal.info %}
+  {{ catalogueRecord(info, c.title, info.displayName, info.catalogName, c.case.year,
+                     entry.total ~ " p.", c.case.scope, study=c.case) }}
+{%- endif %}

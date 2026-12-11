@@ -1,0 +1,71 @@
+/* Header: the name line, the menu flower, and the <menu-mobile> it sits in.
+   Markup: partials/header.njk, macros/menu-flower.njk. The drawer itself is styled
+   in its shadow root (src/components/menu-mobile.ts). */
+
+.header-line {
+  max-width: var(--container-measure);
+  margin: var(--spacing) 0 0;
+  padding-inline-start: calc(var(--spacing) * 4); /* hangs under the name, a little further in */
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.menu-button {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  line-height: 0;
+  cursor: pointer;
+}
+
+.menu-button:focus-visible {
+  outline: 1px solid currentcolor;
+  outline-offset: calc(var(--spacing) * 2);
+}
+
+/* The flower is --flower-width wide: --flower-cols glyphs of --flower-advance em
+   (the site's mono font), so the font size follows from the three tokens
+   (config-theme.css). One <pre> per frame; all but the current one are
+   [hidden], and <menu-flower> steps through them. */
+menu-flower {
+  display: block;
+  width: var(--flower-width);
+}
+
+/* Reset what article styles give every <pre> (markdown.css: frame, padding, scroll). */
+menu-flower pre {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+  font-family: var(--font-mono);
+  font-size: calc(var(--flower-width) / (var(--flower-cols) * var(--flower-advance)));
+  font-variant-ligatures: none;
+  line-height: 1;
+  white-space: pre;
+}
+
+/* Glyphs are generated content (src/_config/glyphRuns.js), as in the /books
+   covers. Their colours, .fl0 to .flN, are generated from the art's palette
+   (src/_config/menuFlower.js) into an inline <style>. */
+menu-flower i {
+  font-style: normal;
+}
+
+menu-flower i::before {
+  content: attr(data-g);
+}
+
+menu-mobile {
+  display: block;
+  flex: none;
+}
+
+/* The drawer's content waits, hidden, for the element (and stays hidden without JS). */
+menu-mobile:not(:defined) > [slot] {
+  display: none !important;
+}

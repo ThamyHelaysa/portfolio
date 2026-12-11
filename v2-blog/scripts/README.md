@@ -217,3 +217,26 @@ Faces (`scripts/covers/ascii.ts`), rendered at `line-height: 1` (0.6em cells):
 
 Every run opens a local review sheet (OS temp dir) with the original, both
 palettes, the faces on the dark backing and on each theme, and a CSS-3D mock.
+
+## menu-flower.ts — the header's ASCII orchid
+
+```bash
+npm run flower
+```
+
+Reads `media-src/menu-flower/{closed,half,open}.png` (local only, like the
+cover originals; drawn on black, bright = ink) and writes
+`src/assets/menu-flower/art.json` (not copied to `dist/`), which
+`src/_data/menuFlower.js` turns into the header's frames and colour classes
+at build time. Each frame goes through the covers' shape matching
+(`scripts/covers/ascii.ts`), with the cells snapped to the orchid's own
+palette (`FLOWER_PALETTE`, written into the JSON). Background cells are
+written as a space, since `.` is also an ink glyph. The JSON's frame order is
+the order they play.
+
+The art is `--flower-cols` glyphs of `--flower-advance` em, shown
+`--flower-width` wide (tokens in `src/assets/styles/config-theme.css`). The
+script's `FLOWER_COLS` / `GLYPH_ADVANCE` copy the first two; change the tokens
+and the constants together, then rerun. `tests/unit/config/menuFlower.test.ts`
+fails while the JSON and the tokens disagree. No network; never runs in the
+Netlify build.

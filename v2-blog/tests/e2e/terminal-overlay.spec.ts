@@ -107,10 +107,11 @@ test("closes on a backdrop click", async ({ page }) => {
   await expect(page.locator("terminal-overlay")).not.toHaveAttribute("open", "");
 });
 
-test("unlock: visiting the books page reveals the site-wide terminal button", async ({ page }) => {
+test("unlock: visiting the books page reveals the terminal button in the menu", async ({ page }) => {
   // Fresh profile (Playwright isolates storage per test): no button, locked.
   await page.goto("/");
-  await expect(page.locator(".terminal-launch-desktop")).toBeHidden();
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await expect(page.locator("menu-mobile .terminal-launch")).toBeHidden();
   expect(
     await page.evaluate(() => document.documentElement.classList.contains("term-unlocked"))
   ).toBe(false);
@@ -119,13 +120,15 @@ test("unlock: visiting the books page reveals the site-wide terminal button", as
   await page.goto("/books/");
   await page.waitForFunction(() => localStorage.getItem("book_os:unlocked") !== null);
 
-  // Back on a regular page the button is present (revealed pre-paint) ...
+  // Back on a regular page the button is in the menu (revealed pre-paint) ...
   await page.goto("/");
-  await expect(page.locator(".terminal-launch-desktop")).toBeVisible();
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await expect(page.locator("menu-mobile .terminal-launch")).toBeVisible();
 
-  // ... and summons the overlay on click.
-  await page.locator(".terminal-launch-desktop").click();
+  // ... and summons the overlay on click, closing the menu.
+  await page.locator("menu-mobile .terminal-launch").click();
   await expect(page.locator("terminal-overlay")).toHaveAttribute("open", "");
+  await expect(page.locator("menu-mobile")).not.toHaveAttribute("isopen", "");
 });
 
 test("first summon shows the boot flavour and arms the per-session chime", async ({ page }) => {
@@ -164,21 +167,21 @@ test("the theme command switches the theme and syncs the header toggle", async (
   await expect(page.locator('theme-toggle[theme="dark"]').first()).toBeAttached();
 });
 
-test("mobile: summoning from the drawer closes the drawer and opens the modal", async ({ page }) => {
+test("mobile: summoning from the menu closes it and opens the modal", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
 
-  // Unlock so the drawer's >_ console entry is present.
+  // Unlock so the menu's Terminal entry is present.
   await page.goto("/books/");
   await page.waitForFunction(() => localStorage.getItem("book_os:unlocked") !== null);
   await page.goto("/");
 
-  // Open the mobile drawer, then tap the summon entry.
+  // Open the menu, then tap the summon entry.
   await page.getByRole("button", { name: "Menu", exact: true }).click();
   const summon = page.locator("menu-mobile [data-terminal-summon]");
   await expect(summon).toBeVisible();
   await summon.click();
 
-  // Drawer closes; the modal opens fullscreen with focus in the input.
+  // The menu closes; the modal opens fullscreen with focus in the input.
   await expect(page.locator("menu-mobile")).not.toHaveAttribute("isopen", "");
   await expect(page.locator("terminal-overlay")).toHaveAttribute("open", "");
   await expect(page.locator("#overlay-input")).toBeFocused();

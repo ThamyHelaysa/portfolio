@@ -10,10 +10,10 @@ pageModules:
   - "/components/user-fake-id.js"
 ---
 
-{# Intro #}
-<section class="mb-24 md:mb-40">
+{# Intro. Sections below are spaced by their heading's rhythm (default.css), not per-section margins. #}
+<section>
   <div class="max-w-4xl max-sm:min-h-[50dvh]">
-    <h1 class="md:text-6xl tracking-wider" data-typewriter>
+    <h1 data-typewriter>
       Hello, <user-fakeid></user-fakeid></br>
       I'm Thamires, and I like <a class="link-glyph text-accent hover:text-accent-soft" data-scramble="hover" href="/games-that-i-may-or-may-not-play">games</a>,
       <a class="link-glyph text-accent hover:text-accent-soft" data-scramble="hover" href="/books-that-a-may-or-may-not-like">books</a> and <a class="link-glyph text-accent hover:text-accent-soft" data-scramble="hover" href="/blog">writing</a>.
@@ -23,6 +23,12 @@ pageModules:
   </div>
 
 </section>
+
+{# Selected work, as a table of contents #}
+{% include "partials/work-contents.njk" %}
+
+{# Experience, as an edition history #}
+{% include "partials/edition-history.njk" %}
 
 {# As of now #}
 {% include "partials/favorites.njk" %}

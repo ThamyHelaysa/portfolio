@@ -1,0 +1,13 @@
+---
+layout: base.njk
+mainWidth: max-w-none
+inlineStyles:
+  - "css/markdown.css"
+  - "css/book.css"
+pageModules:
+  - "/components/book-pages.js"
+---
+{#- A case is a book: this is its opening spread (pages 1 and 2). The text pages come from src/pages/work-pages.njk.
+    The case body is split at `<!-- page -->` markers by the workPages collection, so `content` is not used here. -#}
+{% set spread = collections.workPages | bookSpread(page.url, 1) %}
+{% include "partials/book-spread.njk" %}

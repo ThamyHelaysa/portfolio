@@ -11,16 +11,18 @@
        Scripts: the unlock pre-paint reveal (#80) + the page's own.
        Styles: global element styles first (they declare the cascade-layer
        order), page styles after (win intra-layer conflicts by source order),
-       fonts last. #}
+       fonts last. inlineCss: the header flower's tones (src/_data/menuFlower.js). #}
     {% import "macros/head.njk" as heads %}
     {{ heads.head({
       scripts: ["inline-terminal-unlock.js"].concat(inlineScripts or []),
-      styles: ["css/default.css"].concat(inlineStyles or []).concat(["css/fonts.css"])
+      styles: ["css/default.css"].concat(inlineStyles or []).concat(["css/fonts.css"]),
+      inlineCss: [menuFlower.css]
     }) }}
 
     <link rel="preload" href="/assets/css/menu-mobile-shadow.css" as="fetch" crossorigin>
     <link rel="preload" href="/assets/css/toggle-theme-shadow.css" as="fetch" crossorigin>
 
+    <link rel="preload" href="/assets/fonts/eb-garamond/eb-garamond-regular.woff2" as="font" type="font/woff2" crossorigin/>
     {% if hasLicensedFonts %}
     <link rel="preload" href="/assets/fonts/licensed/dreamer-culture-regular.woff2" as="font" type="font/woff2" crossorigin/>
     <link rel="preload" href="/assets/fonts/licensed/ingram-mono-regular.woff2" as="font" type="font/woff2" crossorigin/>
@@ -30,6 +32,7 @@
 
     <script type="module" src="/components/theme-toggle.js"></script>
     <script type="module" src="/components/menu-mobile.js"></script>
+    <script type="module" src="/components/menu-flower.js"></script>
     <script type="module" src="/components/terminal-summoner.js"></script>
     <script type="module" src="/components/scramble.js"></script>
 
@@ -41,15 +44,18 @@
   </head>
   <body class="font-sans dotted-bg">
     <div class="noise-fx" aria-hidden="true"></div>
-    <div class="min-h-screen selection:bg-accent selection:text-white flex flex-col">
+    <div class="{{ "h-svh" if postTitlePage else "min-h-screen" }} selection:bg-accent selection:text-white flex flex-col">
       {% include "partials/wip-banner.njk" %}
       {% include "partials/header.njk" %}
 
-      <main class="will-change-[opacity] transition grow flex flex-col w-full max-w-4xl min-h-dvh mx-auto px-6 md:px-12 py-12">
+      {#- On posts this flex item measures the space left after the banner and header. #}
+      {%- if postTitlePage %}<div class="grow min-h-0 [container-type:size]">{% endif %}
+      <main class="will-change-[opacity] transition grow flex flex-col w-full {{ mainWidth or "max-w-4xl" }} min-h-dvh mx-auto px-6 md:px-12 {{ mainSpacing or "py-12" }}">
         {{ content | safe }}
       </main>
 
       {% include "partials/footer.njk" %}
+      {%- if postTitlePage %}</div>{% endif %}
     </div>
   </body>
 </html>

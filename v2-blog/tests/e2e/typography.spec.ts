@@ -4,9 +4,8 @@ const POST = "/blog/2025/using-ngrok-to-test-some-web-things/";
 /** The header's name: the home's h1, a link home everywhere else (#256). */
 const WORDMARK = 'header:not(main *) :is(h1, a[href="/"]):not(menu-mobile *)';
 
-// One book face carries the site (#249): Dreamer Culture is only the wordmark, Ingram Mono
-// only the flower, code and the Terminal. Shadow roots and pseudo-elements aren't walked.
-test("EB Garamond sets the text; Dreamer Culture only the wordmark; Ingram Mono only the flower, code and the Terminal", async ({ page }) => {
+// Each accent face has a dedicated use. Shadow roots and pseudo-elements aren't walked.
+test("uses the reading face and reserves the accent fonts for their dedicated roles", async ({ page }) => {
   await page.goto("/work/");
   const caseUrl = await page.locator("main a[href^='/work/']:not([href='/work/'])").first().getAttribute("href");
 
@@ -20,7 +19,10 @@ test("EB Garamond sets the text; Dreamer Culture only the wordmark; Ingram Mono 
         const ownText = [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim());
         if (!ownText || el.closest("noscript, script, style, template")) continue;
         const family = getComputedStyle(el).fontFamily.split(",")[0].replace(/["']/g, "").trim();
-        const expected = el === wordmark ? "Dreamer Culture" : el.closest("menu-flower, code, pre, kbd, samp") ? "Ingram Mono" : "EB Garamond";
+        let expected = "EB Garamond";
+        if (el === wordmark) expected = "Dreamer Culture";
+        else if (el.closest(".frontispiece")) expected = "Portrait DejaVu Sans Mono";
+        else if (el.closest("menu-flower, code, pre, kbd, samp")) expected = "Ingram Mono";
         if (family !== expected) wrong.push(`${path} <${el.tagName.toLowerCase()} class="${el.getAttribute("class") ?? ""}">: ${family}, expected ${expected}`);
       }
       return wrong;

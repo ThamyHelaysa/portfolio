@@ -1,3 +1,5 @@
-{#- The portrait facing the title page: nothing while personal.info.portrait is absent. Its
-    markup comes with the portrait itself. -#}
-{%- if personal.info.portrait %}{% endif -%}
+{%- if personal.info.portrait %}
+  <div class="frontispiece" role="img" aria-label="{{ personal.info.portrait | escape }}">
+    <pre aria-hidden="true">{{ portrait.lines | join("\n") | escape }}</pre>
+  </div>
+{%- endif -%}

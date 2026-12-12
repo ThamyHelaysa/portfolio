@@ -112,7 +112,7 @@ void main() {
     return;
   }
 
-  int best = matchGlyph(ink);
+  int best = matchGlyph(ink, QUIET_INDEX);
 
   // ink-weighted color (plain average for a blank cell), snapped to the palette
   vec3 color = vec3(0.0);

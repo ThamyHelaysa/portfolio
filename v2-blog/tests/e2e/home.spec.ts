@@ -49,10 +49,12 @@ for (const { width, size } of [{ width: 1280, size: "--text-title" }, { width: 3
     await page.evaluate(() => document.fonts.ready);
 
     const parts = page.locator("main > *");
-    const imprint = parts.nth(0).locator("> *");
+    const titlePage = parts.nth(0);
+    const portrait = titlePage.getByRole("img", { name: personal.info.portrait });
+    const imprint = titlePage.locator("> p");
     const dedication = parts.nth(1);
-    // The imprint alone: an absent portrait leaves no markup.
-    await expect(imprint).toHaveText([`${personal.info.city}, ${personal.info.birthYear}`]);
+    await expect(portrait).toBeVisible();
+    await expect(imprint).toHaveText(`${personal.info.city}, ${personal.info.birthYear}`);
     await expect(dedication).toContainText("Hello, ");
     await expect(parts.nth(2)).toHaveClass("dinkus");
     await expect(page.locator("main hr.dinkus")).toHaveCount(3);
@@ -65,8 +67,10 @@ for (const { width, size } of [{ width: 1280, size: "--text-title" }, { width: 3
     for (const value of px) expect(value).toBeGreaterThan(0);
 
     const header = (await page.getByRole("banner").boundingBox())!;
-    const top = (await imprint.boundingBox())!.y;
-    expect(top - (header.y + header.height)).toBeCloseTo(space * 2, 0);
+    const oval = (await portrait.boundingBox())!;
+    const imprintTop = (await imprint.boundingBox())!.y;
+    expect(oval.y - (header.y + header.height)).toBeCloseTo(space, 0);
+    expect(imprintTop - (oval.y + oval.height)).toBeCloseTo(space, 0);
     await expect(page.locator("h1")).toHaveCSS("font-size", `${wordmark}px`);
 
     const box = (await dedication.boundingBox())!;

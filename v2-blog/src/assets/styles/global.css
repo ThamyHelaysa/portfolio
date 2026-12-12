@@ -16,7 +16,90 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@font-face {
+  font-family: "Portrait DejaVu Sans Mono";
+  src: url("/assets/fonts/dejavu-sans-mono/dejavu-mono-ascii.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+0020-007E;
+}
+
 @layer components {
+  .frontispiece {
+    --portrait-width: min(calc(var(--portrait-max-width) * 1px), var(--portrait-viewport-width));
+
+    display: grid;
+    position: relative;
+    place-content: center;
+    inline-size: var(--portrait-width);
+    block-size: calc(var(--portrait-width) * (var(--portrait-max-height) / var(--portrait-max-width)));
+    margin-inline: auto;
+    border-radius: 50%;
+    background: var(--color-gray-900);
+    color: var(--color-gray-400);
+    overflow: hidden;
+
+    @variant dark {
+      border: 1px solid var(--color-gray-400);
+      background: transparent;
+    }
+  }
+
+  .frontispiece > :is(pre, canvas, .portrait-layers) {
+    grid-area: 1 / 1 / 2 / 2;
+    inline-size: calc(var(--portrait-width) * var(--portrait-art-scale));
+  }
+
+  .frontispiece :is(pre, canvas) {
+    transition: opacity var(--portrait-fade-duration);
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  .frontispiece > pre {
+    margin: 0;
+    font-family: "Portrait DejaVu Sans Mono", monospace;
+    font-size: calc(var(--portrait-width) * var(--portrait-art-scale) / (var(--portrait-cols) * var(--portrait-advance)));
+    font-variant-ligatures: none;
+    line-height: 1;
+    white-space: pre;
+  }
+
+  .frontispiece :is(canvas, .portrait-layers) {
+    /* An in-flow canvas can resize the grid cell when its backing ratio changes. */
+    position: absolute;
+    inset: 0;
+    block-size: 100%;
+  }
+
+  .frontispiece canvas {
+    opacity: 0;
+  }
+
+  .frontispiece > .portrait-layers {
+    /* Composite the two canvases together before placing them over the oval. */
+    isolation: isolate;
+  }
+
+  .frontispiece .portrait-layers > canvas {
+    inline-size: 100%;
+  }
+
+  .frontispiece.is-coloured > pre {
+    opacity: 0;
+  }
+
+  .frontispiece.is-coloured:not(.is-lit) canvas:first-of-type,
+  .frontispiece.is-lit .portrait-light {
+    opacity: 1;
+  }
+
+  .frontispiece .portrait-light {
+    mix-blend-mode: plus-lighter;
+    pointer-events: none;
+  }
+
   .measure-column,
   .page-frame {
     max-inline-size: calc(var(--page-measure) + var(--page-gutter-narrow) * 2);

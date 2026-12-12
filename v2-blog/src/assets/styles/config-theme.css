@@ -66,7 +66,11 @@
   --catalogue-padding: 1em 1.25em;
   --catalogue-indent: 2em;
   --catalogue-leading: 1.35;
+  /* Main column (every page but /books, plus the header): text width and side padding.
+     -narrow is the padding below md (768px), --page-gutter from md up. */
   --page-measure: 37.5rem;
+  --page-gutter-narrow: 1.25rem;
+  --page-gutter: 3rem;
   --colophon-measure: 30rem;
   --part-spacing: 5.625rem;
   --part-gap: 1.5rem;

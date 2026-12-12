@@ -54,7 +54,7 @@ License: 	The WebFont(s) listed in this document must follow the YouWorkForThem
   font-family: 'EB Garamond';
   font-style: normal;
   font-weight: 400;
-  src: url('/assets/fonts/eb-garamond/eb-garamond-regular.woff2') format('woff2');
+  src: url('/assets/fonts/eb-garamond/eb-garamond-regular.woff2?v=2') format('woff2');
 }
 
 @font-face {
@@ -62,7 +62,7 @@ License: 	The WebFont(s) listed in this document must follow the YouWorkForThem
   font-family: 'EB Garamond';
   font-style: italic;
   font-weight: 400;
-  src: url('/assets/fonts/eb-garamond/eb-garamond-italic.woff2') format('woff2');
+  src: url('/assets/fonts/eb-garamond/eb-garamond-italic.woff2?v=2') format('woff2');
 }
 
 @font-face {
@@ -70,7 +70,7 @@ License: 	The WebFont(s) listed in this document must follow the YouWorkForThem
   font-family: 'EB Garamond';
   font-style: normal;
   font-weight: 600;
-  src: url('/assets/fonts/eb-garamond/eb-garamond-semibold.woff2') format('woff2');
+  src: url('/assets/fonts/eb-garamond/eb-garamond-semibold.woff2?v=2') format('woff2');
 }
 
 /* Metric-matched fallbacks: system faces resized so the swap to the webfonts

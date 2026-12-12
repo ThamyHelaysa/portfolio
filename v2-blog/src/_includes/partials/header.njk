@@ -40,7 +40,7 @@
         {%- set isCurrentPage = (page.url == link.url) %}
         <a
           href="{{ link.url }}"
-          class="{% if isCurrentPage %}pointer-events-none text-accent/50{% endif %} -translate-x-8 opacity-0 group-[[isopen]]:opacity-100 group-[[isopen]]:translate-x-0 text-2xl md:text-3xl font-serif text-accent no-underline transition-all duration-350 {{ delayMap[loop.index0] or delayMap['default'] }}"
+          class="{% if isCurrentPage %}pointer-events-none text-accent/50{% endif %} -translate-x-8 opacity-0 group-[[isopen]]:opacity-100 group-[[isopen]]:translate-x-0 px-4 md:px-0 text-2xl md:text-3xl font-serif text-accent no-underline transition-all duration-350 {{ delayMap[loop.index0] or delayMap['default'] }}"
           {% if isCurrentPage %}aria-current="page"{% endif %}
           {% if link.url.startsWith("http") %}rel="noopener noreferrer" target="_blank"{% else %}rel="internal"{% endif %}
         >{% if isCurrentPage %}☞ {% endif %}{{ link.label }}</a>
@@ -50,7 +50,7 @@
           type="button"
           data-terminal-summon
           title="Summon the Terminal (Ctrl+Shift+C)"
-          class="terminal-launch -translate-x-8 opacity-0 group-[[isopen]]:opacity-100 group-[[isopen]]:translate-x-0 text-2xl md:text-3xl font-serif text-accent transition-all duration-350 {{ delayMap[navigation.links.length] or delayMap['default'] }} items-center gap-3 cursor-pointer"
+          class="terminal-launch -translate-x-8 opacity-0 group-[[isopen]]:opacity-100 group-[[isopen]]:translate-x-0 px-4 md:px-0 text-2xl md:text-3xl font-serif text-accent transition-all duration-350 {{ delayMap[navigation.links.length] or delayMap['default'] }} items-center gap-3 cursor-pointer"
         >Terminal</button>
       </div>
 
@@ -59,9 +59,9 @@
           href="{{ personal.info.linkedin }}"
           target="_blank"
           rel="noreferrer"
-          class="py-3 text-accent/80 no-underline"
+          class="px-4 md:px-0 py-3 text-accent/80 no-underline"
         >LinkedIn &rarr;</a>
-        <div class="py-3 flex items-center gap-4 text-accent small-caps">
+        <div class="px-4 md:px-0 py-3 flex items-center gap-4 text-accent small-caps">
           <span class="text-sm opacity-50">Theme</span>
           <theme-toggle class="flex" data-template-id="theme-toggle-tmpl"></theme-toggle>
         </div>

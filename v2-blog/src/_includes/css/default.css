@@ -299,5 +299,11 @@ html.term-unlocked .terminal-launch {
   display: inline-flex;
 }
 
+table {
+  width: 100%;
+  margin-block-end: calc(var(--spacing) * 4);
+  th {text-align: left;}
+}
+
 }
 /* end @layer app */

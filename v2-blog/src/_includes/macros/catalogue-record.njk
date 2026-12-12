@@ -11,7 +11,8 @@
   {%- for label, target in {"Available at": study.live, "Also published as a post": study.fullPost} %}
     {%- set url = target | catalogueUrl(info.website) %}
     {%- if url %}
-  <p>{{ label }}: <a href="{{ url | escape }}">{{ url | replace("https://", "") | replace("http://", "") | escape }}</a></p>
+    {#- Site paths stay relative so the link works on any host (localhost, previews); the text still cites the imprint. #}
+  <p>{{ label }}: <a href="{{ (target if target.startsWith('/') else url) | escape }}">{{ url | replace("https://", "") | replace("http://", "") | escape }}</a></p>
     {%- endif %}
   {%- endfor %}
   {%- else %}

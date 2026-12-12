@@ -3,7 +3,7 @@ import { CELL_ASPECT, hexToUnit } from "./bookScene.ts";
 import type { PortraitLight } from "./portraitMotion.ts";
 import { PORTRAIT_LIT_FRAGMENT, PORTRAIT_SCREEN_FRAGMENT, PORTRAIT_VERTEX, portraitCellPass } from "./portraitShader.ts";
 
-const MAX_TILT_RADIANS = 6 * Math.PI / 180;
+const MAX_TILT_RADIANS = 10 * Math.PI / 180;
 const PERSPECTIVE_PX = 800;
 const HIGHLIGHT = "#f2cfae";
 

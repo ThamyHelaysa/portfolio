@@ -13,8 +13,9 @@ export async function mountPortraitLight(
   const photo = new Image();
   photo.src = FINE_GRID;
   const [faces] = await Promise.all([fontReady, photo.decode()]);
+  const colour = portrait.querySelector("canvas");
   const { width, height } = pre.getBoundingClientRect();
-  if (!faces.length || !pre.isConnected || !width || !height) throw new Error("Portrait art is unavailable");
+  if (!faces.length || !colour || !pre.isConnected || !width || !height) throw new Error("Portrait art is unavailable");
 
   const canvas = document.createElement("canvas");
   const dpr = Math.min(devicePixelRatio, 2);
@@ -31,7 +32,10 @@ export async function mountPortraitLight(
     gl.getExtension("WEBGL_lose_context")?.loseContext();
     throw error;
   }
-  portrait.append(canvas);
+  const layers = document.createElement("div");
+  layers.className = "portrait-layers";
+  colour.replaceWith(layers);
+  layers.append(colour, canvas);
 
   let target: PortraitLight = { x: 0.5, y: 0.5, tiltX: 0, tiltY: 0, strength: 0 };
   const current = { ...target };

@@ -1,6 +1,9 @@
 import { chromium, expect, test, type Page } from "@playwright/test";
+import sharp from "sharp";
 
 test.use({ javaScriptEnabled: false });
+
+const SWIFTSHADER_ARGS = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
 
 for (const width of [1440, 390]) {
   test(`shows the portrait without JavaScript at ${width}px`, async ({ page }) => {
@@ -152,7 +155,7 @@ test.describe("portrait hover fallbacks", () => {
 
   /** A working software WebGL2 context is still ineligible for continuous rendering. */
   test("keeps the portrait static on SwiftShader", async ({ baseURL }) => {
-    const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+    const browser = await chromium.launch({ args: SWIFTSHADER_ARGS });
     try {
       const page = await browser.newPage({ baseURL });
       const requests = portraitEffectRequests(page);
@@ -170,4 +173,71 @@ test.describe("portrait hover fallbacks", () => {
       await browser.close();
     }
   });
+});
+
+/** A cross-fade between the two drawn canvases should interpolate their brightness. */
+test("the portrait has no brightness dip during the exit fade", async ({ baseURL }) => {
+  const browser = await chromium.launch({ args: SWIFTSHADER_ARGS });
+  try {
+    const page = await browser.newPage({ baseURL, deviceScaleFactor: 2, javaScriptEnabled: true });
+    /** Lets the test render the real effect on CI's software GPU. */
+    await page.addInitScript(() => {
+      const getContext = HTMLCanvasElement.prototype.getContext;
+      const getExtension = WebGL2RenderingContext.prototype.getExtension;
+      /** Allows SwiftShader to create the WebGL2 context. */
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type, options) {
+        const settings = type === "webgl2" ? { ...options, failIfMajorPerformanceCaveat: false } : options;
+        return Reflect.apply(getContext, this, [type, settings]);
+      } as typeof getContext;
+      /** Hides the renderer identity from the hardware probe. */
+      WebGL2RenderingContext.prototype.getExtension = function (this: WebGL2RenderingContext, name: string) {
+        return name === "WEBGL_debug_renderer_info" ? null : Reflect.apply(getExtension, this, [name]);
+      } as typeof getExtension;
+    });
+    await page.goto("/");
+    const portrait = page.locator(".frontispiece");
+    await expect(portrait.locator("canvas").first()).toHaveCSS("opacity", "1");
+    await portrait.hover();
+    await expect(portrait.locator(".portrait-light")).toHaveCSS("opacity", "1");
+
+    /** Captures the exit transitions so screenshots can sample exact points in the fade. */
+    const fades = await portrait.evaluateHandle((element) => {
+      const transitions: Animation[] = [];
+      /** Pauses both canvas fades as soon as the shader hands off to the static art. */
+      const observer = new MutationObserver(() => {
+        if (element.classList.contains("is-lit")) return;
+        observer.disconnect();
+        for (const layer of element.querySelectorAll("canvas")) {
+          for (const transition of layer.getAnimations()) {
+            transition.pause();
+            transitions.push(transition);
+          }
+        }
+      });
+      observer.observe(element, { attributeFilter: ["class"] });
+      return transitions;
+    });
+    await page.mouse.move(0, 0);
+    await expect(portrait).not.toHaveClass(/\bis-lit\b/);
+
+    /** Reads the mean red channel in the same portrait at each transition point. */
+    async function brightness(progress: number): Promise<number> {
+      /** Seeks both paused CSS opacity transitions to the same time. */
+      await fades.evaluate((transitions, fraction) => {
+        if (transitions.length !== 2) throw new Error("Both portrait layers must fade");
+        for (const transition of transitions) {
+          transition.currentTime = Number(transition.effect?.getTiming().duration) * fraction;
+        }
+      }, progress);
+      const { channels } = await sharp(await portrait.screenshot()).stats();
+      return channels[0].mean;
+    }
+    const before = await brightness(0);
+    const midpoint = await brightness(0.293); // CSS ease reaches 50% opacity here.
+    const after = await brightness(1);
+    expect(Math.abs(midpoint - (before + after) / 2)).toBeLessThan(1.5);
+    await fades.dispose();
+  } finally {
+    await browser.close();
+  }
 });

@@ -75,8 +75,17 @@
     opacity: 0;
   }
 
-  .frontispiece.is-coloured > canvas {
+  .frontispiece.is-coloured > canvas:first-of-type,
+  .frontispiece.is-lit > .portrait-light {
     opacity: 1;
+  }
+
+  .frontispiece.is-lit > canvas:first-of-type {
+    opacity: 0;
+  }
+
+  .frontispiece > .portrait-light {
+    pointer-events: none;
   }
 
   .measure-column,

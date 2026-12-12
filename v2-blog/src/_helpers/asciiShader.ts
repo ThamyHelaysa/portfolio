@@ -50,15 +50,15 @@ float inkOf(float L) {
   return pow(uLevels.z > 0.5 ? 1.0 - level : level, INK_GAMMA);
 }
 
-// glyph index for a cell's 3×3 ink (top row first); QUIET_INDEX when no sub-sample reaches QUIET_INK
-int matchGlyph(float ink[9]) {
+// Glyph index for 3×3 ink (top row first), or the caller's background index for quiet cells.
+int matchGlyph(float ink[9], int backgroundIndex) {
   float inkMax = 0.0;
   float inkSum = 0.0;
   for (int i = 0; i < 9; i++) {
     inkMax = max(inkMax, ink[i]);
     inkSum += ink[i];
   }
-  if (inkMax < QUIET_INK) return QUIET_INDEX;
+  if (inkMax < QUIET_INK) return backgroundIndex;
   float inkMean = inkSum / 9.0;
   int best = QUIET_INDEX;
   float bestDistance = 1e9;

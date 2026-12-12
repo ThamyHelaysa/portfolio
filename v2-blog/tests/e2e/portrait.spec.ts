@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { chromium, expect, test, type Page } from "@playwright/test";
 
 test.use({ javaScriptEnabled: false });
 
@@ -86,4 +86,88 @@ test.describe("portrait in colour", () => {
       await expect(portrait.locator("canvas")).toHaveCSS("opacity", "0");
     });
   }
+});
+
+/** Records any fetch of the lazy effect or its source pixels. */
+function portraitEffectRequests(page: Page): string[] {
+  const requests: string[] = [];
+  /** Records the request even if the browser hasn't loaded the resource yet. */
+  page.on("request", (request) => {
+    if (/\/(?:portrait-light\.js|portrait\/sub\.png)$/.test(request.url())) requests.push(request.url());
+  });
+  return requests;
+}
+
+/** Lets the browser deliver hover work and verifies the static layer stayed visible. */
+async function expectStaticPortrait(page: Page, requests: string[]): Promise<void> {
+  /** Gives queued imports and a possible first animation frame time to run. */
+  await page.evaluate(() => new Promise<void>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  }));
+  const portrait = page.locator(".frontispiece");
+  await expect(portrait.locator("canvas")).toHaveCount(1);
+  await expect(portrait.locator("canvas")).toHaveCSS("opacity", "1");
+  expect(requests).toEqual([]);
+}
+
+test.describe("portrait hover fallbacks", () => {
+  test.use({ javaScriptEnabled: true });
+
+  /** Reduced motion must keep the colour canvas even over a fine pointer. */
+  test("keeps the portrait static with reduced motion", async ({ page }) => {
+    const requests = portraitEffectRequests(page);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await page.locator(".frontispiece").hover();
+    await expectStaticPortrait(page, requests);
+  });
+
+  /** A missing WebGL2 context never needs the effect's code or photo. */
+  test("keeps the portrait static without WebGL2", async ({ page }) => {
+    const requests = portraitEffectRequests(page);
+    /** Makes WebGL2 unavailable while preserving the static canvas's 2D context. */
+    await page.addInitScript(() => {
+      const getContext = HTMLCanvasElement.prototype.getContext;
+      /** Blocks GPU contexts only. */
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type, options) {
+        return type === "webgl2" ? null : Reflect.apply(getContext, this, [type, options]);
+      } as typeof getContext;
+    });
+    await page.goto("/");
+    await page.locator(".frontispiece").hover();
+    await expectStaticPortrait(page, requests);
+  });
+
+  test.describe("touch", () => {
+    test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+    /** Tapping the oval must leave the static art in place. */
+    test("keeps the portrait static on touch", async ({ page }) => {
+      const requests = portraitEffectRequests(page);
+      await page.goto("/");
+      await page.locator(".frontispiece").tap();
+      await expectStaticPortrait(page, requests);
+    });
+  });
+
+  /** A working software WebGL2 context is still ineligible for continuous rendering. */
+  test("keeps the portrait static on SwiftShader", async ({ baseURL }) => {
+    const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+    try {
+      const page = await browser.newPage({ baseURL });
+      const requests = portraitEffectRequests(page);
+      await page.goto("/");
+      /** Confirms the browser was actually launched with software WebGL2. */
+      const renderer = await page.evaluate(() => {
+        const gl = document.createElement("canvas").getContext("webgl2");
+        const info = gl?.getExtension("WEBGL_debug_renderer_info");
+        return info && gl?.getParameter(info.UNMASKED_RENDERER_WEBGL);
+      });
+      expect(renderer).toMatch(/swiftshader/i);
+      await page.locator(".frontispiece").hover();
+      await expectStaticPortrait(page, requests);
+    } finally {
+      await browser.close();
+    }
+  });
 });

@@ -1,0 +1,182 @@
+import { GLYPH_GRID, type InkLevels } from "./asciiShapes.ts";
+import { CELL_ASPECT, hexToUnit } from "./bookScene.ts";
+import type { PortraitLight } from "./portraitMotion.ts";
+import { PORTRAIT_LIT_FRAGMENT, PORTRAIT_SCREEN_FRAGMENT, PORTRAIT_VERTEX, portraitCellPass } from "./portraitShader.ts";
+
+const MAX_TILT_RADIANS = 6 * Math.PI / 180;
+const PERSPECTIVE_PX = 800;
+const HIGHLIGHT = "#f2cfae";
+
+export interface PortraitArt {
+  cols: number;
+  rows: number;
+  palette: string[];
+  levels: InkLevels;
+}
+
+/** Compiles one shader and reports the driver error when it fails. */
+function compile(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
+  const shader = gl.createShader(type);
+  if (!shader) throw new Error("Could not allocate a portrait shader");
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) ?? "Portrait shader failed");
+  return shader;
+}
+
+/** Links a fullscreen pass and releases its fragment shader after linking. */
+function link(gl: WebGL2RenderingContext, vertex: WebGLShader, source: string): WebGLProgram {
+  const program = gl.createProgram();
+  if (!program) throw new Error("Could not allocate a portrait program");
+  const fragment = compile(gl, gl.FRAGMENT_SHADER, source);
+  gl.attachShader(program, vertex);
+  gl.attachShader(program, fragment);
+  gl.linkProgram(program);
+  gl.detachShader(program, fragment);
+  gl.deleteShader(fragment);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? "Portrait program failed");
+  return program;
+}
+
+/** Binds a single-level, edge-clamped texture to its own unit for the three passes. */
+function texture(gl: WebGL2RenderingContext, unit: number, filter: number): WebGLTexture {
+  const tex = gl.createTexture();
+  if (!tex) throw new Error("Could not allocate a portrait texture");
+  gl.activeTexture(gl.TEXTURE0 + unit);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return tex;
+}
+
+/** Attaches one or more textures as the outputs of a pass. */
+function framebuffer(gl: WebGL2RenderingContext, textures: WebGLTexture[]): WebGLFramebuffer {
+  const target = gl.createFramebuffer();
+  if (!target) throw new Error("Could not allocate a portrait framebuffer");
+  gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+  const attachments: number[] = [];
+  for (const [index, tex] of textures.entries()) {
+    const attachment = gl.COLOR_ATTACHMENT0 + index;
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, attachment, gl.TEXTURE_2D, tex, 0);
+    attachments.push(attachment);
+  }
+  gl.drawBuffers(attachments);
+  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+    throw new Error("Portrait framebuffer is incomplete");
+  }
+  return target;
+}
+
+/** Renders the same DejaVu glyphs as the static art into device-sized atlas tiles. */
+function glyphAtlas(chars: string, fontFamily: string, width: number, height: number): HTMLCanvasElement {
+  const atlas = document.createElement("canvas");
+  atlas.width = width * chars.length;
+  atlas.height = height;
+  const ctx = atlas.getContext("2d");
+  if (!ctx) throw new Error("Could not draw the portrait glyph atlas");
+  ctx.font = `${height}px ${fontFamily}`;
+  ctx.fillStyle = "#fff";
+  const { fontBoundingBoxAscent: ascent, fontBoundingBoxDescent: descent } = ctx.measureText("@");
+  const baseline = (height + ascent - descent) / 2;
+  for (let index = 0; index < chars.length; index++) {
+    const x = index * width;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x, 0, width, height);
+    ctx.clip();
+    ctx.fillText(chars[index], x, baseline);
+    ctx.restore();
+  }
+  return atlas;
+}
+
+/** Builds the three passes and returns the draw function for one light state. */
+export function createPortraitRenderer(
+  gl: WebGL2RenderingContext,
+  { cols, rows, palette, levels }: PortraitArt,
+  photo: HTMLImageElement,
+  fontFamily: string,
+  ovalHeight: number,
+): (light: PortraitLight) => void {
+  const subWidth = cols * GLYPH_GRID;
+  const subHeight = rows * GLYPH_GRID;
+  if (!gl.getExtension("EXT_color_buffer_float") || photo.naturalWidth !== subWidth || photo.naturalHeight !== subHeight) {
+    throw new Error("Portrait needs float targets and a fine grid matching the art");
+  }
+  const width = gl.drawingBufferWidth;
+  const height = gl.drawingBufferHeight;
+  const cellWidth = Math.max(1, Math.round(width / cols));
+  const cellHeight = Math.max(1, Math.round(height / rows));
+  const { fragment, tables } = portraitCellPass(palette);
+  const vertex = compile(gl, gl.VERTEX_SHADER, PORTRAIT_VERTEX);
+  const lit = link(gl, vertex, PORTRAIT_LIT_FRAGMENT);
+  const cell = link(gl, vertex, fragment);
+  const screen = link(gl, vertex, PORTRAIT_SCREEN_FRAGMENT);
+  for (const program of [lit, cell, screen]) gl.detachShader(program, vertex);
+  gl.deleteShader(vertex);
+
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  texture(gl, 0, gl.LINEAR);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, photo);
+  const litTextures: WebGLTexture[] = [];
+  for (const unit of [1, 2]) {
+    litTextures.push(texture(gl, unit, gl.NEAREST));
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32F, subWidth, subHeight);
+  }
+  const litTarget = framebuffer(gl, litTextures);
+  const cellTexture = texture(gl, 3, gl.NEAREST);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, cols, rows);
+  const cellTarget = framebuffer(gl, [cellTexture]);
+  texture(gl, 4, gl.LINEAR);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, glyphAtlas(tables.chars, fontFamily, cellWidth, cellHeight));
+
+  gl.useProgram(lit);
+  gl.uniform1i(gl.getUniformLocation(lit, "tPhoto"), 0);
+  gl.uniform2f(gl.getUniformLocation(lit, "uGrid"), cols, rows);
+  gl.uniform1f(gl.getUniformLocation(lit, "uAspect"), cols * CELL_ASPECT / rows);
+  gl.uniform1f(gl.getUniformLocation(lit, "uDistance"), PERSPECTIVE_PX / ovalHeight);
+  const lightPosition = gl.getUniformLocation(lit, "uLight");
+  const strength = gl.getUniformLocation(lit, "uStrength");
+  const tilt = gl.getUniformLocation(lit, "uTilt");
+  const rotation = gl.getUniformLocation(lit, "uRotation");
+
+  gl.useProgram(cell);
+  gl.uniform1i(gl.getUniformLocation(cell, "tLit"), 1);
+  gl.uniform1i(gl.getUniformLocation(cell, "tUnlit"), 2);
+  gl.uniform3f(gl.getUniformLocation(cell, "uLevels"), levels.lo, levels.hi, Number(levels.paper));
+  gl.uniform3fv(gl.getUniformLocation(cell, "uShapes[0]"), tables.shapes.flat());
+  gl.uniform3fv(gl.getUniformLocation(cell, "uPaletteLab[0]"), tables.paletteLab.flat());
+  gl.uniform3fv(gl.getUniformLocation(cell, "uPaletteDisplay[0]"), tables.paletteDisplay.flat());
+  gl.uniform1i(gl.getUniformLocation(cell, "uPaletteSize"), tables.paletteSize);
+  gl.uniform3f(gl.getUniformLocation(cell, "uHighlight"), ...hexToUnit(HIGHLIGHT));
+
+  gl.useProgram(screen);
+  gl.uniform1i(gl.getUniformLocation(screen, "tCells"), 3);
+  gl.uniform1i(gl.getUniformLocation(screen, "tAtlas"), 4);
+  gl.uniform1f(gl.getUniformLocation(screen, "uAtlasCellWidth"), cellWidth);
+
+  /** Draws the lit and unlit grids, matches the cells, then draws the glyphs. */
+  return function render(light): void {
+    gl.useProgram(lit);
+    const angle = MAX_TILT_RADIANS * light.strength;
+    gl.uniform2f(lightPosition, light.x, light.y);
+    gl.uniform1f(strength, light.strength);
+    gl.uniform2f(tilt, light.tiltX, light.tiltY);
+    gl.uniform2f(rotation, -light.tiltY * angle, light.tiltX * angle);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, litTarget);
+    gl.viewport(0, 0, subWidth, subHeight);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    gl.useProgram(cell);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, cellTarget);
+    gl.viewport(0, 0, cols, rows);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    gl.useProgram(screen);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, width, height);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+}

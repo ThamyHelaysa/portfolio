@@ -1,3 +1,42 @@
+import type { PortraitArt } from "../_helpers/portraitRenderer.ts";
+import { hasHardwareWebgl2 } from "../_helpers/webgl.ts";
+
+/** Loads the effect once on eligible hover and keeps the latest pointer while it loads. */
+function enablePortraitLight(portrait: Element, pre: HTMLPreElement, art: PortraitArt, fontReady: Promise<FontFace[]>): void {
+  const media = matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
+  const listeners = new AbortController();
+  let latest: PointerEvent | null = null;
+  let aim: ((pointer: PointerEvent | null) => void) | undefined;
+  let loading = false;
+
+  /** Hands pointer tracking to the renderer once its module and assets are ready. */
+  async function load(): Promise<void> {
+    loading = true;
+    if (!hasHardwareWebgl2()) return listeners.abort();
+    try {
+      const url = "/components/portrait-light.js";
+      const { mountPortraitLight } = await import(url) as typeof import("./portrait-light.ts");
+      aim = await mountPortraitLight(portrait, pre, art, fontReady);
+      aim(media.matches ? latest : null);
+    } catch {
+      listeners.abort();
+    }
+  }
+
+  /** Ignores touch and keeps the target current even during the first import. */
+  function track(event: Event): void {
+    const pointer = event as PointerEvent;
+    if (pointer.pointerType === "touch") return;
+    latest = media.matches && event.type !== "pointerleave" ? pointer : null;
+    if (aim) aim(latest);
+    else if (latest && !loading) void load();
+  }
+
+  for (const type of ["pointerenter", "pointermove", "pointerleave"]) {
+    portrait.addEventListener(type, track, { passive: true, signal: listeners.signal });
+  }
+}
+
 /** Draws the frontispiece once its font is ready and again when its pixel size changes. */
 async function colourPortrait(): Promise<void> {
   const portrait = document.querySelector(".frontispiece");
@@ -8,10 +47,12 @@ async function colourPortrait(): Promise<void> {
   const ctx = canvas?.getContext("2d");
   if (!portrait || !pre || !text?.textContent || !canvas || !data || !ctx) return;
 
-  const [palette, colours] = JSON.parse(data) as [string[], string[]];
+  const [palette, colours, levels] = JSON.parse(data) as [string[], string[], PortraitArt["levels"]];
   const lines = text.textContent.split("\n");
   const { fontSize, fontFamily } = window.getComputedStyle(pre);
-  const faces = await document.fonts.load(`${fontSize} ${fontFamily}`, "@");
+  const fontReady = document.fonts.load(`${fontSize} ${fontFamily}`, "@");
+  enablePortraitLight(portrait, pre, { cols: lines[0].length, rows: lines.length, palette, levels }, fontReady);
+  const faces = await fontReady;
   if (!faces.length || !pre.isConnected) return;
 
   const firstLine = document.createRange();

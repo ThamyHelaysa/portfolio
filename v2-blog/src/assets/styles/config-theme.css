@@ -69,6 +69,7 @@
   --portrait-art-scale: 0.9077;
   --portrait-cols: 72;
   --portrait-advance: 0.602;
+  --portrait-fade-duration: 160ms;
   --subtitle-measure: 40ch;
   --catalogue-measure: 34rem;
   --catalogue-padding: 1em 1.25em;

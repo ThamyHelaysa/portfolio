@@ -91,6 +91,55 @@ test.describe("portrait in colour", () => {
   }
 });
 
+test.describe("portrait row spacing", () => {
+  test.use({ javaScriptEnabled: true, viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+
+  /** Measures row spacing with repeated glyphs so shape differences can't skew it. */
+  test("keeps the resting glyphs evenly spaced at 1×", async ({ page }) => {
+    const ready = Promise.withResolvers<void>();
+    /** Holds the renderer until the repeated glyphs are in place. */
+    await page.route("**/portrait-canvas.js", async (route) => {
+      await ready.promise;
+      await route.continue();
+    });
+    await page.goto("/", { waitUntil: "commit" });
+    const portrait = page.locator(".frontispiece");
+    /** Replaces the art with one glyph so each row has the same vertical profile. */
+    const rows = await portrait.locator("pre").evaluate((pre) => {
+      const lines = pre.textContent!.split("\n");
+      /** Keeps each row's original columns and line breaks. */
+      pre.textContent = lines.map((line) => "@".repeat(line.length)).join("\n");
+      return lines.length;
+    });
+    ready.resolve();
+    const canvas = portrait.locator("canvas");
+    await expect(canvas).toHaveCSS("opacity", "1");
+
+    /** Compares the centre of the painted ink in each row with the ideal pitch. */
+    const spacingError = await canvas.evaluate((layer: HTMLCanvasElement, rowCount) => {
+      const { width, height } = layer;
+      const { data } = layer.getContext("2d")!.getImageData(0, 0, width, height);
+      const pitch = height / rowCount;
+      let previous = 0, squaredError = 0;
+      for (let row = 0; row < rowCount; row++) {
+        let ink = 0, weighted = 0;
+        for (let y = Math.round(row * pitch); y < Math.round((row + 1) * pitch); y++) {
+          for (let x = 0; x < width; x++) {
+            const alpha = data[(y * width + x) * 4 + 3];
+            ink += alpha;
+            weighted += y * alpha;
+          }
+        }
+        const centre = weighted / ink;
+        if (row) squaredError += (centre - previous - pitch) ** 2;
+        previous = centre;
+      }
+      return Math.sqrt(squaredError / (rowCount - 1));
+    }, rows);
+    expect(spacingError).toBeLessThan(0.2);
+  });
+});
+
 /** Records any fetch of the lazy effect or its source pixels. */
 function portraitEffectRequests(page: Page): string[] {
   const requests: string[] = [];

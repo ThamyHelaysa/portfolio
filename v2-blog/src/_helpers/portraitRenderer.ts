@@ -1,6 +1,7 @@
 import { GLYPH_GRID, type InkLevels } from "./asciiShapes.ts";
 import { CELL_ASPECT, hexToUnit } from "./bookScene.ts";
 import type { PortraitLight } from "./portraitMotion.ts";
+import { paintPortraitRows } from "./portraitRows.ts";
 import { ATLAS_PHASES, PORTRAIT_LIT_FRAGMENT, PORTRAIT_SCREEN_FRAGMENT, PORTRAIT_VERTEX, portraitCellPass } from "./portraitShader.ts";
 
 const MAX_TILT_RADIANS = 10 * Math.PI / 180;
@@ -91,24 +92,29 @@ function glyphAtlas(
   atlas.height = tileHeight * ATLAS_PHASES;
   const ctx = atlas.getContext("2d");
   if (!ctx) throw new Error("Could not draw the portrait glyph atlas");
-  ctx.font = font;
-  ctx.fillStyle = "#fff";
-  const baseline = lineTop + ctx.measureText("@").fontBoundingBoxAscent;
-  for (let index = 0; index < chars.length; index++) {
-    for (let phaseY = 0; phaseY < ATLAS_PHASES; phaseY++) {
-      for (let phaseX = 0; phaseX < ATLAS_PHASES; phaseX++) {
-        const x = (index * ATLAS_PHASES + phaseX) * tileWidth;
-        const y = phaseY * tileHeight;
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(x, y, tileWidth, tileHeight);
-        ctx.clip();
-        ctx.setTransform(scaleX, 0, 0, scaleY, x + phaseX / ATLAS_PHASES, y + phaseY / ATLAS_PHASES);
-        ctx.fillText(chars[index], 0, baseline);
-        ctx.restore();
+  /** Paints each glyph phase with the same vertical sampling as the static canvas. */
+  const painted = paintPortraitRows(ctx, (raster) => {
+    raster.font = font;
+    raster.fillStyle = "#fff";
+    const baseline = lineTop + raster.measureText("@").fontBoundingBoxAscent;
+    for (let index = 0; index < chars.length; index++) {
+      for (let phaseY = 0; phaseY < ATLAS_PHASES; phaseY++) {
+        for (let phaseX = 0; phaseX < ATLAS_PHASES; phaseX++) {
+          const x = (index * ATLAS_PHASES + phaseX) * tileWidth;
+          const y = phaseY * tileHeight;
+          raster.save();
+          raster.beginPath();
+          raster.rect(x, y, tileWidth, tileHeight);
+          raster.clip();
+          raster.translate(x + phaseX / ATLAS_PHASES, y + phaseY / ATLAS_PHASES);
+          raster.scale(scaleX, scaleY);
+          raster.fillText(chars[index], 0, baseline);
+          raster.restore();
+        }
       }
     }
-  }
+  });
+  if (!painted) throw new Error("Could not sample the portrait glyph atlas");
   return atlas;
 }
 

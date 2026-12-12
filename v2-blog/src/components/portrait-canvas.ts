@@ -1,4 +1,5 @@
 import type { PortraitArt, PortraitTextLayout } from "../_helpers/portraitRenderer.ts";
+import { paintPortraitRows } from "../_helpers/portraitRows.ts";
 import { hasHardwareWebgl2 } from "../_helpers/webgl.ts";
 
 /** Loads the effect once on eligible hover and keeps the latest pointer while it loads. */
@@ -82,29 +83,32 @@ async function colourPortrait(): Promise<void> {
     const lineHeight = height / lines.length;
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
-    ctx.scale(canvas.width / width, canvas.height / height);
-    ctx.font = font;
-    const metrics = ctx.measureText("@");
-    ctx.letterSpacing = `${advance - metrics.width}px`;
-    const baseline = lineTop + metrics.fontBoundingBoxAscent;
+    /** Draws the colour runs at the shared glyph pitch and baseline. */
+    const painted = paintPortraitRows(ctx, (raster) => {
+      raster.scale(canvas.width / width, canvas.height / height);
+      raster.font = font;
+      const metrics = raster.measureText("@");
+      raster.letterSpacing = `${advance - metrics.width}px`;
+      const baseline = lineTop + metrics.fontBoundingBoxAscent;
 
-    for (const [row, line] of lines.entries()) {
-      const inks = colours[row];
-      for (let start = 0; start < line.length;) {
-        if (line[start] === " ") {
-          start++;
-          continue;
+      for (const [row, line] of lines.entries()) {
+        const inks = colours[row];
+        for (let start = 0; start < line.length;) {
+          if (line[start] === " ") {
+            start++;
+            continue;
+          }
+          const ink = inks[start];
+          let end = start + 1;
+          while (end < line.length && (inks[end] === ink || line[end] === " ")) end++;
+          raster.fillStyle = palette[Number(ink)];
+          raster.fillText(line.slice(start, end).trimEnd(), start * advance, row * lineHeight + baseline);
+          start = end;
         }
-        const ink = inks[start];
-        let end = start + 1;
-        while (end < line.length && (inks[end] === ink || line[end] === " ")) end++;
-        ctx.fillStyle = palette[Number(ink)];
-        ctx.fillText(line.slice(start, end).trimEnd(), start * advance, row * lineHeight + baseline);
-        start = end;
       }
-    }
+    });
 
-    portrait.classList.add("is-coloured");
+    portrait.classList.toggle("is-coloured", painted);
   });
   observer.observe(pre, {
     box: "devicePixelContentBoxSize" in ResizeObserverEntry.prototype ? "device-pixel-content-box" : "content-box",

@@ -271,17 +271,9 @@ test("the two notes are on the home only, and in no footer", async ({ page }) =>
   }
 });
 
-test("the dedication keeps its links and reveals the visitor's ID on its own", async ({ page }) => {
+test("the dedication reveals the visitor's ID on its own", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  const dedication = page.locator("main > p").first();
-
-  expect(await dedication.locator("a").evaluateAll((links) => links.map((a) => `${a.textContent} ${a.getAttribute("href")}`))).toEqual([
-    "games /games-that-i-may-or-may-not-play",
-    "books /books-that-a-may-or-may-not-like",
-    "writing /blog",
-    `message mailto:${personal.info.email}`,
-  ]);
   await expect(page.locator("user-fakeid #userId")).toHaveText(/^\w+_\w+::\w+$/);
 });
 

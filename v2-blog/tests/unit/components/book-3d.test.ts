@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { Book3d, hasHardwareWebgl2 } from "../../../src/components/book-3d.ts";
+import { hasHardwareWebgl2 } from "../../../src/_helpers/webgl.ts";
+import { Book3d } from "../../../src/components/book-3d.ts";
 
 const ART = {
   id: "105",

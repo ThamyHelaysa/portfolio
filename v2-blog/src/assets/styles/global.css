@@ -28,7 +28,8 @@
     --portrait-width: min(calc(var(--portrait-max-width) * 1px), var(--portrait-viewport-width));
 
     display: grid;
-    place-items: center;
+    position: relative;
+    place-content: center;
     inline-size: var(--portrait-width);
     block-size: calc(var(--portrait-width) * (var(--portrait-max-height) / var(--portrait-max-width)));
     margin-inline: auto;
@@ -43,14 +44,39 @@
     }
   }
 
-  .frontispiece > pre {
+  .frontispiece > :is(pre, canvas) {
+    grid-area: 1 / 1 / 2 / 2;
     inline-size: calc(var(--portrait-width) * var(--portrait-art-scale));
+    transition: opacity var(--portrait-fade-duration);
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  .frontispiece > pre {
     margin: 0;
     font-family: "Portrait DejaVu Sans Mono", monospace;
     font-size: calc(var(--portrait-width) * var(--portrait-art-scale) / (var(--portrait-cols) * var(--portrait-advance)));
     font-variant-ligatures: none;
     line-height: 1;
     white-space: pre;
+  }
+
+  .frontispiece > canvas {
+    /* An in-flow canvas can resize the grid cell when its backing ratio changes. */
+    position: absolute;
+    inset: 0;
+    block-size: 100%;
+    opacity: 0;
+  }
+
+  .frontispiece.is-coloured > pre {
+    opacity: 0;
+  }
+
+  .frontispiece.is-coloured > canvas {
+    opacity: 1;
   }
 
   .measure-column,

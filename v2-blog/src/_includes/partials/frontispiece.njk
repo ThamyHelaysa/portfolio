@@ -1,5 +1,7 @@
 {%- if personal.info.portrait %}
   <div class="frontispiece" role="img" aria-label="{{ personal.info.portrait | escape }}">
     <pre aria-hidden="true">{{ portrait.lines | join("\n") | escape }}</pre>
+    <canvas aria-hidden="true"></canvas>
+    <script type="application/json" id="portrait-colours">{{ portrait.colourData | safe }}</script>
   </div>
 {%- endif -%}

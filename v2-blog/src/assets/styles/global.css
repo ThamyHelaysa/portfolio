@@ -16,7 +16,43 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@font-face {
+  font-family: "Portrait DejaVu Sans Mono";
+  src: url("/assets/fonts/dejavu-sans-mono/dejavu-mono-ascii.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+0020-007E;
+}
+
 @layer components {
+  .frontispiece {
+    --portrait-width: min(calc(var(--portrait-max-width) * 1px), var(--portrait-viewport-width));
+
+    display: grid;
+    place-items: center;
+    inline-size: var(--portrait-width);
+    block-size: calc(var(--portrait-width) * (var(--portrait-max-height) / var(--portrait-max-width)));
+    margin-inline: auto;
+    border-radius: 50%;
+    background: var(--color-gray-900);
+    color: var(--color-gray-400);
+    overflow: hidden;
+
+    @variant dark {
+      border: 1px solid var(--color-gray-400);
+      background: transparent;
+    }
+  }
+
+  .frontispiece > pre {
+    inline-size: calc(var(--portrait-width) * var(--portrait-art-scale));
+    margin: 0;
+    font-family: "Portrait DejaVu Sans Mono", monospace;
+    font-size: calc(var(--portrait-width) * var(--portrait-art-scale) / (var(--portrait-cols) * var(--portrait-advance)));
+    font-variant-ligatures: none;
+    line-height: 1;
+    white-space: pre;
+  }
+
   .measure-column,
   .page-frame {
     max-inline-size: calc(var(--page-measure) + var(--page-gutter-narrow) * 2);

@@ -61,6 +61,14 @@
    when nothing Tailwind compiles uses them: default.css (inline, never compiled) reads them. */
 @theme static {
   --title-page-limit: 60rem;
+  /* Frontispiece geometry. The generator and CSS metrics are checked together
+     by tests/unit/scripts/portrait.test.ts. */
+  --portrait-max-width: 260;
+  --portrait-max-height: 418;
+  --portrait-viewport-width: 62vw;
+  --portrait-art-scale: 0.9077;
+  --portrait-cols: 72;
+  --portrait-advance: 0.602;
   --subtitle-measure: 40ch;
   --catalogue-measure: 34rem;
   --catalogue-padding: 1em 1.25em;

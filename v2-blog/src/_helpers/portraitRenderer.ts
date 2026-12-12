@@ -1,7 +1,7 @@
 import { GLYPH_GRID, type InkLevels } from "./asciiShapes.ts";
 import { CELL_ASPECT, hexToUnit } from "./bookScene.ts";
 import type { PortraitLight } from "./portraitMotion.ts";
-import { PORTRAIT_LIT_FRAGMENT, PORTRAIT_SCREEN_FRAGMENT, PORTRAIT_VERTEX, portraitCellPass } from "./portraitShader.ts";
+import { ATLAS_PHASES, PORTRAIT_LIT_FRAGMENT, PORTRAIT_SCREEN_FRAGMENT, PORTRAIT_VERTEX, portraitCellPass } from "./portraitShader.ts";
 
 const MAX_TILT_RADIANS = 10 * Math.PI / 180;
 const PERSPECTIVE_PX = 800;
@@ -12,6 +12,14 @@ export interface PortraitArt {
   rows: number;
   palette: string[];
   levels: InkLevels;
+}
+
+export interface PortraitTextLayout {
+  width: number;
+  height: number;
+  font: string;
+  advance: number;
+  lineTop: number;
 }
 
 /** Compiles one shader and reports the driver error when it fails. */
@@ -69,25 +77,37 @@ function framebuffer(gl: WebGL2RenderingContext, textures: WebGLTexture[]): WebG
   return target;
 }
 
-/** Renders the same DejaVu glyphs as the static art into device-sized atlas tiles. */
-function glyphAtlas(chars: string, fontFamily: string, width: number, height: number): HTMLCanvasElement {
+/** Rasterizes the shared font at fractional device-pixel offsets for direct texel reads. */
+function glyphAtlas(
+  chars: string,
+  { font, lineTop }: PortraitTextLayout,
+  scaleX: number,
+  scaleY: number,
+  tileWidth: number,
+  tileHeight: number,
+): HTMLCanvasElement {
   const atlas = document.createElement("canvas");
-  atlas.width = width * chars.length;
-  atlas.height = height;
+  atlas.width = tileWidth * chars.length * ATLAS_PHASES;
+  atlas.height = tileHeight * ATLAS_PHASES;
   const ctx = atlas.getContext("2d");
   if (!ctx) throw new Error("Could not draw the portrait glyph atlas");
-  ctx.font = `${height}px ${fontFamily}`;
+  ctx.font = font;
   ctx.fillStyle = "#fff";
-  const { fontBoundingBoxAscent: ascent, fontBoundingBoxDescent: descent } = ctx.measureText("@");
-  const baseline = (height + ascent - descent) / 2;
+  const baseline = lineTop + ctx.measureText("@").fontBoundingBoxAscent;
   for (let index = 0; index < chars.length; index++) {
-    const x = index * width;
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(x, 0, width, height);
-    ctx.clip();
-    ctx.fillText(chars[index], x, baseline);
-    ctx.restore();
+    for (let phaseY = 0; phaseY < ATLAS_PHASES; phaseY++) {
+      for (let phaseX = 0; phaseX < ATLAS_PHASES; phaseX++) {
+        const x = (index * ATLAS_PHASES + phaseX) * tileWidth;
+        const y = phaseY * tileHeight;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x, y, tileWidth, tileHeight);
+        ctx.clip();
+        ctx.setTransform(scaleX, 0, 0, scaleY, x + phaseX / ATLAS_PHASES, y + phaseY / ATLAS_PHASES);
+        ctx.fillText(chars[index], 0, baseline);
+        ctx.restore();
+      }
+    }
   }
   return atlas;
 }
@@ -97,7 +117,7 @@ export function createPortraitRenderer(
   gl: WebGL2RenderingContext,
   { cols, rows, palette, levels }: PortraitArt,
   photo: HTMLImageElement,
-  fontFamily: string,
+  layout: PortraitTextLayout,
   ovalHeight: number,
 ): (light: PortraitLight) => void {
   const subWidth = cols * GLYPH_GRID;
@@ -107,8 +127,12 @@ export function createPortraitRenderer(
   }
   const width = gl.drawingBufferWidth;
   const height = gl.drawingBufferHeight;
-  const cellWidth = Math.max(1, Math.round(width / cols));
-  const cellHeight = Math.max(1, Math.round(height / rows));
+  const scaleX = width / layout.width;
+  const scaleY = height / layout.height;
+  const cellWidth = layout.advance * scaleX;
+  const cellHeight = height / rows;
+  const tileWidth = Math.ceil(cellWidth) + 1;
+  const tileHeight = Math.ceil(cellHeight) + 1;
   const { fragment, tables } = portraitCellPass(palette);
   const vertex = compile(gl, gl.VERTEX_SHADER, PORTRAIT_VERTEX);
   const lit = link(gl, vertex, PORTRAIT_LIT_FRAGMENT);
@@ -129,8 +153,9 @@ export function createPortraitRenderer(
   const cellTexture = texture(gl, 3, gl.NEAREST);
   gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, cols, rows);
   const cellTarget = framebuffer(gl, [cellTexture]);
-  texture(gl, 4, gl.LINEAR);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, glyphAtlas(tables.chars, fontFamily, cellWidth, cellHeight));
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  texture(gl, 4, gl.NEAREST);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, glyphAtlas(tables.chars, layout, scaleX, scaleY, tileWidth, tileHeight));
 
   gl.useProgram(lit);
   gl.uniform1i(gl.getUniformLocation(lit, "tPhoto"), 0);
@@ -155,7 +180,9 @@ export function createPortraitRenderer(
   gl.useProgram(screen);
   gl.uniform1i(gl.getUniformLocation(screen, "tCells"), 3);
   gl.uniform1i(gl.getUniformLocation(screen, "tAtlas"), 4);
-  gl.uniform1f(gl.getUniformLocation(screen, "uAtlasCellWidth"), cellWidth);
+  gl.uniform2f(gl.getUniformLocation(screen, "uCellSize"), cellWidth, cellHeight);
+  gl.uniform2i(gl.getUniformLocation(screen, "uTileSize"), tileWidth, tileHeight);
+  gl.uniform1f(gl.getUniformLocation(screen, "uHeight"), height);
 
   /** Draws the lit and unlit grids, matches the cells, then draws the glyphs. */
   return function render(light): void {

@@ -1,5 +1,5 @@
 import { advanceLight, pointerTarget, type PortraitLight } from "../_helpers/portraitMotion.ts";
-import { createPortraitRenderer, type PortraitArt } from "../_helpers/portraitRenderer.ts";
+import { createPortraitRenderer, type PortraitArt, type PortraitTextLayout } from "../_helpers/portraitRenderer.ts";
 
 const FINE_GRID = "/assets/portrait/sub.png";
 
@@ -8,13 +8,15 @@ export async function mountPortraitLight(
   portrait: Element,
   pre: HTMLPreElement,
   art: PortraitArt,
+  measure: () => PortraitTextLayout,
   fontReady: Promise<FontFace[]>,
 ): Promise<(pointer: PointerEvent | null) => void> {
   const photo = new Image();
   photo.src = FINE_GRID;
   const [faces] = await Promise.all([fontReady, photo.decode()]);
   const colour = portrait.querySelector("canvas");
-  const { width, height } = pre.getBoundingClientRect();
+  const layout = measure();
+  const { width, height } = layout;
   if (!faces.length || !colour || !pre.isConnected || !width || !height) throw new Error("Portrait art is unavailable");
 
   const canvas = document.createElement("canvas");
@@ -27,7 +29,7 @@ export async function mountPortraitLight(
   if (!gl) throw new Error("Portrait GPU is unavailable");
   let render: (light: PortraitLight) => void;
   try {
-    render = createPortraitRenderer(gl, art, photo, getComputedStyle(pre).fontFamily, portrait.getBoundingClientRect().height);
+    render = createPortraitRenderer(gl, art, photo, layout, portrait.getBoundingClientRect().height);
   } catch (error) {
     gl.getExtension("WEBGL_lose_context")?.loseContext();
     throw error;

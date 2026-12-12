@@ -175,8 +175,8 @@ test.describe("portrait hover fallbacks", () => {
   });
 });
 
-/** A cross-fade between the two drawn canvases should interpolate their brightness. */
-test("the portrait has no brightness dip during the exit fade", async ({ baseURL }) => {
+/** At the same pose the glyphs should agree, including through the transition between layers. */
+test("the hover portrait matches the static glyphs and fades without dimming", async ({ baseURL }) => {
   const browser = await chromium.launch({ args: SWIFTSHADER_ARGS });
   try {
     const page = await browser.newPage({ baseURL, deviceScaleFactor: 2, javaScriptEnabled: true });
@@ -184,21 +184,54 @@ test("the portrait has no brightness dip during the exit fade", async ({ baseURL
     await page.addInitScript(() => {
       const getContext = HTMLCanvasElement.prototype.getContext;
       const getExtension = WebGL2RenderingContext.prototype.getExtension;
-      /** Allows SwiftShader to create the WebGL2 context. */
+      const getUniformLocation = WebGL2RenderingContext.prototype.getUniformLocation;
+      const uniform1f = WebGL2RenderingContext.prototype.uniform1f;
+      const strengthUniforms = new WeakSet<WebGLUniformLocation>();
+      /** Allows SwiftShader and retains its pixels for comparison. */
       HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type, options) {
-        const settings = type === "webgl2" ? { ...options, failIfMajorPerformanceCaveat: false } : options;
+        const settings = type === "webgl2" ? { ...options, failIfMajorPerformanceCaveat: false, preserveDrawingBuffer: true } : options;
         return Reflect.apply(getContext, this, [type, settings]);
       } as typeof getContext;
       /** Hides the renderer identity from the hardware probe. */
       WebGL2RenderingContext.prototype.getExtension = function (this: WebGL2RenderingContext, name: string) {
         return name === "WEBGL_debug_renderer_info" ? null : Reflect.apply(getExtension, this, [name]);
       } as typeof getExtension;
+      /** Identifies the light strength uniform for the matching-pose comparison. */
+      WebGL2RenderingContext.prototype.getUniformLocation = function (program, name) {
+        const location = getUniformLocation.call(this, program, name);
+        if (location && name === "uStrength") strengthUniforms.add(location);
+        return location;
+      };
+      /** Holds the light at zero so both layers render the same source colours and shapes. */
+      WebGL2RenderingContext.prototype.uniform1f = function (location, value) {
+        uniform1f.call(this, location, location && strengthUniforms.has(location) ? 0 : value);
+      };
     });
     await page.goto("/");
     const portrait = page.locator(".frontispiece");
     await expect(portrait.locator("canvas").first()).toHaveCSS("opacity", "1");
     await portrait.hover();
     await expect(portrait.locator(".portrait-light")).toHaveCSS("opacity", "1");
+
+    /** Compares glyph coverage independently of the colours and oval background. */
+    const glyphDifference = await portrait.evaluate((element) => {
+      const [colour, hover] = element.querySelectorAll("canvas");
+      const { width, height } = colour;
+      const flat = colour.getContext("2d")!.getImageData(0, 0, width, height).data;
+      const gpu = new Uint8Array(flat.length);
+      const gl = hover.getContext("webgl2")!;
+      gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, gpu);
+      let ink = 0, difference = 0;
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const coverage = flat[(y * width + x) * 4 + 3];
+          ink += coverage;
+          difference += Math.abs(coverage - gpu[((height - 1 - y) * width + x) * 4 + 3]);
+        }
+      }
+      return difference / ink;
+    });
+    expect(glyphDifference).toBeLessThan(0.35);
 
     /** Captures the exit transitions so screenshots can sample exact points in the fade. */
     const fades = await portrait.evaluateHandle((element) => {

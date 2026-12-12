@@ -1,8 +1,14 @@
-import type { PortraitArt } from "../_helpers/portraitRenderer.ts";
+import type { PortraitArt, PortraitTextLayout } from "../_helpers/portraitRenderer.ts";
 import { hasHardwareWebgl2 } from "../_helpers/webgl.ts";
 
 /** Loads the effect once on eligible hover and keeps the latest pointer while it loads. */
-function enablePortraitLight(portrait: Element, pre: HTMLPreElement, art: PortraitArt, fontReady: Promise<FontFace[]>): void {
+function enablePortraitLight(
+  portrait: Element,
+  pre: HTMLPreElement,
+  art: PortraitArt,
+  measure: () => PortraitTextLayout,
+  fontReady: Promise<FontFace[]>,
+): void {
   const media = matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
   const listeners = new AbortController();
   let latest: PointerEvent | null = null;
@@ -16,7 +22,7 @@ function enablePortraitLight(portrait: Element, pre: HTMLPreElement, art: Portra
     try {
       const url = "/components/portrait-light.js";
       const { mountPortraitLight } = await import(url) as typeof import("./portrait-light.ts");
-      aim = await mountPortraitLight(portrait, pre, art, fontReady);
+      aim = await mountPortraitLight(portrait, pre, art, measure, fontReady);
       aim(media.matches ? latest : null);
     } catch {
       listeners.abort();
@@ -49,33 +55,38 @@ async function colourPortrait(): Promise<void> {
 
   const [palette, colours, levels] = JSON.parse(data) as [string[], string[], PortraitArt["levels"]];
   const lines = text.textContent.split("\n");
-  const { fontSize, fontFamily } = window.getComputedStyle(pre);
-  const fontReady = document.fonts.load(`${fontSize} ${fontFamily}`, "@");
-  enablePortraitLight(portrait, pre, { cols: lines[0].length, rows: lines.length, palette, levels }, fontReady);
-  const faces = await fontReady;
-  if (!faces.length || !pre.isConnected) return;
-
   const firstLine = document.createRange();
   firstLine.setStart(text, 0);
   firstLine.setEnd(text, lines[0].length);
 
+  /** Reads the shared grid and font metrics from the server-rendered text. */
+  const measure = (): PortraitTextLayout => {
+    const { top, width, height } = pre.getBoundingClientRect();
+    const { fontSize, fontFamily } = getComputedStyle(pre);
+    const line = firstLine.getBoundingClientRect();
+    return { width, height, font: `${fontSize} ${fontFamily}`, advance: line.width / lines[0].length, lineTop: line.top - top };
+  };
+
+  const { fontSize, fontFamily } = getComputedStyle(pre);
+  const fontReady = document.fonts.load(`${fontSize} ${fontFamily}`, "@");
+  enablePortraitLight(portrait, pre, { cols: lines[0].length, rows: lines.length, palette, levels }, measure, fontReady);
+  const faces = await fontReady;
+  if (!faces.length || !pre.isConnected) return;
+
   /** Paints one fillText per colour run, using the pre's size and line metrics. */
   const observer = new ResizeObserver(() => {
     if (!pre.isConnected) return observer.disconnect();
-    const { top, width, height } = pre.getBoundingClientRect();
+    const { width, height, font, advance, lineTop } = measure();
     if (!width || !height) return;
-    const line = firstLine.getBoundingClientRect();
-    const advance = line.width / lines[0].length;
     const dpr = Math.min(window.devicePixelRatio, 2);
-    const size = Number.parseFloat(window.getComputedStyle(pre).fontSize);
     const lineHeight = height / lines.length;
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.scale(canvas.width / width, canvas.height / height);
-    ctx.font = `${size}px ${fontFamily}`;
+    ctx.font = font;
     const metrics = ctx.measureText("@");
     ctx.letterSpacing = `${advance - metrics.width}px`;
-    const baseline = line.top - top + metrics.fontBoundingBoxAscent;
+    const baseline = lineTop + metrics.fontBoundingBoxAscent;
 
     for (const [row, line] of lines.entries()) {
       const inks = colours[row];

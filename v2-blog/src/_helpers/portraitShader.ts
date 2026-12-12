@@ -15,7 +15,9 @@ const DIRECTIONAL = "0.1";
 const LIGHT_HEIGHT = "0.35";
 const BUMP = "6.0";
 const HIGHLIGHT_MIX = "0.7";
-const MASK_GAMMA = "0.55";
+
+/** Quarter-pixel variants keep the glyphs aligned to the fractional text grid. */
+export const ATLAS_PHASES = 4;
 
 /** A fullscreen triangle with UVs from the implicit WebGL2 vertex indices. */
 export const PORTRAIT_VERTEX = /* glsl */ `#version 300 es
@@ -135,17 +137,22 @@ export const PORTRAIT_SCREEN_FRAGMENT = /* glsl */ `${FRAGMENT_HEADER}
 out vec4 result;
 uniform sampler2D tCells;
 uniform sampler2D tAtlas;
-uniform float uAtlasCellWidth;
+uniform vec2 uCellSize;
+uniform ivec2 uTileSize;
+uniform float uHeight;
 
-/** Shades the fixed cell and keeps sampling inside its atlas tile. */
+/** Maps each screen pixel to a glyph rasterized at the cell's subpixel position. */
 void main() {
-  vec2 grid = vUv * vec2(textureSize(tCells, 0));
-  vec4 cell = texelFetch(tCells, ivec2(grid), 0);
+  ivec2 grid = textureSize(tCells, 0);
+  vec2 pixel = vec2(gl_FragCoord.x, uHeight - gl_FragCoord.y);
+  ivec2 at = min(ivec2(pixel / uCellSize), grid - 1);
+  vec4 cell = texelFetch(tCells, ivec2(at.x, grid.y - 1 - at.y), 0);
   if (cell.a == 0.0) { result = vec4(0.0); return; }
-  float glyph = round(cell.a * 255.0) - 1.0;
-  vec2 atlas = vec2(textureSize(tAtlas, 0));
-  vec2 size = vec2(uAtlasCellWidth, atlas.y);
-  vec2 at = clamp(fract(grid) * size, vec2(0.5), size - 0.5) + vec2(glyph * size.x, 0.0);
-  float mask = pow(texture(tAtlas, at / atlas).a, ${MASK_GAMMA});
+  int glyph = int(round(cell.a * 255.0)) - 1;
+  ivec2 origin = ivec2(round(vec2(at) * uCellSize * float(${ATLAS_PHASES})));
+  ivec2 phase = origin % ${ATLAS_PHASES};
+  ivec2 offset = ivec2(pixel) - origin / ${ATLAS_PHASES};
+  ivec2 tile = ivec2(glyph * ${ATLAS_PHASES} + phase.x, phase.y);
+  float mask = texelFetch(tAtlas, tile * uTileSize + clamp(offset, ivec2(0), uTileSize - 1), 0).a;
   result = vec4(cell.rgb * mask, mask);
 }`;

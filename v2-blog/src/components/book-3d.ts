@@ -3,33 +3,13 @@ import { customElement, property, state } from "lit/decorators.js";
 
 import type { BookSceneArt } from "../_helpers/bookScene.ts";
 import { prefersReducedMotion } from "../_helpers/motion.ts";
+import { hasHardwareWebgl2 } from "../_helpers/webgl.ts";
 import type { BookScene, createBookScene } from "./book-3d-scene.ts";
 
 type SceneModule = { createBookScene: typeof createBookScene };
 
 /** How long the scene may wait for an idle moment before loading anyway. */
 const IDLE_TIMEOUT_MS = 1500;
-
-/** Renderers that mean "no GPU": continuous WebGL there would eat the CPU. */
-const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|software|basic render/i;
-
-/**
- * Can this device run the 3D book well? Needs WebGL2 and a real GPU: on a
- * software rasterizer every frame of the turn is CPU work, so those visitors
- * keep the flat cover (same as reduced motion).
- */
-export function hasHardwareWebgl2(): boolean {
-  try {
-    const gl = document.createElement("canvas").getContext("webgl2");
-    if (!gl) return false;
-    const info = gl.getExtension("WEBGL_debug_renderer_info");
-    const renderer = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
-    gl.getExtension("WEBGL_lose_context")?.loseContext(); // don't keep a probe context alive
-    return !SOFTWARE_RENDERER.test(renderer);
-  } catch {
-    return false;
-  }
-}
 
 /**
  * The 3D ASCII book on a book page.

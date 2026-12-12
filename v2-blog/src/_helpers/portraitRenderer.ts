@@ -118,27 +118,17 @@ function glyphAtlas(
   return atlas;
 }
 
-/** Builds the three passes and returns the draw function for one light state. */
+/** Builds the three passes and keeps their fixed-size GPU targets across resizes. */
 export function createPortraitRenderer(
   gl: WebGL2RenderingContext,
   { cols, rows, palette, levels }: PortraitArt,
   photo: HTMLImageElement,
-  layout: PortraitTextLayout,
-  ovalHeight: number,
-): (light: PortraitLight) => void {
+) {
   const subWidth = cols * GLYPH_GRID;
   const subHeight = rows * GLYPH_GRID;
   if (!gl.getExtension("EXT_color_buffer_float") || photo.naturalWidth !== subWidth || photo.naturalHeight !== subHeight) {
     throw new Error("Portrait needs float targets and a fine grid matching the art");
   }
-  const width = gl.drawingBufferWidth;
-  const height = gl.drawingBufferHeight;
-  const scaleX = width / layout.width;
-  const scaleY = height / layout.height;
-  const cellWidth = layout.advance * scaleX;
-  const cellHeight = height / rows;
-  const tileWidth = Math.ceil(cellWidth) + 1;
-  const tileHeight = Math.ceil(cellHeight) + 1;
   const { fragment, tables } = portraitCellPass(palette);
   const vertex = compile(gl, gl.VERTEX_SHADER, PORTRAIT_VERTEX);
   const lit = link(gl, vertex, PORTRAIT_LIT_FRAGMENT);
@@ -160,14 +150,13 @@ export function createPortraitRenderer(
   gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, cols, rows);
   const cellTarget = framebuffer(gl, [cellTexture]);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-  texture(gl, 4, gl.NEAREST);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, glyphAtlas(tables.chars, layout, scaleX, scaleY, tileWidth, tileHeight));
+  const atlas = texture(gl, 4, gl.NEAREST);
 
   gl.useProgram(lit);
   gl.uniform1i(gl.getUniformLocation(lit, "tPhoto"), 0);
   gl.uniform2f(gl.getUniformLocation(lit, "uGrid"), cols, rows);
   gl.uniform1f(gl.getUniformLocation(lit, "uAspect"), cols * CELL_ASPECT / rows);
-  gl.uniform1f(gl.getUniformLocation(lit, "uDistance"), PERSPECTIVE_PX / ovalHeight);
+  const distance = gl.getUniformLocation(lit, "uDistance");
   const lightPosition = gl.getUniformLocation(lit, "uLight");
   const strength = gl.getUniformLocation(lit, "uStrength");
   const tilt = gl.getUniformLocation(lit, "uTilt");
@@ -186,12 +175,37 @@ export function createPortraitRenderer(
   gl.useProgram(screen);
   gl.uniform1i(gl.getUniformLocation(screen, "tCells"), 3);
   gl.uniform1i(gl.getUniformLocation(screen, "tAtlas"), 4);
-  gl.uniform2f(gl.getUniformLocation(screen, "uCellSize"), cellWidth, cellHeight);
-  gl.uniform2i(gl.getUniformLocation(screen, "uTileSize"), tileWidth, tileHeight);
-  gl.uniform1f(gl.getUniformLocation(screen, "uHeight"), height);
+  const cellSize = gl.getUniformLocation(screen, "uCellSize");
+  const tileSize = gl.getUniformLocation(screen, "uTileSize");
+  const screenHeight = gl.getUniformLocation(screen, "uHeight");
+  let width = 0;
+  let height = 0;
+
+  /** Rebuilds the native-size atlas and updates the screen pass for the resized canvas. */
+  function resize(layout: PortraitTextLayout, ovalHeight: number): void {
+    width = gl.drawingBufferWidth;
+    height = gl.drawingBufferHeight;
+    const scaleX = width / layout.width;
+    const scaleY = height / layout.height;
+    const cellWidth = layout.advance * scaleX;
+    const cellHeight = height / rows;
+    const tileWidth = Math.ceil(cellWidth) + 1;
+    const tileHeight = Math.ceil(cellHeight) + 1;
+    const glyphs = glyphAtlas(tables.chars, layout, scaleX, scaleY, tileWidth, tileHeight);
+    gl.activeTexture(gl.TEXTURE4);
+    gl.bindTexture(gl.TEXTURE_2D, atlas);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, glyphs);
+
+    gl.useProgram(lit);
+    gl.uniform1f(distance, PERSPECTIVE_PX / ovalHeight);
+    gl.useProgram(screen);
+    gl.uniform2f(cellSize, cellWidth, cellHeight);
+    gl.uniform2i(tileSize, tileWidth, tileHeight);
+    gl.uniform1f(screenHeight, height);
+  }
 
   /** Draws the lit and unlit grids, matches the cells, then draws the glyphs. */
-  return function render(light): void {
+  function render(light: PortraitLight): void {
     gl.useProgram(lit);
     const angle = MAX_TILT_RADIANS * light.strength;
     gl.uniform2f(lightPosition, light.x, light.y);
@@ -211,5 +225,7 @@ export function createPortraitRenderer(
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, width, height);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-  };
+  }
+
+  return { resize, render };
 }

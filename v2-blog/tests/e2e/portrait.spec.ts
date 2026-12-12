@@ -112,7 +112,7 @@ test.describe("portrait row spacing", () => {
       return lines.length;
     });
     ready.resolve();
-    const canvas = portrait.locator("canvas");
+    const canvas = portrait.locator("canvas:not(.portrait-light)");
     await expect(canvas).toHaveCSS("opacity", "1");
 
     /** Compares the centre of the painted ink in each row with the ideal pitch. */
@@ -222,6 +222,167 @@ test.describe("portrait hover fallbacks", () => {
       await browser.close();
     }
   });
+});
+
+const warmPortraitTest = test.extend({
+  /** Exercises the GPU passes on runners without a hardware renderer. */
+  async page({ baseURL }, use) {
+    const browser = await chromium.launch({ args: SWIFTSHADER_ARGS });
+    const page = await browser.newPage({ baseURL, javaScriptEnabled: true });
+    try {
+      /** Allows CI to exercise the real passes and inspect the hidden warm-up frame. */
+      await page.addInitScript(() => {
+        const getContext = HTMLCanvasElement.prototype.getContext;
+        const getExtension = WebGL2RenderingContext.prototype.getExtension;
+        /** Enables a readable software context for this fixture. */
+        HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type, options) {
+          const settings = type === "webgl2" ? { ...options, failIfMajorPerformanceCaveat: false, preserveDrawingBuffer: true } : options;
+          return Reflect.apply(getContext, this, [type, settings]);
+        } as typeof getContext;
+        /** Allows the software browser through the eligibility probe. */
+        WebGL2RenderingContext.prototype.getExtension = function (this: WebGL2RenderingContext, name: string) {
+          return name === "WEBGL_debug_renderer_info" ? null : Reflect.apply(getExtension, this, [name]);
+        } as typeof getExtension;
+      });
+      await use(page);
+    } finally {
+      await browser.close();
+    }
+  },
+});
+
+warmPortraitTest("warms a hidden frame before the pointer arrives", async ({ page }) => {
+  const requests = portraitEffectRequests(page);
+  await page.goto("/");
+  const portrait = page.locator(".frontispiece");
+  const layer = portrait.locator(".portrait-light");
+  await expect(layer).toHaveCount(1);
+  await expect(layer).toHaveCSS("opacity", "0");
+  expect(await hasPortraitInk(layer)).toBe(true);
+  expect(requests).toHaveLength(2);
+  await portrait.hover();
+  await expect(layer).toHaveCSS("opacity", "1");
+  expect(requests).toHaveLength(2);
+});
+
+warmPortraitTest("lights the portrait when the pointer beats idle warm-up", async ({ page }) => {
+  const imageReady = Promise.withResolvers<void>();
+  /** Keeps idle work from starting so the pointer must request the effect. */
+  await page.addInitScript(() => {
+    /** Leaves the idle callback pending for this navigation. */
+    window.requestIdleCallback = () => 0;
+  });
+  /** Holds image delivery until a pointer has entered the portrait. */
+  await page.route("**/portrait/sub.png", async (route) => {
+    await imageReady.promise;
+    await route.continue();
+  });
+  const requests = portraitEffectRequests(page);
+  await page.goto("/");
+  const portrait = page.locator(".frontispiece");
+  const layer = portrait.locator(".portrait-light");
+  await expect(portrait.locator("canvas")).toHaveCSS("opacity", "1");
+  expect(requests).toEqual([]);
+  await portrait.hover();
+  await expect.poll(() => requests.length).toBe(2);
+  await expect(layer).toHaveCount(0);
+  imageReady.resolve();
+  await expect(layer).toHaveCSS("opacity", "1");
+});
+
+/** Reads the framebuffer without waking the effect. */
+function hasPortraitInk(layer: ReturnType<Page["locator"]>): Promise<boolean> {
+  /** Checks for any nontransparent glyph pixel. */
+  return layer.evaluate((canvas: HTMLCanvasElement) => {
+    const gl = canvas.getContext("webgl2")!;
+    const pixels = new Uint8Array(canvas.width * canvas.height * 4);
+    gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    return pixels.some((value, index) => index % 4 === 3 && value > 0);
+  });
+}
+
+warmPortraitTest("falls back when the context is lost while lit", async ({ page }) => {
+  const errors: Error[] = [];
+  page.on("pageerror", (error) => errors.push(error));
+  const requests = portraitEffectRequests(page);
+  await page.goto("/");
+  const portrait = page.locator(".frontispiece");
+  const layer = portrait.locator(".portrait-light");
+  await portrait.hover();
+  await expect(layer).toHaveCSS("opacity", "1");
+  /** Forces the actual driver-loss event. */
+  await layer.evaluate((canvas: HTMLCanvasElement) => {
+    canvas.getContext("webgl2")!.getExtension("WEBGL_lose_context")!.loseContext();
+  });
+  await expect(layer).toHaveCount(0);
+  await expect(portrait.locator("canvas")).toHaveCSS("opacity", "1");
+  await page.mouse.move(0, 0);
+  await portrait.hover();
+  await expect(layer).toHaveCount(0);
+  expect(requests).toHaveLength(2);
+  expect(errors).toEqual([]);
+});
+
+warmPortraitTest("stops drawing when the tab is hidden and resumes on return", async ({ page }) => {
+  /** Counts draws and makes visibility controllable without browser timer throttling. */
+  await page.addInitScript(() => {
+    const drawArrays = WebGL2RenderingContext.prototype.drawArrays;
+    /** Counts real portrait draw calls even if the page is reported as hidden. */
+    WebGL2RenderingContext.prototype.drawArrays = function (mode, first, count) {
+      drawArrays.call(this, mode, first, count);
+      const drawn = this.canvas as HTMLCanvasElement;
+      if (drawn.classList.contains("portrait-light")) drawn.dataset.draws = String(Number(drawn.dataset.draws || 0) + 1);
+    };
+  });
+  await page.goto("/");
+  const portrait = page.locator(".frontispiece");
+  const layer = portrait.locator(".portrait-light");
+  await portrait.hover();
+  await expect(layer).toHaveCSS("opacity", "1");
+  /** Changes visibility between frames and checks for draws after the event. */
+  const drawsWhileHidden = await layer.evaluate(async (canvas: HTMLCanvasElement) => {
+    Object.defineProperty(document, "hidden", { configurable: true, value: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+    const before = Number(canvas.dataset.draws);
+    /** Allows any frame queued before the visibility change to run. */
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    return Number(canvas.dataset.draws) - before;
+  });
+  expect(drawsWhileHidden).toBe(0);
+  await expect(portrait).not.toHaveClass(/\bis-lit\b/);
+  /** Returns to the visible state without a new pointer event. */
+  await page.evaluate(() => {
+    Object.defineProperty(document, "hidden", { configurable: true, value: false });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(layer).toHaveCSS("opacity", "1");
+});
+
+warmPortraitTest("redraws the lit portrait after a size or density change", async ({ page }) => {
+  await page.goto("/");
+  const portrait = page.locator(".frontispiece");
+  const layer = portrait.locator(".portrait-light");
+  await portrait.hover();
+  await expect(layer).toHaveCSS("opacity", "1");
+  const originalWidth = Number(await layer.getAttribute("width"));
+  const cdp = await page.context().newCDPSession(page);
+  const { width, height } = page.viewportSize()!;
+  await cdp.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: false });
+  await expect(layer).toHaveAttribute("width", String(originalWidth * 2));
+  expect(await hasPortraitInk(layer)).toBe(true);
+
+  await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height, deviceScaleFactor: 2, mobile: false });
+  /** Reads the current reference grid and compares the two backing stores. */
+  await expect.poll(() => portrait.evaluate((element) => {
+    const [colour, gpu] = element.querySelectorAll("canvas");
+    const box = element.querySelector("pre")!.getBoundingClientRect();
+    return colour.width === Math.round(box.width * 2)
+      && colour.height === Math.round(box.height * 2)
+      && gpu.width === colour.width && gpu.height === colour.height;
+  })).toBe(true);
+  await portrait.hover();
+  await expect(layer).toHaveCSS("opacity", "1");
+  expect(await hasPortraitInk(layer)).toBe(true);
 });
 
 /** At the same pose the glyphs should agree, including through the transition between layers. */

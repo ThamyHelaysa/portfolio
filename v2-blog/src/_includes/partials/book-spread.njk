@@ -1,6 +1,6 @@
 {#- A case as a book: the spread that holds the current page, with links to the spreads
     around it. Pages 1 and 2 are the opening (partials/case-opening.njk); the text starts
-    on page 3. Odd pages sit on the left (verso), even pages on the right (recto).
+    on page 3. Pages stack in one column; odd pages are verso, even pages recto.
     <book-pages> loads the next spreads below as the reader scrolls; without JS the links
     work as they are. Expects `spread` (from the `bookSpread` filter). -#}
 {%- set c = spread.pages[0].data -%}

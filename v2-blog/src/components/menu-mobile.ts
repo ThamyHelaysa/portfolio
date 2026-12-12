@@ -67,6 +67,9 @@ export class MenuMobile extends LitElement {
       pointer-events: none;
       contain: layout;
       will-change: transform, opacity;
+      /* Dot grid over the bg-background colour; the colour token is per theme (global.css). */
+      background-image: radial-gradient(circle at 1px 1px, var(--color-dot-grid) 1px, transparent 0);
+      background-size: 20px 20px;
     }
 
     /* Only while open: a display utility would beat the UA dialog:not([open]) rule. */
@@ -226,7 +229,7 @@ export class MenuMobile extends LitElement {
 
         <nav class="sw:pb-6 sw:grow sw:flex sw:flex-col sw:justify-center">
           <slot name="content"></slot>
-          <div class="sw:pt-12 sw:border-t sw:border-accent/5 sw:transition-transform sw:transition-opacity sw:duration-500 sw:delay-600 ${open ? "sw:opacity-100 sw:translate-x-0" : "sw:opacity-0 sw:-translate-x-4"}">
+          <div class="sw:pt-12 sw:transition-transform sw:transition-opacity sw:duration-500 sw:delay-600 ${open ? "sw:opacity-100 sw:translate-x-0" : "sw:opacity-0 sw:-translate-x-4"}">
             <slot name="footer"></slot>
           </div>
         </nav>

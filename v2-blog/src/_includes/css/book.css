@@ -65,7 +65,7 @@
   .opening-page {
     display: flex;
     flex-direction: column;
-    aspect-ratio: 2 / 3;
+    /* aspect-ratio: 2 / 3; */
   }
 
   .opening-page > .catalogue-record {
@@ -107,20 +107,5 @@
       text-align: end;
     }
 
-  }
-
-  /* Two pages fit: verso (odd) on the left, recto (even) on the right; a last odd page sits alone on its row. */
-  @container (width >= 136ch) {
-    .book-grid {
-      grid-template-columns: repeat(2, 66ch);
-    }
-
-    .page-verso {
-      grid-column: 1;
-    }
-
-    .page-recto {
-      grid-column: 2;
-    }
   }
 }

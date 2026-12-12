@@ -17,7 +17,7 @@ case:
     - "LCP 1.4 s"
     - "0 CLS"
     - "8 KB until it's on screen"
-  live: "/books/a-seca/"
+  live: "/books/a-volta-do-parafuso/"
   fullPost: ""
 ---
 

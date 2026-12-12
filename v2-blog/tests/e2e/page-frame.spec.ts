@@ -29,7 +29,11 @@ for (const theme of ["pinky", "dark"]) {
             probe.remove();
             const box = main.getBoundingClientRect();
             const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
-            const gutter = parseFloat(getComputedStyle(document.documentElement).fontSize);
+            // The gutter token for this width: -narrow below md (768px).
+            probe.style.width = innerWidth < 768 ? "var(--page-gutter-narrow)" : "var(--page-gutter)";
+            main.append(probe);
+            const gutter = probe.getBoundingClientRect().width;
+            probe.remove();
             return {
               width: box.width - padding,
               expected: Math.min(measure, innerWidth - gutter * 2),

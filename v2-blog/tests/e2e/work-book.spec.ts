@@ -34,23 +34,21 @@ async function loadWholeCase(page: Page): Promise<void> {
   }).toPass({ timeout: 20_000 });
 }
 
-test("a case opens on a full spread: two 2:3 pages, left and right", async ({ page }) => {
+test("a case opens on pages 1 and 2, stacked in one column", async ({ page }) => {
   const [first] = await caseUrls(page);
   await page.goto(first);
 
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  const [left, right] = await page.locator(".book-page").evaluateAll((pages) =>
+  const [top, bottom] = await page.locator(".book-page").evaluateAll((pages) =>
     pages.slice(0, 2).map((p) => {
       const box = p.getBoundingClientRect();
-      return { label: p.getAttribute("aria-label") ?? "", x: box.x, y: box.y, ratio: box.height / box.width };
+      return { label: p.getAttribute("aria-label") ?? "", x: box.x, bottom: box.bottom, y: box.y };
     }),
   );
-  expect(left.label).toMatch(/^Page 1 of/);
-  expect(right.label).toMatch(/^Page 2 of/);
-  expect(right.x).toBeGreaterThan(left.x);
-  expect(right.y).toBe(left.y);
-  expect(left.ratio).toBeGreaterThanOrEqual(1.49);
-  expect(right.ratio).toBeGreaterThanOrEqual(1.49);
+  expect(top.label).toMatch(/^Page 1 of/);
+  expect(bottom.label).toMatch(/^Page 2 of/);
+  expect(bottom.x).toBe(top.x);
+  expect(bottom.y).toBeGreaterThanOrEqual(top.bottom);
 });
 
 test("the next spreads load below, in order, without leaving the page", async ({ page }) => {

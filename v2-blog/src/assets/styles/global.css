@@ -19,8 +19,13 @@
 @layer components {
   .measure-column,
   .page-frame {
-    max-inline-size: calc(var(--page-measure) + var(--spacing) * 8);
-    padding-inline: calc(var(--spacing) * 4);
+    max-inline-size: calc(var(--page-measure) + var(--page-gutter-narrow) * 2);
+    padding-inline: var(--page-gutter-narrow);
+
+    @variant md {
+      max-inline-size: calc(var(--page-measure) + var(--page-gutter) * 2);
+      padding-inline: var(--page-gutter);
+    }
   }
 
   .page-frame {
@@ -101,6 +106,8 @@
 
     --color-accent-primary: var(--color-pink-900);
     --color-accent-secondary: var(--color-pink-950);
+    /* Dot grid on the menu drawer (menu-mobile.ts). */
+    --color-dot-grid: color-mix(in oklab, var(--color-accent-primary) 50%, transparent);
 
     --color-code-bg: var(--color-pink-100);
     --color-code-border: var(--color-gray-400);
@@ -132,6 +139,7 @@
 
     --color-accent-primary: var(--color-pink-300);
     --color-accent-secondary: var(--color-pink-300);
+    --color-dot-grid: color-mix(in oklab, #F9839F 30%, #0f172a);
 
     --color-code-bg: var(--color-gray-900);
     --color-code-border: var(--color-gray-800);
@@ -183,54 +191,6 @@
     inset-inline-end: 100%;
     padding-inline-end: --spacing(3);
     white-space: nowrap;
-  }
-}
-
-@utility dotted-bg {
-  position: relative;
-  min-height: 100vh;
-  /* background-image: radial-gradient(1px,
-      color-mix(in oklab,#ff453a 50%,transparent),
-      color-mix(in oklab,#ff453a 50%,transparent) 1px,
-      #f3e5e4); */
-  background-image: radial-gradient(
-      circle at 1px 1px, /* explicit position helps clarity */
-      color-mix(in oklab, var(--color-accent-primary) 50%, transparent) 1px, 
-      transparent 0);
-  background-color: var(--color-bg-default);
-  background-size: 20px 20px;
-  background-repeat: repeat repeat;
-  background-position: top left;
-  transition: opacity 400ms ease, visibility 400ms ease;
-  will-change: opacity;
-  &::after {
-    position: absolute;
-    content: '';
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    /* background-image: radial-gradient(1px,
-      color-mix(in oklab,#F9839F 30%,#0f172a),
-      color-mix(in oklab,#F9839F 30%,#0f172a) 1px,
-      #0f172a); */
-    background-image: radial-gradient(
-        circle at 1px 1px, 
-        color-mix(in oklab, #F9839F 30%, #0f172a) 1px, 
-        transparent 0);
-    background-color: inherit;
-    background-size: 20px 20px;
-    background-repeat: repeat repeat;
-    background-position: top left;
-    z-index: -1;
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 400ms ease, visibility 400ms ease;
-  }
-  &:where(.dark, .dark *) {
-    &::after {
-      opacity: 1;
-      visibility: visible;
-    }
   }
 }
 
@@ -295,8 +255,8 @@
 
 /* During the swap: (1) freeze live CSS transitions so the VT snapshot captures
    the fully-swapped theme instead of elements mid-transition; (2) drop
-   will-change promotion (main + .dotted-bg use will-change:opacity) so those
-   composited layers fold back into the single root snapshot and ride the sweep
+   will-change promotion (main uses will-change:opacity) so that
+   composited layer folds back into the single root snapshot and rides the sweep
    — otherwise only the un-promoted header/footer animate. */
 :root.theme-vt *,
 :root.theme-vt *::before,
@@ -731,7 +691,6 @@ a[data-scramble] {
   }
 
   .post-title-page + .catalogue-record {
-    max-inline-size: var(--catalogue-measure);
     margin-block-end: calc(2 * var(--line));
   }
 

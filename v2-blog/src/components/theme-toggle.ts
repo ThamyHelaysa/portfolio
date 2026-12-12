@@ -34,21 +34,6 @@ export class ThemeToggle extends LitElement {
       border: none;
       box-shadow: none;
     }
-    button .dot-container {
-      align-items: center;
-      border-color: currentcolor;
-      border-radius: calc(infinity * 1px);
-      border-style: var(--tw-border-style);
-      border-width: 1px;
-      display: flex;
-      
-      height: calc(var(--sw-spacing) * 4);
-      justify-content: center;
-      width: calc(var(--sw-spacing) * 4);
-    }
-    .hidden {
-      display: none!important;
-    }
   `;
 
   connectedCallback() {
@@ -101,10 +86,6 @@ export class ThemeToggle extends LitElement {
         aria-pressed=${String(isDark)}
         class="sw:flex sw:items-center sw:gap-2 sw:text-sm sw:min-w-[75px] sw:uppercase sw:[font-variant-caps:inherit] sw:font-sans sw:font-light sw:tracking-wider sw:text-inherit sw:hover:text-accent sw:transition-colors sw:cursor-pointer"
         @click=${this._handleUserToggle}>
-        
-        <span 
-          class="${isTerminal === "terminal" ? "hidden" : ""} dot-container ${isDark ? 'sw:before:scale-100' : 'sw:before:scale-0'} sw:before:content-[''] sw:before:w-2 sw:before:h-2 sw:before:rounded-full sw:before:bg-accent sw:before:transition-transform sw:before:duration-300">
-        </span>
         
         <span class="theme-text">
           ${selTheme}

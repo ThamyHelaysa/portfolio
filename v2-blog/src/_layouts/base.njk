@@ -9,12 +9,13 @@
        Scripts: the unlock pre-paint reveal (#80) + the page's own.
        Styles: global element styles first (they declare the cascade-layer
        order), page styles after (win intra-layer conflicts by source order),
-       fonts last. inlineCss: the header flower's tones (src/_data/menuFlower.js). #}
+       fonts last. inlineCss: the header flower's tones and any book cover palette. #}
     {% import "macros/head.njk" as heads %}
+    {% set coverArt = bookArt[bookFigure.id] if bookFigure else none %}
     {{ heads.head({
       scripts: ["inline-terminal-unlock.js"].concat(inlineScripts or []),
-      styles: ["css/default.css"].concat(inlineStyles or []).concat(["css/fonts.css"]),
-      inlineCss: [menuFlower.css]
+      styles: ["css/default.css"].concat(inlineStyles or []).concat(["css/book-3d.css"] if coverArt else []).concat(["css/fonts.css"]),
+      inlineCss: [menuFlower.css, coverArt.css]
     }) }}
 
     <link rel="preload" href="/assets/css/menu-mobile-shadow.css" as="fetch" crossorigin>
@@ -37,6 +38,7 @@
     <script type="module" src="/components/menu-mobile.js"></script>
     <script type="module" src="/components/menu-flower.js"></script>
     <script type="module" src="/components/terminal-summoner.js"></script>
+    {% if coverArt %}<script type="module" src="/components/book-3d.js"></script>{% endif %}
 
     {% if pageModules %}
       {% for url in pageModules %}

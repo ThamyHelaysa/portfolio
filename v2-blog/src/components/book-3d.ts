@@ -12,10 +12,10 @@ type SceneModule = { createBookScene: typeof createBookScene };
 const IDLE_TIMEOUT_MS = 1500;
 
 /**
- * The 3D ASCII book on a book page.
+ * The 3D ASCII book on a book page or in a case study.
  *
- * Upgrades server-rendered markup (books.njk): a `.book-3d-frame` holding the
- * flat ASCII cover (`.book-3d-flat`, the page's LCP element, colored by an
+ * Upgrades server-rendered markup (macros/book-3d.njk): a `.book-3d-frame` holding the
+ * flat ASCII cover (`.book-3d-flat`, colored by an
  * inline <style>) and an empty `.book-3d-canvas`. Without JS, with reduced
  * motion, without WebGL2 or without a GPU, the flat cover is what stays.
  *
@@ -25,7 +25,7 @@ const IDLE_TIMEOUT_MS = 1500;
  * inside, off screen and in background tabs; a tap toggles it on touch
  * screens, and the pause button toggles it for everyone (WCAG 2.2.2).
  *
- * Light DOM: styled by terminal.css (`.book-3d*`).
+ * Light DOM: styled by book-3d.css.
  */
 @customElement("book-3d")
 export class Book3d extends LitElement {

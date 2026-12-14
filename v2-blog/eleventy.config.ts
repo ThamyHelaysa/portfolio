@@ -251,6 +251,7 @@ export default function (eleventyConfig: any) {
   // Passthrough
   eleventyConfig.addPassthroughCopy({ "src/assets/images": "assets/images" });
   eleventyConfig.addPassthroughCopy("src/assets/fonts");
+  eleventyConfig.addPassthroughCopy("src/assets/og/default.png");
   // Licensed webfonts live untracked in ./fonts (EULA: never in the public repo);
   // builds without them fall back to the generic font stacks.
   const hasLicensedFonts = fs.existsSync("./fonts");

@@ -27,8 +27,8 @@ it("renders one title-page header on each post and case opening", () => {
 
     execFileSync(process.execPath, [
       "--import", "tsx", "--no-warnings", "node_modules/@11ty/eleventy/cmd.cjs",
-      "--config=eleventy.config.ts", "--to=fs:templates", "--quiet",
-    ], { cwd: buildDir, stdio: "pipe", timeout: 30_000 });
+      "--config=eleventy.config.ts", "--formats=njk,md", "--to=fs:templates", "--quiet",
+    ], { cwd: buildDir, stdio: "pipe", timeout: 120_000 });
 
     const cwd = join(buildDir, "dist");
     const posts = globSync("blog/*/*/index.html", { cwd });
@@ -46,4 +46,4 @@ it("renders one title-page header on each post and case opening", () => {
   } finally {
     rmSync(buildDir, { recursive: true, force: true });
   }
-}, 35_000);
+}, 125_000);

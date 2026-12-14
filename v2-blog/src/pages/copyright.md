@@ -1,18 +1,11 @@
 ---
-layout: base.njk
+layout: page.njk
 title: The thing with copyrights
 description: My open-source psalm for disillusioned creatives.
 inlineStyles: 
   - "css/markdown.css"
 permalink: /copyrighty/
 ---
-
-
-<div class="max-w-4xl mx-auto">
-
-<h1>{{ title }}</h1>
-
-<div class="bg-background py-4 px-2 md:py-12 md:px-6">
 
 Let’s get this straight:
 
@@ -115,7 +108,3 @@ If they credit it. That’s grace.
 *I was here*.
 
 Thanks.
-
-</div>
-
-</div>

@@ -1,0 +1,13 @@
+---
+layout: base.njk
+markdownStylesheet: true
+---
+{% if pageIntro %}<section>
+{% endif -%}
+{% include "partials/part-title.njk" %}
+{%- if pageIntro %}
+{% include pageIntro %}
+</section>
+{% endif %}
+
+{{ content | safe }}

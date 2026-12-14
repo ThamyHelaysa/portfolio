@@ -1,5 +1,5 @@
 ---
-layout: base.njk
+layout: page.njk
 permalink: /notes/
 title: Random Notes
 description: A chaotic drawer of stray thoughts, half-baked ideas, and emotionally neglected content. Too weird for main pages, too stubborn to delete. Proceed with low expectations and an open browser tab.
@@ -14,9 +14,7 @@ pagination:
   alias: notes
 ---
 
-<div class="max-w-4xl mx-auto">
-  <h1>Here are content that are too small to have their own page or further analysis</h1>
-  <div class="bg-background grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
     
     {% for note in collections.notesPublished | reverse %}
       {% set modalId = 'noteModal' + loop.index %}
@@ -42,7 +40,6 @@ pagination:
 
     {% endfor %}
 
-  </div>
-
-  <note-modal id="mainNoteModal"></note-modal>
 </div>
+
+<note-modal id="mainNoteModal"></note-modal>

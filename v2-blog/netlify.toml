@@ -14,23 +14,3 @@
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
     Access-Control-Allow-Origin = "https://t-helaysa.com"
-
-[[redirects]]
-  from = "/projects/*"
-  to = "/work/"
-  status = 301
-
-[[redirects]]
-  from = "/curriculum/*"
-  to = "/about/"
-  status = 301
-
-[[redirects]]
-  from = "/blog/how-to-add-review-to-recently-viewed-listing-magento-2/"
-  to = "/blog/2023/how-to-add-review-to-recently-viewed-listing-magento-2/"
-  status = 301
-
-[[redirects]]
-  from = "/blog/cannot-connect-mongodb-atlas-inside-gatsby/"
-  to = "/blog/"
-  status = 301

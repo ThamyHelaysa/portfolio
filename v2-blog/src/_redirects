@@ -1,0 +1,5 @@
+# v1 URLs (Gatsby site) to their v2 pages
+/projects/*                                                    /work/                                                               301
+/curriculum/*                                                  /about/                                                              301
+/blog/how-to-add-review-to-recently-viewed-listing-magento-2/  /blog/2023/how-to-add-review-to-recently-viewed-listing-magento-2/   301
+/blog/cannot-connect-mongodb-atlas-inside-gatsby/              /blog/                                                               301

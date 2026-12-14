@@ -140,7 +140,6 @@ export default function (eleventyConfig: any) {
   eleventyConfig.addFilter("bookSpread", bookSpread);
 
   // Shortcodes
-  eleventyConfig.addPairedShortcode("blogSectionBlock", shortcodes.blogSectionBlock);
   eleventyConfig.addPairedShortcode("videoContainer", shortcodes.videoContainer);
   // eleventyConfig.addPairedShortcode("imageContainer", shortcodes.imageContainer);
 
@@ -290,7 +289,7 @@ export default function (eleventyConfig: any) {
     "src/assets/books": "assets/books"
   });
 
-  eleventyConfig.addPassthroughCopy({ "src/_headers": "_headers" });
+  eleventyConfig.addPassthroughCopy({ "src/_headers": "_headers", "src/_redirects": "_redirects" });
 
   return {
     dir: {

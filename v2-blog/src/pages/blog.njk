@@ -1,37 +1,19 @@
 ---
-layout: base.njk
-mainSpacing: pb-12
+layout: listing.njk
 title: Nice stuff I wrote
 description: A semi-functioning human's blog featuring some dark humor, unsolicited opinions, and occasional insights. Updated whenever existential dread takes a coffee break.
-permalink: /blog/
+permalink: "/blog/{% if pagination.pageNumber > 0 %}page/{{ pagination.pageNumber + 1 }}/{% endif %}"
 pagination:
   data: collections.published
   size: 10
-  alias: posts
+  alias: listingItems
+  reverse: true
+  generatePageOnEmptyData: true
 ---
 
-<div class="max-w-4xl mx-auto">
-
-  {% include "partials/part-title.njk" %}
-
-  <ul class="space-y-6 border-y border-accent/10">
-    {% for post in collections.published | reverse %}
-      {% set formatedDate = post.date | formatDatefull(post.date) %}
-      <li class="border-t border-accent/10 first:border-0 last:pb-0 mb-0">
-        {% set authorName = post.data.author or personal.info.displayName %}
-        {% blogSectionBlock post.url, post.data.title, formatedDate, post.data.tags, loop.index %}
-          <p>{{ post.data.description }}</p>
-        {% endblogSectionBlock %}
-      </li>
-    {% endfor %}
-  </ul>
-
-  <nav>
-    {% if pagination.href.previous %}<a href="{{ pagination.href.previous }}">Previous</a>{% endif %}
-    {% if pagination.href.next %}<a href="{{ pagination.href.next }}">Next</a>{% endif %}
+{% if pagination.href.previous or pagination.href.next %}
+  <nav aria-label="Blog pagination" class="flex justify-between gap-4">
+    {% if pagination.href.previous %}<a rel="prev" href="{{ pagination.href.previous }}">Previous</a>{% endif %}
+    {% if pagination.href.next %}<a rel="next" class="ml-auto" href="{{ pagination.href.next }}">Next</a>{% endif %}
   </nav>
-
-</div>
-
-
-
+{% endif %}

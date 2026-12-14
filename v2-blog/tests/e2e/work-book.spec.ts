@@ -129,8 +129,9 @@ test("section numbers run on across a case's pages, sit beside their centred h2,
   await page.goto("/work/");
   // The Work listing still prints the chapter index for each case.
   const chapters = new Map<string, number>();
-  for (const link of await page.locator("main a[href^='/work/']").all()) {
-    const ordinal = await link.locator("h3 [aria-hidden]").innerText();
+  for (const entry of await page.getByRole("main").getByRole("listitem").all()) {
+    const link = entry.getByRole("link");
+    const ordinal = await entry.locator(":scope > [aria-hidden]").innerText();
     chapters.set((await link.getAttribute("href"))!, Number(ordinal));
   }
   for (const [url, chapter] of chapters) {

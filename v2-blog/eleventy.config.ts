@@ -140,7 +140,6 @@ export default function (eleventyConfig: any) {
   eleventyConfig.addFilter("bookSpread", bookSpread);
 
   // Shortcodes
-  eleventyConfig.addPairedShortcode("blogSectionBlock", shortcodes.blogSectionBlock);
   eleventyConfig.addPairedShortcode("videoContainer", shortcodes.videoContainer);
   // eleventyConfig.addPairedShortcode("imageContainer", shortcodes.imageContainer);
 

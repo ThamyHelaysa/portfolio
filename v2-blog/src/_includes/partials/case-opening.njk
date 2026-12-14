@@ -1,11 +1,8 @@
 {%- if entry.number == 1 %}
-<header class="title-page flex-1">
-  <div>
-    <h1>{{ c.title | escape }}</h1>
-    {% if c.description %}<p class="title-subtitle">{{ c.description | escape }}</p>{% endif %}
-  </div>
-  <p class="m-0 small-caps text-secondary">{{ c.case.client | escape }} · {{ c.case.year | escape }}</p>
-</header>
+  {% from "macros/title-page.njk" import titlePage -%}
+  {% call titlePage(c.title, c.description, extraClasses="flex-1") -%}
+    <p class="m-0 small-caps text-secondary">{{ c.case.client | escape }} · {{ c.case.year | escape }}</p>
+  {%- endcall %}
 {%- else %}
   {% from "macros/catalogue-record.njk" import catalogueRecord %}
   {% set info = personal.info %}

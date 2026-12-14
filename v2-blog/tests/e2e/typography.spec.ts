@@ -207,7 +207,7 @@ for (const width of [1280, 390]) {
           expected: parseFloat(root.getPropertyValue("--text-xl")) * parseFloat(root.fontSize),
           sizes: [...document.querySelectorAll(`main ${lists} .item-title`)].map((title) => parseFloat(getComputedStyle(title).fontSize)),
         };
-      }, url === "/" ? "[aria-labelledby=contents-heading]" : url === "/about/" ? "[aria-labelledby=learned-heading]" : "ul");
+      }, url === "/" ? "[aria-labelledby=contents-heading]" : url === "/about/" ? "[aria-labelledby=learned-heading]" : "ol");
       expect(sizes.length, url).toBeGreaterThan(0);
       expect(new Set(sizes), url).toEqual(new Set([expected]));
     }

@@ -49,10 +49,9 @@
   <body class="font-sans bg-background">
     <div class="noise-fx" aria-hidden="true"></div>
     <div class="{{ "h-svh" if postTitlePage else "min-h-screen" }} selection:bg-accent selection:text-white flex flex-col">
-      {% include "partials/wip-banner.njk" %}
       {% include "partials/header.njk" %}
 
-      {#- On posts this flex item measures the space left after the banner and header. #}
+      {#- On posts this flex item measures the space left after the header. #}
       {%- if postTitlePage %}<div class="grow min-h-0 [container-type:size]">{% endif %}
       <main class="will-change-[opacity] transition grow flex flex-col w-full min-h-dvh mx-auto {{ "page-frame" if pageFrame else "measure-column " ~ (mainSpacing or "py-12") }}">
         {{ content | safe }}

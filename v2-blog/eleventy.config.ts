@@ -289,7 +289,7 @@ export default function (eleventyConfig: any) {
     "src/assets/books": "assets/books"
   });
 
-  eleventyConfig.addPassthroughCopy({ "src/_headers": "_headers" });
+  eleventyConfig.addPassthroughCopy({ "src/_headers": "_headers", "src/_redirects": "_redirects" });
 
   return {
     dir: {

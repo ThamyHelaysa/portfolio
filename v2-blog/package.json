@@ -16,6 +16,7 @@
     "covers": "tsx scripts/covers.ts",
     "flower": "tsx scripts/menu-flower.ts",
     "portrait": "tsx scripts/portrait.ts",
+    "og": "tsx scripts/og.ts",
     "new:post": "node scripts/new-post.js",
     "generate:previews": "node scripts/generate-previews.js",
     "audio:preview": "node scripts/audio-preview.js",

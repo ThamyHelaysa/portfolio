@@ -1,0 +1,8 @@
+{%- macro book3d(art, title) -%}
+<book-3d class="book-3d" art="{{ art.url }}" label="{{ title | escape }}">
+  <div class="book-3d-frame" role="img" aria-label="ASCII art of the cover of {{ title | escape }}">
+    <pre class="book-3d-flat" aria-hidden="true"><code>{{ art.flatHtml | safe }}</code></pre>
+    <canvas class="book-3d-canvas" aria-hidden="true"></canvas>
+  </div>
+</book-3d>
+{%- endmacro -%}

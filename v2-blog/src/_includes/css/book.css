@@ -6,6 +6,12 @@
    60–66). Retune if the body face changes. A page never clips: 99ch is its minimum
    height, and it grows when the text needs more; the site scrolls, not the page. */
 
+@font-face {
+  font-display: swap;
+  font-family: dejavu-sans-mono;
+  src: url('/assets/fonts/dejavu-sans-mono/dejavu-mono-ascii.woff2') format('woff2');
+}
+
 /* Registered as a length so u is resolved once, on the page, in the body font.
    Unregistered, each element would read it in its own font size. */
 @property --u {
@@ -70,6 +76,14 @@
 
   .opening-page > .catalogue-record {
     margin-block-start: auto;
+  }
+
+  .book-cover-figure {
+    margin-block-start: calc(var(--spacing) * 8);
+  }
+
+  .dark .book-cover-figure {
+    filter: none;
   }
 
   /* One whole page fits: 2:3 page with mirrored margins. */

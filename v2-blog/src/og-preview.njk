@@ -1,0 +1,26 @@
+---
+title: Link preview
+permalink: false
+eleventyExcludeFromCollections: true
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title }}</title>
+    {% import "macros/head.njk" as heads %}
+    {{ heads.head({ styles: ["css/fonts.css"] }) }}
+    <link rel="stylesheet" href="/assets/css/global.css">
+    <script type="module" src="/components/portrait-canvas.js"></script>
+  </head>
+  <body class="bg-background font-serif text-foreground">
+    <main class="grid min-h-screen place-content-center gap-5 text-center">
+      <header>
+        <h1 class="font-display text-7xl leading-tight tracking-wider text-accent">{{ personal.info.displayName | escape }}</h1>
+        <p class="text-3xl italic">{{ personal.info.tagline | escape }}</p>
+      </header>
+      {% include "partials/frontispiece.njk" %}
+    </main>
+  </body>
+</html>

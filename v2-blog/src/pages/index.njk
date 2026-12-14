@@ -2,7 +2,8 @@
 title: Home
 layout: base.njk
 pageFrame: true
-description: "A modern lament in markdown, featuring code, emotion, messy ideas, and the occasional spiritual crisis. Come for the sarcasm, stay for the feelings."
+eleventyComputed:
+  description: "{{ personal.info.description }}"
 permalink: /
 pageModules: 
   - "/components/media-preview.js"
@@ -21,8 +22,8 @@ pageModules:
   Hello, <user-fakeid></user-fakeid><br>
   I'm Thamires, and I like <a class="link-glyph" href="/games-that-i-may-or-may-not-play">games</a>,
   books and <a class="link-glyph" href="/blog">writing</a>.
-  Dont be shy and drop me a <a class="link-glyph" href="mailto:{{personal.info.email}}">message</a>.
-  Lets talk about life and a little bit about *code*.
+  Don't be shy and drop me a <a class="link-glyph" href="mailto:{{personal.info.email}}">message</a>.
+  Let's talk about life and a little bit about <em>code</em>.
 </p>
 
 <hr class="dinkus">

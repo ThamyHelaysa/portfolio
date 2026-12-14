@@ -1,4 +1,5 @@
 import { URL } from "node:url";
+import tagDisplayNames from "../_data/tagDisplayNames.json" with { type: "json" };
 
 export default {
   gameLogByMood,
@@ -16,8 +17,11 @@ export default {
       /** Skip Eleventy's collection tag. */
       tag => tag !== "posts",
     ).map(
-      /** A hyphen separates words in a post tag. */
-      tag => tag.charAt(0).toUpperCase() + tag.slice(1).replaceAll("-", " "),
+      /** Use the display name when set and humanize other tags. */
+      tag => {
+        if (Object.hasOwn(tagDisplayNames, tag)) return tagDisplayNames[tag];
+        return tag.charAt(0).toUpperCase() + tag.slice(1).replaceAll("-", " ");
+      },
     );
   },
 

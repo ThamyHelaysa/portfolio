@@ -2,6 +2,15 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import filters from "../../../src/_config/filters.js";
 
+/** Exercise the catalogue's public filter with both mapped and ordinary tags. */
+it("formats post subjects while preserving the source tags", () => {
+  const tags = Object.freeze(["posts", "dev", "waapi", "csp", "ios", "glsl", "ai", "custom-elements", "constructor"]);
+
+  expect(filters.postSubjects(tags)).toEqual([
+    "Dev", "WAAPI", "CSP", "iOS", "GLSL", "AI", "Custom elements", "Constructor",
+  ]);
+});
+
 describe("gameLogByMood", () => {
   it("returns only Game log entries carrying the requested Mood", () => {
     const loved = { data: { title: "Chocolatier", mood: "loved" } };

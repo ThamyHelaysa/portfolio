@@ -11,4 +11,11 @@
   {% set info = personal.info %}
   {{ catalogueRecord(info, c.title, info.displayName, info.catalogName, c.case.year,
                      entry.total ~ " p.", c.case.scope, study=c.case) }}
+  {%- if c.bookFigure and bookArt[c.bookFigure.id] %}
+    {% from "macros/book-3d.njk" import book3d %}
+    <figure class="book-cover-figure">
+      {{ book3d(bookArt[c.bookFigure.id], c.bookFigure.title) }}
+      <figcaption>{{ c.bookFigure.caption | escape }}</figcaption>
+    </figure>
+  {%- endif %}
 {%- endif %}

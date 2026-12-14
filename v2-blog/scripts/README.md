@@ -1,6 +1,14 @@
 # scripts/
 
-Media preview generators. All need `ffmpeg` on PATH; `audio-preview.js` also needs [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) (`brew install yt-dlp`), and `fav.ts` needs it only for its yt-dlp source.
+The audio and video preview generators need `ffmpeg` on PATH. Install
+[`yt-dlp`](https://github.com/yt-dlp/yt-dlp) (`brew install yt-dlp`) for
+`audio-preview.js` and the yt-dlp source in `fav.ts`.
+
+## og.ts — regenerate the default link preview
+
+Run `npm run og` with Playwright Chromium installed (`npx playwright install chromium`)
+and the licensed `fonts/dreamer-culture-regular.woff2` available locally. Commit the
+resulting `src/assets/og/default.png`. Production builds copy the PNG as an asset.
 
 ## fav.ts — replace a Favorite occupant
 

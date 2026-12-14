@@ -1,4 +1,4 @@
-<header class="part-title">
+<header class="part-title{% if pageFrame %} text-center{% endif %}">
   <h1>{{ title | escape }}</h1>
   {% if description %}<p class="title-subtitle">{{ description | escape }}</p>{% endif %}
 </header>

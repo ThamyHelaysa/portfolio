@@ -33,6 +33,10 @@
     {% endif %}
 
     <link rel="stylesheet" href="/assets/css/global.css">
+    {#- Pages that already inline markdown styles keep their existing CSP hash. #}
+    {%- if markdownStylesheet and not pageFrame and "css/markdown.css" not in (inlineStyles or []) %}
+    <link rel="stylesheet" href="/assets/css/markdown.css">
+    {%- endif %}
 
     <script type="module" src="/components/theme-toggle.js"></script>
     <script type="module" src="/components/menu-mobile.js"></script>

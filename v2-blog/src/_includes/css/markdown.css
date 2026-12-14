@@ -87,7 +87,6 @@ table {
 }
 
 ol, ul {
-  padding-inline-start: calc(var(--spacing) * 7);
   margin-block-end: calc(var(--spacing) * 7);
   li {
     margin-block-end: calc(var(--spacing) * 2);

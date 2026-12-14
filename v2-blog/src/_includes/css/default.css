@@ -144,6 +144,15 @@ code, kbd, samp, pre, terminal-overlay {
   font-variant-numeric: normal;
 }
 
+ul, ol {
+  list-style-position: outside;
+}
+
+li::marker {
+  font-weight: bold;
+}
+ul li::marker {content: "❧";}
+
 /* Animated post-meta elements (spin-date, meter-bar). Kept invisible until
    their module upgrades and the entrance animation starts; `html.js` is set
    by inline-theme.js, so no-JS visitors keep the server-rendered fallback

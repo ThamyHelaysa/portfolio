@@ -12,7 +12,7 @@ test("the post catalogue records the publication, update, mood and subjects", as
     /^\d+ min read\.$/,
     "Updated December 27, 2025.",
     "Mood: annoyed at Safari >.<.",
-    "1. Dev. 2. Waapi. 3. Csp. 4. Ios. I. Title.",
+    "1. Dev. 2. WAAPI. 3. CSP. 4. iOS. I. Title.",
   ]);
 });
 

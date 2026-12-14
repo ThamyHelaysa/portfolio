@@ -51,7 +51,7 @@ it("renders the shared openings and paginated listings", () => {
     for (let day = 1; day <= 11; day++) {
       const dir = join(buildDir, "src/posts", `listing-fixture-${day}`);
       mkdirSync(dir);
-      writeFileSync(join(dir, "index.md"), `---\ntitle: Listing fixture ${day}\ndate: 2000-01-${String(day).padStart(2, "0")}\n---\nFixture text.`);
+      writeFileSync(join(dir, "index.md"), `---\ntitle: Listing fixture ${day}\ndescription: Fixture description.\ndate: 2000-02-${String(day).padStart(2, "0")}\n---\nFixture text.`);
     }
 
     execFileSync(process.execPath, [
@@ -88,16 +88,22 @@ it("renders the shared openings and paginated listings", () => {
         .toEqual(partTitles.has(file) ? ["HEADER"] : []);
     }
 
-    /** Compare individual rows so indentation between entries does not affect parity. */
-    const entries = (page: ReturnType<typeof readPage>, list = "main ol") =>
-      page.querySelectorAll(`${list} > li`).map((item) => item.outerHTML);
+    /** Compare matched markup without whitespace between elements. */
+    const markup = (page: ReturnType<typeof readPage>, selector: string) =>
+      page.querySelectorAll(selector).map((item) => item.outerHTML);
     const home = readPage("index.html");
     const blog = readPage("blog/index.html");
     const pageTwo = readPage("blog/page/2/index.html");
-    expect(entries(readPage("work/index.html"))).toEqual(entries(home, "ol[aria-labelledby=contents-work]"));
-    const latestWriting = entries(home, "ol[aria-labelledby=contents-writing]");
-    expect(entries(blog).slice(0, latestWriting.length)).toEqual(latestWriting);
-    expect(entries(blog)).toHaveLength(10);
+    expect(markup(readPage("work/index.html"), "main ol > li")).toEqual(markup(home, "ol[aria-labelledby=contents-work] > li"));
+    const latestWriting = markup(home, "ol[aria-labelledby=contents-writing] .item-title");
+    expect(markup(blog, "main ol .item-title").slice(0, latestWriting.length)).toEqual(latestWriting);
+    expect(markup(blog, "main ol > li")).toHaveLength(10);
+    const fixtureDescriptions = [blog, ...blogPages.map(readPage)].flatMap(
+      /** Find the excerpt belonging to each fixture's link on the listing. */
+      (page) => page.querySelectorAll('main ol a[href^="/blog/2000/listing-fixture-"]')
+        .map((link) => link.closest("li")?.querySelector("p")?.text),
+    );
+    expect(fixtureDescriptions).toEqual(Array(11).fill("Fixture description."));
     expect(blog.querySelector('main a[rel="next"]')?.getAttribute("href")).toBe("/blog/page/2/");
     expect(pageTwo.querySelector('main a[rel="prev"]')?.getAttribute("href")).toBe("/blog/");
     const pageOneLinks = blog.querySelectorAll("main ol a").map((link) => link.getAttribute("href"));

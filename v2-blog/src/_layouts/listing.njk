@@ -10,7 +10,7 @@ mainSpacing: pb-12
     {% if item.data.case %}
       {{ entry(item.data.title, item.data.case.client ~ ", " ~ item.data.case.year, item.url, item.data.case.index | int, item.data.description) }}
     {% else %}
-      {{ entry(item.data.title, item.date | formatDatefull, item.url) }}
+      {{ entry(item.data.title, item.date | formatDatefull, item.url, below=item.data.description) }}
     {% endif %}
   {% endfor %}
 </ol>

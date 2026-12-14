@@ -7,104 +7,62 @@ inlineStyles:
 permalink: /copyrighty/
 ---
 
-Let’s get this straight:
+Let’s get this straight: I’m not saying art, music or your three-year-old’s poem aren’t theirs to be proud of. I’m saying ideas aren’t property, at least not the way most people think.
 
-Im not saying that art, music or even your 3-year-old daughter’s poem aren’t theirs to be proud of. I’m saying ideas aren’t property in the way most people think they are. 
+I’m a dev. Everything I’ve put on the internet stopped being mine the moment I shipped it. And that’s okay, for me.
 
-Im a dev. Every single contribution I’ve made on the internet isn’t mine anymore. And that’s okay - for me. As a dev, my drive is to have faith in common sense. That’s all.
+So take it. Every word, every tag, every snippet of code. Credit me if you think it’s worth noting, and I’ll be immensely flattered. But I won’t demand it.
 
-You can - and of course i will be immensily flattered about it - give some credit over something that you think is worth noting. But I still won’t demand it. Why? Not because I’m the next Mother Teresa. But because I don’t claim something that doesn’t need to be claimed.
+If you “steal” something from me?
 
-If you "steal" something from me?
+*That’s proof it was worth taking.*
 
-Thats proof it was worth taking it.
+This isn’t a call to chaos. I’m saying that before we put rights or price tags on a thought, we should ask whether it’s beyond price.
 
-You wouldn’t even care about something worthless. And if you do... that’s a shame for both of us. This is not a call to chaos. I’m not saying "steal everything and give nothing". I’m saying that before we assign value, rights, or price tags to a *thought*, we need to ask if it’s something beyond price.
+<br>
+<br>
+<br>
+<hr class="dinkus">
 
-And here?
+Still, I caught myself asking: why do we care so much about the things we put into the world?
 
-Every word written is not mine.</br>
-It’s ours. </br>
-Now that you cared enough to read it, it’s yours to take. </br>
+For me, love isn’t an emotion. It’s effort. So is writing. So is coding. So is crying at Toy Story because someone figured out how to rip your heart out with plastic figurines and “You’ve Got a Friend in Me”.
 
-Take all of it.
-Every word, every tag and snippet of code. </br>
-It’s not mine anymore.
+But I don’t love things.<br>
+I love people.<br>
+That’s the only effort I’d ever brag about.
 
-What about the time and effort i put into this? The love I poured into it? It doesn’t matter.
+So why does it hurt when someone takes the thing?
 
-*No one cares.*
+Picture a burned-out adult turning your three-line poem into merch. I’d be furious. Not for justice. For revenge. No one copyrights a meme for clout... until a megacorp slaps it on a billboard and makes millions.
 
-And for me love isn’t an emotion, **It’s effort**.
+***They’d better pay me. Even the keyboard owes me money.***
 
-So is writing. So is coding. So is singing. So is remixing a symphony or shaping a watercolor brushstroke or crying at Toy Story because they figured out how to rip your heart out using plastic figurines and "You’ve Got a Friend in Me".
+I know that feeling. And it isn’t about the poem. It’s about this: **Me + Idea = Identity**.
 
-I don’t love things. </br>
-I love people. </br>
+**I** made it, so **I** matter.<br>
+If it matters, **I** exist.
 
-The only effort worth bragging about - the only time I want to "waste" - is my love toward those who deserve it. Those who earn it. And then I caught myself thinking:
+Which is wild, because who we are is a blender of influences, instincts and panic responses. When someone takes that, it doesn’t feel like theft of property. *It feels like theft of self.*
 
-*Why do we care so much and love so much the things we put in this world?*
+So it stops being about ownership and starts being about power.
 
-Yes, we should honor the people who turned nothing into something. Praise the ones who truly deserve attribution. But... does it matter?
+And here I am, renting out the most precious thing I have, my time, by the hour. Not because I love it, but because I need to survive. And now I’m also told to protect, monetize and litigate my thoughts?
 
-Why does it all loop back to you? Not <sub>you</sub> 
+That’s not ownership.<br>
+That’s hollow.
 
-***You***.
+<br>
+<br>
+<br>
+<hr class="dinkus">
 
-Are you going to get mad because some burned-out adult took your three-line poem and turned it into merch to make a profit?
+When I started writing this, I was screaming into the void that ideas aren’t property. I still stand by the scream. But now I hear echoes: artists, writers, devs and musicians holding on to what they made. Not because they think they own the idea, but because it’s how they prove they were here.
 
-I would. And not for justice. For revenge. Capitalism revenge. No one’s trying to copyright a meme for clout... until a megacorp slaps it on a bilboard and makes millions.
+This started as a provocation and turned into an essay. I cried over it, and I posted it anyway. That’s how it works.
 
-***They better pay me, for fuck’s sake. Even the keyboard owes me money.***
+I’ll keep writing, crying, ranting and reshaping these thoughts. Not because they’ll make me rich, but because they matter to me. And for a moment, they’re mine.
 
-I know that felling.
+If you steal them, that’s proof they mattered.<br> If you credit them, that’s grace.
 
-Its not about the thing you made, is about this: **(Me + Idea = Identity)**.
-
-**I** matter because **I** made it. </br>
-If it matters than **I** exist. </br>
-If **I** exist then **I’m** *complete*. </br>
-
-And that is wild - mostly because who you are is just a blender of influences, instincts, and panic responses. And when someone takes that? It’s not theft of property. 
-
-*It’s theft of self*.
-
-It’s not about ownership anymore. 
-
-*It’s about power*.
-
-And here I am selling the most precious, sacred thing I have: *my time*. Not bacause I love it. But because I need to survive. Because capitalism is louder than choice (Thanks, Rockefellers). And now Im told I must also protect, monetize, litigate... What? **My thoughts**? Really? My entire life is being rented out by the hour.
-
-That’s not ownership. </br>
-That’s hollow. </br>
-And honestly? I’m ashamed.
-
-As atheist as I can be it wasn’t always like that. The majority of my life was inside a church (not literaly, but yeah... you got it). And **The** most humble man I know never sold his words. Never demanded anything but trust and faith. And still, billions of people argue over what he really meant.
-
-The problem? You don’t understand someone by dissecting their message. You understand them by living it.
-
-***"What Jesus has to do with this freaking copyright shit?"***.
-
-Everything.
-
-He showed where the real effort should go. And that’s enough. Isn’t it?
-
-And yeah, you might be thinking: *"this is just a girl sobbing over a failed prom date"* or *"oh here we go, the old man yelling at a cloud"*.
-
-And you are right! I’m both :)
-
-When I started writing this, I was screaming into the void about *how ideas aren’t property* and yadda yadda yadda. And yeah I still stand by that scream, but now I hear echoes.
-
-I hear artists, writers, devs, musicians… all holding onto their contributions, not because they think they own the idea, but because it’s how they prove they were here.
-
-And if you made this far, I’m impressed. It all started as a provoking joke. And finished as a mediocre essay.
-
-But I cried over it. And I post it. That’s how it works. I will continue to write. I will continue to cry. I will continue to rant and reshape my thoughts. Not because they’ll make me rich. But because they matter to me. And for a moment... they’re mine.
-
-If they steal it. That’s the proof it mattered.
-If they credit it. That’s grace.
-
-*I was here*.
-
-Thanks.
+***I was here.***

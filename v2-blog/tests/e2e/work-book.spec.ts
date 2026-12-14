@@ -51,6 +51,32 @@ test("a case opens on pages 1 and 2, stacked in one column", async ({ page }) =>
   expect(bottom.y).toBeGreaterThanOrEqual(top.bottom);
 });
 
+for (const width of [1440, 390]) {
+  test(`the Book OS case shows the flat figure in its column at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/work/book-os/");
+
+    const caption = page.getByText("Figure 3.1. A Outra Volta do Parafuso, as the shader draws it. It pauses on hover.");
+    const cover = page.getByRole("img", { name: "ASCII art of the cover of A Outra Volta do Parafuso" });
+    const record = page.getByRole("region", { name: "Catalogue record" });
+    await expect(caption).toBeVisible();
+    await expect(cover.locator("pre")).toHaveCSS("opacity", "1");
+    await expect(cover.locator("canvas")).toHaveCSS("opacity", "0");
+
+    await loadWholeCase(page);
+    const editions = page.getByRole("heading", { name: /The editions/, level: 2 });
+    const recordBox = (await record.boundingBox())!;
+    const coverBox = (await cover.boundingBox())!;
+    const captionBox = (await caption.boundingBox())!;
+    const editionsBox = (await editions.boundingBox())!;
+    expect(coverBox.x).toBeGreaterThanOrEqual(recordBox.x - 1);
+    expect(coverBox.x + coverBox.width).toBeLessThanOrEqual(recordBox.x + recordBox.width + 1);
+    expect(coverBox.y).toBeGreaterThanOrEqual(recordBox.y + recordBox.height);
+    expect(captionBox.y + captionBox.height).toBeLessThanOrEqual(editionsBox.y);
+  });
+}
+
 test("the next spreads load below, in order, without leaving the page", async ({ page }) => {
   // Every case has a text page after its opening, so every case has a "Next pages" link.
   const [first] = await caseUrls(page);

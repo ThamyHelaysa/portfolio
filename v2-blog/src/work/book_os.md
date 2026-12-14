@@ -2,6 +2,10 @@
 title: "A bookshelf drawn in characters"
 permalink: /work/book-os/
 description: "My books, in the editions I read, turn in 3D as ASCII art drawn by a shader I wrote. The page also loads faster than it did before."
+bookFigure:
+  id: "037"
+  title: "A Outra Volta do Parafuso"
+  caption: "Figure 3.1. A Outra Volta do Parafuso, as the shader draws it. It pauses on hover."
 case:
   index: "03"
   client: "Personal"

@@ -2,7 +2,8 @@
 title: Home
 layout: base.njk
 pageFrame: true
-description: "A modern lament in markdown, featuring code, emotion, messy ideas, and the occasional spiritual crisis. Come for the sarcasm, stay for the feelings."
+eleventyComputed:
+  description: "{{ personal.info.description }}"
 permalink: /
 pageModules: 
   - "/components/media-preview.js"

@@ -1,0 +1,13 @@
+{%- set siteName = personal.info.displayName -%}
+{%- set pageTitle = (title ~ " · " ~ siteName) if title and page.url != "/" else siteName -%}
+{%- set pageDescription = description or personal.info.description -%}
+{%- set canonicalUrl = personal.info.website ~ page.url -%}
+<title>{{ pageTitle | escape }}</title>
+    <meta name="description" content="{{ pageDescription | escape }}">
+    <link rel="canonical" href="{{ canonicalUrl | escape }}">
+    <meta property="og:title" content="{{ pageTitle | escape }}">
+    <meta property="og:description" content="{{ pageDescription | escape }}">
+    <meta property="og:url" content="{{ canonicalUrl | escape }}">
+    <meta property="og:type" content="{{ (ogType or 'website') | escape }}">
+    <meta property="og:image" content="{{ (personal.info.website ~ '/assets/og/default.png') | escape }}">
+    <meta name="twitter:card" content="summary_large_image">

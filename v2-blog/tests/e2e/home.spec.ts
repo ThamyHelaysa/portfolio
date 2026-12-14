@@ -270,8 +270,10 @@ test("the two notes are on the home only, and in no footer", async ({ page }) =>
     if (url !== "/") continue;
     // One running paragraph, as in Figma.
     const notes = page.locator("main > p").filter({ hasText: "copyright" });
-    await expect(notes).toHaveText("I don’t care about copyright: thoughts are not property. This site doesn’t track personal info, just like the web was supposed to be.");
+    await expect(notes).toHaveText("I don’t care about copyright: thoughts are not property. Words are CC0 and code is 0BSD. The fonts, the book covers and my face stay out of it. This site doesn’t track personal info, just like the web was supposed to be.");
     await expect(notes.getByRole("link", { name: "thoughts are not property" })).toHaveAttribute("href", "/copyrighty");
+    await expect(notes.getByRole("link", { name: "CC0" })).toHaveAttribute("href", `${personal.info.repository}/blob/master/LICENSE-CONTENT.md`);
+    await expect(notes.getByRole("link", { name: "0BSD" })).toHaveAttribute("href", `${personal.info.repository}/blob/master/LICENSE`);
   }
 });
 

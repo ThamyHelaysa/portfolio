@@ -4,6 +4,8 @@ export const tags = ["posts"];
 export const sectionNumbers = true;
 export const eleventyComputed = {
   permalink: data => {
+    // Drafts are not written to dist (the `published` collection drops them too).
+    if (data.draft === true) return false;
     // 1. Get the date safely
     const d = new Date(data.date || new Date());
     const year = d.getFullYear();

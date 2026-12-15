@@ -2,6 +2,7 @@ export default {
   work: function (collectionApi) {
     // Case studies, ordered by their `case.index` ("01", "02", …).
     return collectionApi.getFilteredByGlob('src/work/**/*.md')
+      .filter((item) => item.data.draft !== true)
       .sort((a, b) => String(a.data.case?.index ?? "").localeCompare(String(b.data.case?.index ?? "")));
   },
   games: function (collectionApi) {

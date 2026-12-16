@@ -27,10 +27,11 @@ export const TRAY_COLS = 13; // tray slots per row
 const PER_ROW = 7; // chips per row: the empty slots are where loose chips slide to
 export const MAX_TILT_DEG = 14;
 const KEY_STEP_DEG = 4;
-const LEVEL_DEG = 2; // below this on both axes the tray reads as level: chips drift home
+const LEVEL_DEG = 2; // below this on both axes the tray reads as level
+const LEVEL_HOLD_MS = 400; // level this long before chips head home, so sweeping through the centre doesn't call them back
 const GRAVITY = 308; // cells/s² along the tray at 90°; tuned by eye
 const HOME_PULL = 40; // spring back to the home slot while level, 1/s²
-const SOLVER_PASSES = 4; // collision passes per frame; more makes deep piles firmer
+const SOLVER_PASSES = 8; // collision passes per frame; more makes deep piles firmer
 const OVERLAP_EPSILON = 1e-6; // chips that only touch don't collide
 const SLEEP_SPEED = 0.5; // cells/s: slower than this ...
 const SLEEP_FRAMES = 10; // ... for this many frames and a chip rests until the tilt changes
@@ -130,23 +131,23 @@ export function wake(bodies: Body[]): void {
 
 /**
  * Advances the bodies `dt` seconds on a `cols` × `rows` tray tilted by `tilt`;
- * returns whether any is still moving. Tilted, gravity pulls and the chips
- * collide; level, each drifts straight home, through the others, so the tray
- * always comes back to its layout.
+ * returns whether any is still moving. Gravity pulls and the chips collide;
+ * `homing` (a tray left level for a while), each drifts straight home through
+ * the others instead, so the tray always comes back to its layout.
  */
-export function stepBodies(bodies: Body[], tilt: Tilt, dt: number, cols: number, rows: number): boolean {
-  const level = isLevel(tilt);
+export function stepBodies(bodies: Body[], tilt: Tilt, dt: number, cols: number, rows: number, homing = false): boolean {
   const gx = Math.sin((tilt.x * Math.PI) / 180) * GRAVITY;
   const gy = Math.sin((tilt.y * Math.PI) / 180) * GRAVITY;
   const awake = bodies.filter((body) => !isStill(body));
   const before = awake.map((body) => [body.x, body.y]);
   for (const body of awake) {
-    body.vx = (body.vx + (level ? (body.homeX - body.x) * HOME_PULL : gx) * dt) * body.grip;
-    body.vy = (body.vy + (level ? (body.homeY - body.y) * HOME_PULL : gy) * dt) * body.grip;
+    body.vx = (body.vx + (homing ? (body.homeX - body.x) * HOME_PULL : gx) * dt) * body.grip;
+    body.vy = (body.vy + (homing ? (body.homeY - body.y) * HOME_PULL : gy) * dt) * body.grip;
     body.x += body.vx * dt;
     body.y += body.vy * dt;
   }
-  if (!level) {
+  const speeds = awake.map((body) => Math.hypot(body.vx, body.vy));
+  if (!homing) {
     for (let pass = 0; pass < SOLVER_PASSES; pass++) {
       for (let i = 0; i < bodies.length; i++) {
         for (let j = i + 1; j < bodies.length; j++) {
@@ -160,19 +161,26 @@ export function stepBodies(bodies: Body[], tilt: Tilt, dt: number, cols: number,
     }
   }
   // Velocity is what the chip actually moved, so a chip held by the pile or a wall loses its speed.
+  // Capped at its speed before the collisions: pushing overlapping chips apart must not fling them.
   awake.forEach((body, n) => {
     body.vx = (body.x - before[n][0]) / dt;
     body.vy = (body.y - before[n][1]) / dt;
-    body.quiet = Math.hypot(body.vx, body.vy) < SLEEP_SPEED ? body.quiet + 1 : 0;
-    if (level && isStill(body)) { body.x = body.homeX; body.y = body.homeY; }
+    const speed = Math.hypot(body.vx, body.vy);
+    if (speed > speeds[n]) {
+      body.vx *= speeds[n] / speed;
+      body.vy *= speeds[n] / speed;
+    }
+    body.quiet = speed < SLEEP_SPEED ? body.quiet + 1 : 0;
+    if (homing && isStill(body)) { body.x = body.homeX; body.y = body.homeY; }
   });
   return awake.some((body) => !isStill(body));
 }
 
-/** Runs the simulation to rest in one go (reduced motion). */
+/** Runs the simulation to rest in one go (reduced motion); a level tray sends the chips home. */
 export function settle(bodies: Body[], tilt: Tilt, cols: number, rows: number): void {
   wake(bodies);
-  for (let frame = 0; frame < SETTLE_FRAMES && stepBodies(bodies, tilt, 1 / 60, cols, rows); frame++);
+  const homing = isLevel(tilt);
+  for (let frame = 0; frame < SETTLE_FRAMES && stepBodies(bodies, tilt, 1 / 60, cols, rows, homing); frame++);
 }
 
 let captionCount = 0;
@@ -184,6 +192,8 @@ export class ProtoTilt extends HTMLElement {
   #rows = 0;
   #tilt: Tilt = { x: 0, y: 0 };
   #settled = direction(this.#tilt);
+  #homing = false;
+  #homingTimer = 0;
   #frame = 0;
   #last = 0;
   #timers: number[] = [];
@@ -261,6 +271,9 @@ export class ProtoTilt extends HTMLElement {
     this.#frame = 0;
     this.#timers.forEach((timer) => clearTimeout(timer));
     this.#timers = [];
+    clearTimeout(this.#homingTimer);
+    this.#homingTimer = 0;
+    this.#homing = false;
     this.#abort?.abort();
     this.#unobserve?.();
     this.replaceChildren(...this.#fallback);
@@ -318,6 +331,19 @@ export class ProtoTilt extends HTMLElement {
       this.#paint();
       return;
     }
+    // Leaving level cancels the way home; staying level keeps it (or its countdown) going.
+    if (!isLevel(tilt)) {
+      clearTimeout(this.#homingTimer);
+      this.#homingTimer = 0;
+      this.#homing = false;
+    } else if (!this.#homing && !this.#homingTimer) {
+      this.#homingTimer = window.setTimeout(() => { this.#homingTimer = 0; this.#homing = true; this.#run(); }, LEVEL_HOLD_MS);
+    }
+    this.#run();
+  }
+
+  /** Wakes the chips and starts the frame loop if it isn't running. */
+  #run(): void {
     wake(this.#chips);
     if (!this.#frame) {
       this.#last = performance.now();
@@ -329,7 +355,7 @@ export class ProtoTilt extends HTMLElement {
   #step = (now: number) => {
     const dt = Math.min(MAX_DT_S, (now - this.#last) / 1000);
     this.#last = now;
-    const moving = dt > 0 ? stepBodies(this.#chips, this.#tilt, dt, TRAY_COLS, this.#rows) : true;
+    const moving = dt > 0 ? stepBodies(this.#chips, this.#tilt, dt, TRAY_COLS, this.#rows, this.#homing) : true;
     this.#paint();
     this.#frame = moving ? requestAnimationFrame(this.#step) : 0;
   };

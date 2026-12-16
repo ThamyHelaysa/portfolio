@@ -11,6 +11,7 @@ import {
   type Tilt,
   TRAY_COLS,
   trayRows,
+  wake,
 } from "../../../src/components/proto-tilt.ts";
 
 /** Mounts a tray the way markdown ships it: attributes plus the caption as children. */
@@ -56,8 +57,8 @@ describe("stepBodies", () => {
   const tray = () => layoutTray(RAW, TOKENS).map((slot, i) => bodyAt(slot, 0.86 + (i % 10) / 100));
 
   /** Runs up to `seconds` of 60 fps frames; returns how many frames it took to stop, or -1. */
-  function run(bodies: Body[], tilt: Tilt, seconds: number): number {
-    for (let frame = 0; frame < seconds * 60; frame++) if (!stepBodies(bodies, tilt, 1 / 60, TRAY_COLS, rows)) return frame;
+  function run(bodies: Body[], tilt: Tilt, seconds: number, homing = false): number {
+    for (let frame = 0; frame < seconds * 60; frame++) if (!stepBodies(bodies, tilt, 1 / 60, TRAY_COLS, rows, homing)) return frame;
     return -1;
   }
 
@@ -91,12 +92,12 @@ describe("stepBodies", () => {
     expect(pins()).toEqual(before);
   });
 
-  it("brings every chip exactly home when the tray is level again", () => {
+  it("brings every chip exactly home when homing", () => {
     const bodies = tray();
     run(bodies, { x: MAX_TILT_DEG, y: -MAX_TILT_DEG }, 5);
     for (const body of bodies) body.quiet = 0;
 
-    expect(run(bodies, { x: 0, y: 0 }, 10)).toBeGreaterThan(0);
+    expect(run(bodies, { x: 0, y: 0 }, 10, true)).toBeGreaterThan(0);
     expect(bodies.every((body) => body.x === body.homeX && body.y === body.homeY)).toBe(true);
   });
 
@@ -109,6 +110,20 @@ describe("stepBodies", () => {
     }
 
     expect(new Set(stoppedAt.values()).size).toBeGreaterThan(3);
+  });
+
+  it("never flings chips apart when a tilt catches them half way home", () => {
+    const bodies = tray();
+    run(bodies, { x: MAX_TILT_DEG, y: 0 }, 3);
+    wake(bodies);
+    for (let frame = 0; frame < 20; frame++) stepBodies(bodies, { x: 0, y: 0 }, 1 / 60, TRAY_COLS, rows, true);
+    expect(overlapping(bodies, 0.1)).toBe(true);
+
+    wake(bodies);
+    const fastest = Math.max(...bodies.map((body) => Math.hypot(body.vx, body.vy)));
+    stepBodies(bodies, { x: -MAX_TILT_DEG, y: 0 }, 1 / 60, TRAY_COLS, rows);
+
+    expect(Math.max(...bodies.map((body) => Math.hypot(body.vx, body.vy)))).toBeLessThanOrEqual(fastest + 2);
   });
 
   it("settles in one go to the same kind of rest", () => {
@@ -172,6 +187,27 @@ describe("proto-tilt", () => {
 
     press(stage, "ArrowLeft");
     expect(offsets().every(([x, y]) => x === 0 && y === 0)).toBe(true);
+  });
+
+  it("calls the chips home only once the tray stays level, not when a sweep passes the centre", () => {
+    vi.useFakeTimers();
+    const element = mount();
+    vi.runAllTimers(); // the wobble ends level, at home
+    const stage = element.querySelector("[role=group]")!;
+    const away = () =>
+      [...element.querySelectorAll<HTMLElement>(".pt-chip:not(.pin)")].filter((chip) => Math.abs(Number(chip.style.getPropertyValue("--x"))) > 0.5).length;
+
+    for (let i = 0; i < 3; i++) press(stage, "ArrowRight");
+    vi.advanceTimersByTime(3000);
+    const piled = away();
+    expect(piled).toBeGreaterThan(0);
+
+    for (let i = 0; i < 3; i++) press(stage, "ArrowLeft");
+    vi.advanceTimersByTime(300);
+    expect(away()).toBe(piled);
+
+    vi.advanceTimersByTime(5000);
+    expect(away()).toBe(0);
   });
 
   it("rebuilds from the authored caption when moved, without duplicating it", () => {

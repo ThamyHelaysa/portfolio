@@ -29,8 +29,11 @@ export const MAX_TILT_DEG = 14;
 const KEY_STEP_DEG = 4;
 const PIN_HEIGHT = 3; // pinned chips' centres sit this many cells above the floor
 const DROP_COLS = 6; // falling chips come in this many columns, two cells apart ...
-const DROP_GAP = 1.5; // ... and this many cells apart vertically
+const DROP_GAP = 2; // ... and this many cells apart vertically, so the next row, shifted into the gaps, clears this one
 const DROP_SKEW = 0.4; // odd columns start this much higher, so the chips don't land as a grid
+const DROP_SHIFT = 1; // odd rows fall this many cells to the right, into the gaps the row below left
+const DROP_JITTER = 0.25; // each chip starts up to this far off its column: towers of exactly aligned chips don't fall
+const EDGE_ROOM = 0.6; // starting centres stay this far from the walls: a turned chip reaches past 0.5
 const DROP_TURN = 0.03; // rad per step of each chip's starting turn
 const SETTLE_FRAMES = 1200; // reduced motion: the most frames simulated in one go
 const MAX_DT_S = 1 / 30; // a dropped frame doesn't fling the chips
@@ -46,14 +49,20 @@ export function trayLayout(raw: number, tokens: number): TrayLayout {
   };
 }
 
-/** Where the loose chips start: above the box, in staggered columns, slightly turned, none overlapping. */
+/**
+ * Where the loose chips start: above the box, in staggered rows that fall into each other's gaps,
+ * a little off their columns and slightly turned, none overlapping.
+ */
 export function startPoses(layout: TrayLayout): ChipPose[] {
-  const left = (layout.cols - 2 * (DROP_COLS - 1)) / 2;
+  const left = (layout.cols - 2 * (DROP_COLS - 1) - DROP_SHIFT) / 2;
   return Array.from({ length: layout.loose }, (_, i) => {
     const col = i % DROP_COLS;
+    const row = Math.floor(i / DROP_COLS);
+    const jitter = (((i * 37) % 11) / 10 - 0.5) * 2 * DROP_JITTER; // deterministic, spread over ±DROP_JITTER
+    const x = left + 2 * col + DROP_SHIFT * (row % 2) + jitter;
     return {
-      x: left + 2 * col,
-      y: -1 - DROP_GAP * Math.floor(i / DROP_COLS) - DROP_SKEW * (col % 2),
+      x: Math.max(EDGE_ROOM, Math.min(layout.cols - EDGE_ROOM, x)),
+      y: -1 - DROP_GAP * row - DROP_SKEW * (col % 2),
       angle: (((i * 7) % 11) - 5) * DROP_TURN,
     };
   });

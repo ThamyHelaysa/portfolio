@@ -153,12 +153,20 @@ function effectiveMass(a: Body, b: Body, c: Contact, ux: number, uy: number): nu
   return 1 / (a.invMass + b.invMass + a.invI * ra * ra + b.invI * rb * rb);
 }
 
+// Each body's bounding-box half-sizes, rewritten every step; kept between steps so a step allocates no arrays for them.
+let reachX = new Float64Array(0);
+let reachY = new Float64Array(0);
+
 /** Finds the touching pairs and refreshes `arbiters`; a contact seen last step keeps its impulses. */
 function findContacts(bodies: Body[], arbiters: Map<number, Arbiter>): void {
   const n = bodies.length;
-  // Each body's bounding-box half-sizes: pairs whose bounding boxes miss skip collide.
-  const reachX = bodies.map((body) => Math.abs(Math.cos(body.angle)) * body.hx + Math.abs(Math.sin(body.angle)) * body.hy);
-  const reachY = bodies.map((body) => Math.abs(Math.sin(body.angle)) * body.hx + Math.abs(Math.cos(body.angle)) * body.hy);
+  if (reachX.length < n) [reachX, reachY] = [new Float64Array(n), new Float64Array(n)];
+  // Pairs whose bounding boxes miss skip collide.
+  bodies.forEach((body, i) => {
+    const c = Math.abs(Math.cos(body.angle)), s = Math.abs(Math.sin(body.angle));
+    reachX[i] = c * body.hx + s * body.hy;
+    reachY[i] = s * body.hx + c * body.hy;
+  });
   for (let i = 0; i < n; i++) {
     for (let j = i + 1; j < n; j++) {
       const a = bodies[i], b = bodies[j];
@@ -170,12 +178,16 @@ function findContacts(bodies: Body[], arbiters: Map<number, Arbiter>): void {
         arbiters.delete(key);
         continue;
       }
-      const old = arbiters.get(key)?.contacts;
+      const arbiter = arbiters.get(key);
+      if (!arbiter) {
+        arbiters.set(key, { a, b, contacts });
+        continue;
+      }
       for (const c of contacts) {
-        const seen = old?.find((o) => o.id === c.id);
+        const seen = arbiter.contacts.find((o) => o.id === c.id);
         if (seen) [c.pn, c.pt] = [seen.pn, seen.pt];
       }
-      arbiters.set(key, { a, b, contacts });
+      arbiter.contacts = contacts;
     }
   }
 }

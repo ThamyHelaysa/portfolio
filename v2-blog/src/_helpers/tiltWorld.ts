@@ -47,7 +47,7 @@ export function gravityAt(deg: number): { x: number; y: number } {
 const SUBSTEP_S = 1 / 120; // fixed physics step: the same pile at any frame rate, and a falling chip moves about half a cell per step at most
 const HALF = 0.5; // a chip's half-size: chips are unit squares
 const WALL = 20; // wall thickness, cells: far more than a chip moves in a step, so nothing tunnels out
-const WALL_TOP = -40; // side walls reach this high: chips start up to about 21 cells above the box
+const WALL_TOP = -40; // side walls reach this high: chips start up to about 25 cells above the box
 const SLEEP_SPEED = 0.1; // cells/s: every chip slower than this ...
 const SLEEP_SPIN = 0.1; // ... and turning slower than this, rad/s ...
 const SLEEP_S = 0.5; // ... for this long, and the world rests until the next tilt

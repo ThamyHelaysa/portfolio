@@ -1,13 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  type Body,
+  bodyAt,
   layoutTray,
   MAX_TILT_DEG,
   ProtoTilt,
-  restingX,
-  type Slide,
-  stepSlides,
+  settle,
+  stepBodies,
+  type Tilt,
   TRAY_COLS,
+  trayRows,
 } from "../../../src/components/proto-tilt.ts";
 
 /** Mounts a tray the way markdown ships it: attributes plus the caption as children. */
@@ -42,52 +45,78 @@ describe("layoutTray", () => {
 
     expect(slots).toHaveLength(80);
     expect(slots.filter((slot) => slot.pinned)).toHaveLength(3);
-  });
-
-  it("lets each row's loose chips pile against either edge, in order", () => {
-    const slots = layoutTray(20, 3);
-    const rows = Map.groupBy(slots.filter((slot) => !slot.pinned), (slot) => slot.row);
-
-    for (const loose of rows.values()) {
-      const left = loose.map((slot) => slot.col + slot.min);
-      const right = loose.map((slot) => slot.col + slot.max);
-      expect(left).toEqual(loose.map((_, n) => n));
-      expect(right).toEqual(loose.map((_, n) => TRAY_COLS - loose.length + n));
-    }
+    expect(new Set(slots.map((slot) => `${slot.col},${slot.row}`)).size).toBe(80);
   });
 });
 
-describe("stepSlides", () => {
-  const slide = (): Slide => ({ x: 0, v: 0, min: -3, max: 4, grip: 0.9 });
+describe("stepBodies", () => {
+  const RAW = 30;
+  const TOKENS = 2;
+  const rows = trayRows(RAW + TOKENS);
+  const tray = () => layoutTray(RAW, TOKENS).map((slot, i) => bodyAt(slot, 0.86 + (i % 10) / 100));
 
-  /** Runs `seconds` of 60 fps frames; returns whether the slides still move. */
-  function run(slides: Slide[], deg: number, seconds: number): boolean {
-    let moving = true;
-    for (let frame = 0; frame < seconds * 60; frame++) moving = stepSlides(slides, deg, 1 / 60);
-    return moving;
+  /** Runs up to `seconds` of 60 fps frames; returns how many frames it took to stop, or -1. */
+  function run(bodies: Body[], tilt: Tilt, seconds: number): number {
+    for (let frame = 0; frame < seconds * 60; frame++) if (!stepBodies(bodies, tilt, 1 / 60, TRAY_COLS, rows)) return frame;
+    return -1;
   }
 
-  it("slides loose chips to the low edge and stops", () => {
-    const slides = [slide(), slide()];
+  /** Whether any two chips overlap by more than `slack` cells on both axes. */
+  const overlapping = (bodies: Body[], slack = 0.05) =>
+    bodies.some((a, i) => bodies.slice(i + 1).some((b) => Math.abs(a.x - b.x) < 1 - slack && Math.abs(a.y - b.y) < 1 - slack));
 
-    expect(run(slides, MAX_TILT_DEG, 3)).toBe(false);
-    expect(slides.map((s) => s.x)).toEqual([4, 4]);
-    run(slides, -MAX_TILT_DEG, 3);
-    expect(slides.map((s) => s.x)).toEqual([-3, -3]);
+  it("piles the loose chips in the low corner, inside the tray, without overlapping, and stops", () => {
+    const bodies = tray();
+
+    expect(run(bodies, { x: MAX_TILT_DEG, y: MAX_TILT_DEG }, 10)).toBeGreaterThan(0);
+    expect(overlapping(bodies)).toBe(false);
+    for (const body of bodies) {
+      expect(body.x).toBeGreaterThanOrEqual(0);
+      expect(body.x).toBeLessThanOrEqual(TRAY_COLS - 1);
+      expect(body.y).toBeGreaterThanOrEqual(0);
+      expect(body.y).toBeLessThanOrEqual(rows - 1);
+    }
+    const loose = bodies.filter((body) => !body.pinned);
+    expect(loose.filter((body) => body.x === TRAY_COLS - 1).length).toBeGreaterThan(0);
+    expect(loose.filter((body) => body.y === rows - 1).length).toBeGreaterThan(0);
   });
 
-  it("drifts chips home when the tray is level", () => {
-    const slides = [{ ...slide(), x: 4 }];
+  it("never moves a pinned chip", () => {
+    const bodies = tray();
+    const pins = () => bodies.filter((body) => body.pinned).map((body) => [body.x, body.y]);
+    const before = pins();
 
-    expect(run(slides, 0, 3)).toBe(false);
-    expect(Math.abs(slides[0].x)).toBeLessThan(0.05);
+    run(bodies, { x: -MAX_TILT_DEG, y: MAX_TILT_DEG }, 5);
+
+    expect(pins()).toEqual(before);
   });
 
-  it("agrees with restingX on where a chip ends up", () => {
-    const slides = [slide()];
-    run(slides, 9, 3);
+  it("brings every chip exactly home when the tray is level again", () => {
+    const bodies = tray();
+    run(bodies, { x: MAX_TILT_DEG, y: -MAX_TILT_DEG }, 5);
+    for (const body of bodies) body.quiet = 0;
 
-    expect(slides[0].x).toBe(restingX(slides[0], 9));
+    expect(run(bodies, { x: 0, y: 0 }, 10)).toBeGreaterThan(0);
+    expect(bodies.every((body) => body.x === body.homeX && body.y === body.homeY)).toBe(true);
+  });
+
+  it("lets each chip stop at its own time", () => {
+    const bodies = tray();
+    const stoppedAt = new Map<Body, number>();
+    for (let frame = 0; frame < 600; frame++) {
+      stepBodies(bodies, { x: MAX_TILT_DEG, y: 0 }, 1 / 60, TRAY_COLS, rows);
+      for (const body of bodies) if (!body.pinned && body.quiet === 1 && !stoppedAt.has(body)) stoppedAt.set(body, frame);
+    }
+
+    expect(new Set(stoppedAt.values()).size).toBeGreaterThan(3);
+  });
+
+  it("settles in one go to the same kind of rest", () => {
+    const bodies = tray();
+    settle(bodies, { x: MAX_TILT_DEG, y: MAX_TILT_DEG }, TRAY_COLS, rows);
+
+    expect(stepBodies(bodies, { x: MAX_TILT_DEG, y: MAX_TILT_DEG }, 1 / 60, TRAY_COLS, rows)).toBe(false);
+    expect(overlapping(bodies)).toBe(false);
   });
 });
 
@@ -102,9 +131,9 @@ describe("proto-tilt", () => {
     expect(element.querySelector("figcaption")?.innerHTML).toBe("Loose <em>lengths</em> slide.");
   });
 
-  it("is a slider named by its caption, with the chips hidden from assistive tech", () => {
+  it("is a focusable group named by its caption, with the chips hidden from assistive tech", () => {
     const element = mount();
-    const stage = element.querySelector("[role=slider]");
+    const stage = element.querySelector("[role=group]");
     const caption = element.querySelector("figcaption");
 
     expect(stage?.getAttribute("aria-labelledby")).toBe(caption?.id);
@@ -112,32 +141,37 @@ describe("proto-tilt", () => {
     expect(element.querySelector(".pt-tray")?.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("tilts with the arrow keys and keeps the slider value in step, up to the limit", () => {
+  it("tilts on both axes with the arrow keys, up to the limit", () => {
     reduceMotion();
     const element = mount();
-    const stage = element.querySelector("[role=slider]")!;
+    const stage = element.querySelector("[role=group]")!;
+    const tray = element.querySelector<HTMLElement>(".pt-tray")!;
 
     press(stage, "ArrowRight");
-    expect(stage.getAttribute("aria-valuenow")).toBe("4");
-    for (let i = 0; i < 10; i++) press(stage, "ArrowRight");
-    expect(stage.getAttribute("aria-valuenow")).toBe(String(MAX_TILT_DEG));
-    expect(element.querySelector<HTMLElement>(".pt-tray")?.style.getPropertyValue("--tilt")).toBe(`${MAX_TILT_DEG}deg`);
+    press(stage, "ArrowUp");
+    expect(tray.style.getPropertyValue("--tilt-x")).toBe("4deg");
+    expect(tray.style.getPropertyValue("--tilt-y")).toBe("-4deg");
+    for (let i = 0; i < 10; i++) press(stage, "ArrowDown");
+    expect(tray.style.getPropertyValue("--tilt-y")).toBe(`${MAX_TILT_DEG}deg`);
   });
 
-  it("settles the loose chips at once under reduced motion", () => {
+  it("settles the loose chips at once under reduced motion, and brings them home when level", () => {
     reduceMotion();
     const element = mount();
-    const stage = element.querySelector("[role=slider]")!;
+    const stage = element.querySelector("[role=group]")!;
     const offsets = () =>
-      [...element.querySelectorAll<HTMLElement>(".pt-chip:not(.pin)")].map((chip) => Number(chip.style.getPropertyValue("--x")));
+      [...element.querySelectorAll<HTMLElement>(".pt-chip:not(.pin)")].map((chip) => [
+        Number(chip.style.getPropertyValue("--x")),
+        Number(chip.style.getPropertyValue("--y")),
+      ]);
 
     press(stage, "ArrowRight");
     const tilted = offsets();
-    expect(tilted.some((x) => x > 0)).toBe(true);
-    expect(tilted.every((x) => x >= 0)).toBe(true);
+    expect(tilted.some(([x]) => x > 0)).toBe(true);
+    expect(tilted.every(([x]) => x >= 0)).toBe(true);
 
     press(stage, "ArrowLeft");
-    expect(offsets().every((x) => x === 0)).toBe(true);
+    expect(offsets().every(([x, y]) => x === 0 && y === 0)).toBe(true);
   });
 
   it("rebuilds from the authored caption when moved, without duplicating it", () => {
@@ -160,7 +194,7 @@ describe("proto-tilt", () => {
     element.remove();
     vi.runAllTimers();
 
-    expect(tray.style.getPropertyValue("--tilt")).toBe("");
+    expect(tray.style.getPropertyValue("--tilt-x")).toBe("");
     expect(element.innerHTML).toBe("Loose <em>lengths</em> slide.");
   });
 
@@ -170,7 +204,8 @@ describe("proto-tilt", () => {
 
     vi.runAllTimers();
 
-    expect(element.querySelector<HTMLElement>(".pt-tray")?.style.getPropertyValue("--tilt")).toBe("0deg");
-    expect(element.querySelector("[role=slider]")?.getAttribute("aria-valuenow")).toBe("0");
+    const tray = element.querySelector<HTMLElement>(".pt-tray")!;
+    expect(tray.style.getPropertyValue("--tilt-x")).toBe("0deg");
+    expect(tray.style.getPropertyValue("--tilt-y")).toBe("0deg");
   });
 });

@@ -1,11 +1,13 @@
 /**
  * <proto-tilt>: pinned vs loose. The Button's CSS as a tray of type: one loose
- * chip per raw length, one pinned chip per token reference. Tilt the tray and
- * the loose chips slide and pile at the low edge; the pinned ones stay put.
+ * chip per raw length, one pinned chip per token reference. Tilt the tray, on
+ * either axis, and the loose chips slide in any direction, bump into each
+ * other and pile at the low corner; the pinned ones stay put and the loose
+ * ones pile against them too.
  *
- * Trigger: pointer x over the tray (desktop), dragging (touch), the phone's
- * own tilt (deviceorientation; iOS asks from a tap on the `prompt` button),
- * ← / → on the focused tray, which is a slider named by the caption.
+ * Trigger: pointer position over the tray (desktop), dragging sideways
+ * (touch), the phone's own tilt (deviceorientation; iOS asks from a tap on the
+ * `prompt` button), arrow keys on the focused tray.
  * The tray wobbles once when it first scrolls into view, as a hint.
  * Reduced motion: chips jump to where they would settle, no wobble.
  *
@@ -25,40 +27,58 @@ export const TRAY_COLS = 13; // tray slots per row
 const PER_ROW = 7; // chips per row: the empty slots are where loose chips slide to
 export const MAX_TILT_DEG = 14;
 const KEY_STEP_DEG = 4;
-const LEVEL_DEG = 2; // below this the tray reads as level: friction wins and chips drift home
+const LEVEL_DEG = 2; // below this on both axes the tray reads as level: chips drift home
 const GRAVITY = 308; // cells/s² along the tray at 90°; tuned by eye
 const HOME_PULL = 40; // spring back to the home slot while level, 1/s²
-const BOUNCE = -0.2; // velocity kept, reversed, when a chip hits the pile
-const REST_SPEED = 0.08; // cells/s
-const REST_OFFSET = 0.02; // cells
+const SOLVER_PASSES = 4; // collision passes per frame; more makes deep piles firmer
+const OVERLAP_EPSILON = 1e-6; // chips that only touch don't collide
+const SLEEP_SPEED = 0.5; // cells/s: slower than this ...
+const SLEEP_FRAMES = 10; // ... for this many frames and a chip rests until the tilt changes
+const SETTLE_FRAMES = 600; // reduced motion: the most frames simulated in one go
 const MAX_DT_S = 0.05; // a dropped frame doesn't fling the chips
-const WOBBLE_DEG = [9, -9, 5, 0];
+const WOBBLE_DEG: Tilt[] = [{ x: 9, y: 5 }, { x: -9, y: -5 }, { x: 5, y: 0 }, { x: 0, y: 0 }];
 const WOBBLE_STEP_MS = 450;
 
-/** One chip's home slot and how far it may slide from it, in tray cells. */
+/** A tilt on both axes, in degrees: positive x lowers the right edge, positive y the bottom one. */
+export interface Tilt {
+  x: number;
+  y: number;
+}
+
+/** One chip's home slot, in tray cells. */
 export interface ChipSlot {
   pinned: boolean;
   col: number;
   row: number;
-  min: number;
-  max: number;
 }
 
-/** A loose chip's motion along its row, in tray cells. */
-export interface Slide {
+/** A chip in the simulation, in tray cells. Pinned bodies never move; the others collide with everything. */
+export interface Body {
+  pinned: boolean;
+  homeX: number;
+  homeY: number;
   x: number;
-  v: number;
-  min: number;
-  max: number;
-  grip: number; // per-chip friction, so they don't move as one block
+  y: number;
+  vx: number;
+  vy: number;
+  grip: number; // per-chip friction, so they don't move as one block and each stops at its own time
+  quiet: number; // frames in a row below SLEEP_SPEED
 }
 
-interface Chip extends Slide {
+interface Chip extends Body {
   node: HTMLElement;
+  painted: string; // the last offset written, so resting chips cost no style work
 }
 
-/** Clamps a tilt to what the tray allows. */
+/** Clamps a tilt angle to what the tray allows. */
 const clampTilt = (deg: number) => Math.max(-MAX_TILT_DEG, Math.min(MAX_TILT_DEG, deg));
+
+/** Whether the tray reads as level. */
+const isLevel = (tilt: Tilt) => Math.abs(tilt.x) < LEVEL_DEG && Math.abs(tilt.y) < LEVEL_DEG;
+
+/** Which way a tilt points, per axis (-1, 0, 1): reduced motion only re-settles when this changes. */
+const direction = (tilt: Tilt) =>
+  isLevel(tilt) ? "0,0" : [tilt.x, tilt.y].map((deg) => (Math.abs(deg) < LEVEL_DEG ? 0 : Math.sign(deg))).join();
 
 /** Lays out `raw` loose and `tokens` pinned chips, PER_ROW to a row, centred in TRAY_COLS slots. */
 export function layoutTray(raw: number, tokens: number): ChipSlot[] {
@@ -66,56 +86,104 @@ export function layoutTray(raw: number, tokens: number): ChipSlot[] {
   // Spread the pinned chips through the tray instead of lining them up.
   const pinned = new Set(Array.from({ length: tokens }, (_, i) => Math.round(((i + 0.5) * total) / tokens)));
   const start = Math.floor((TRAY_COLS - PER_ROW) / 2);
-  const slots = Array.from({ length: total }, (_, i) => ({
+  return Array.from({ length: total }, (_, i) => ({
     pinned: pinned.has(i),
     col: start + (i % PER_ROW),
     row: Math.floor(i / PER_ROW),
-    min: 0,
-    max: 0,
   }));
-  // Loose chips pile against either edge in order, row by row. They slide over the pins, so pins take no room.
-  for (let first = 0; first < total; first += PER_ROW) {
-    const loose = slots.slice(first, first + PER_ROW).filter((slot) => !slot.pinned);
-    loose.forEach((slot, n) => {
-      slot.min = n - slot.col;
-      slot.max = TRAY_COLS - loose.length + n - slot.col;
-    });
-  }
-  return slots;
 }
 
-/** Advances every slide `dt` seconds at `deg` of tilt; returns whether any is still moving. */
-export function stepSlides(slides: Slide[], deg: number, dt: number): boolean {
-  const pull = Math.sin((deg * Math.PI) / 180) * GRAVITY;
-  const level = Math.abs(deg) < LEVEL_DEG;
-  let moving = false;
-  for (const slide of slides) {
-    slide.v = (slide.v + (level ? -slide.x * HOME_PULL : pull) * dt) * slide.grip;
-    slide.x += slide.v * dt;
-    if (slide.x < slide.min) { slide.x = slide.min; slide.v *= BOUNCE; }
-    if (slide.x > slide.max) { slide.x = slide.max; slide.v *= BOUNCE; }
-    // Gravity gives a chip on the pile speed every frame; once its bounce is smaller than that, it's resting.
-    const piled = !level && slide.x === (pull > 0 ? slide.max : slide.min) && Math.abs(slide.v) < Math.abs(pull) * dt;
-    if (piled) slide.v = 0;
-    else if (Math.abs(slide.v) > REST_SPEED || (level && Math.abs(slide.x) > REST_OFFSET)) moving = true;
-  }
-  return moving;
+/** Rows the tray needs for `count` chips. */
+export const trayRows = (count: number) => Math.ceil(count / PER_ROW);
+
+/** A body resting in its home slot. */
+export function bodyAt(slot: ChipSlot, grip: number): Body {
+  return { pinned: slot.pinned, homeX: slot.col, homeY: slot.row, x: slot.col, y: slot.row, vx: 0, vy: 0, grip, quiet: 0 };
 }
 
-/** Where a slide comes to rest at `deg` of tilt, for reduced motion. */
-export function restingX(slide: Slide, deg: number): number {
-  if (Math.abs(deg) < LEVEL_DEG) return 0;
-  return deg > 0 ? slide.max : slide.min;
+/** Whether a body is out of the simulation: pinned, or resting until the tilt changes. */
+const isStill = (body: Body) => body.pinned || body.quiet >= SLEEP_FRAMES;
+
+/** Pushes two overlapping unit squares apart along their shallower overlap; still bodies don't give way. */
+function separate(a: Body, b: Body): void {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const overlapX = 1 - Math.abs(dx);
+  const overlapY = 1 - Math.abs(dy);
+  if (overlapX <= OVERLAP_EPSILON || overlapY <= OVERLAP_EPSILON) return;
+  const shareA = isStill(a) ? 0 : isStill(b) ? 1 : 0.5;
+  if (overlapX < overlapY) {
+    const push = overlapX * (Math.sign(dx) || 1);
+    a.x -= push * shareA;
+    b.x += push * (1 - shareA);
+  } else {
+    const push = overlapY * (Math.sign(dy) || 1);
+    a.y -= push * shareA;
+    b.y += push * (1 - shareA);
+  }
+}
+
+/** Wakes every body, so a new tilt moves the whole pile again. */
+export function wake(bodies: Body[]): void {
+  for (const body of bodies) body.quiet = 0;
+}
+
+/**
+ * Advances the bodies `dt` seconds on a `cols` × `rows` tray tilted by `tilt`;
+ * returns whether any is still moving. Tilted, gravity pulls and the chips
+ * collide; level, each drifts straight home, through the others, so the tray
+ * always comes back to its layout.
+ */
+export function stepBodies(bodies: Body[], tilt: Tilt, dt: number, cols: number, rows: number): boolean {
+  const level = isLevel(tilt);
+  const gx = Math.sin((tilt.x * Math.PI) / 180) * GRAVITY;
+  const gy = Math.sin((tilt.y * Math.PI) / 180) * GRAVITY;
+  const awake = bodies.filter((body) => !isStill(body));
+  const before = awake.map((body) => [body.x, body.y]);
+  for (const body of awake) {
+    body.vx = (body.vx + (level ? (body.homeX - body.x) * HOME_PULL : gx) * dt) * body.grip;
+    body.vy = (body.vy + (level ? (body.homeY - body.y) * HOME_PULL : gy) * dt) * body.grip;
+    body.x += body.vx * dt;
+    body.y += body.vy * dt;
+  }
+  if (!level) {
+    for (let pass = 0; pass < SOLVER_PASSES; pass++) {
+      for (let i = 0; i < bodies.length; i++) {
+        for (let j = i + 1; j < bodies.length; j++) {
+          if (!isStill(bodies[i]) || !isStill(bodies[j])) separate(bodies[i], bodies[j]);
+        }
+      }
+      for (const body of awake) {
+        body.x = Math.max(0, Math.min(cols - 1, body.x));
+        body.y = Math.max(0, Math.min(rows - 1, body.y));
+      }
+    }
+  }
+  // Velocity is what the chip actually moved, so a chip held by the pile or a wall loses its speed.
+  awake.forEach((body, n) => {
+    body.vx = (body.x - before[n][0]) / dt;
+    body.vy = (body.y - before[n][1]) / dt;
+    body.quiet = Math.hypot(body.vx, body.vy) < SLEEP_SPEED ? body.quiet + 1 : 0;
+    if (level && isStill(body)) { body.x = body.homeX; body.y = body.homeY; }
+  });
+  return awake.some((body) => !isStill(body));
+}
+
+/** Runs the simulation to rest in one go (reduced motion). */
+export function settle(bodies: Body[], tilt: Tilt, cols: number, rows: number): void {
+  wake(bodies);
+  for (let frame = 0; frame < SETTLE_FRAMES && stepBodies(bodies, tilt, 1 / 60, cols, rows); frame++);
 }
 
 let captionCount = 0;
 
 export class ProtoTilt extends HTMLElement {
-  #stage?: HTMLElement;
   #tray?: HTMLElement;
   #chips: Chip[] = [];
   #fallback: Node[] = [];
-  #tilt = 0;
+  #rows = 0;
+  #tilt: Tilt = { x: 0, y: 0 };
+  #settled = direction(this.#tilt);
   #frame = 0;
   #last = 0;
   #timers: number[] = [];
@@ -124,9 +192,8 @@ export class ProtoTilt extends HTMLElement {
 
   /** Builds the tray around the authored caption and wires every tilt source. */
   connectedCallback(): void {
-    const raw = Number(this.getAttribute("raw"));
-    const tokens = Number(this.getAttribute("tokens"));
-    const slots = layoutTray(raw, tokens);
+    const slots = layoutTray(Number(this.getAttribute("raw")), Number(this.getAttribute("tokens")));
+    this.#rows = trayRows(slots.length);
     this.#abort = new AbortController();
     const { signal } = this.#abort;
 
@@ -136,20 +203,18 @@ export class ProtoTilt extends HTMLElement {
     this.#fallback = [...this.childNodes];
     caption.append(...this.#fallback);
 
+    // A focusable group named by the caption: a slider can't say two axes.
     const stage = document.createElement("div");
     stage.className = "pt-stage";
     stage.tabIndex = 0;
-    stage.setAttribute("role", "slider");
+    stage.setAttribute("role", "group");
     stage.setAttribute("aria-labelledby", caption.id);
-    stage.setAttribute("aria-valuemin", String(-MAX_TILT_DEG));
-    stage.setAttribute("aria-valuemax", String(MAX_TILT_DEG));
-    stage.setAttribute("aria-valuenow", "0");
 
     const tray = document.createElement("div");
     tray.className = "pt-tray";
     tray.setAttribute("aria-hidden", "true");
     tray.style.setProperty("--cols", String(TRAY_COLS));
-    tray.style.setProperty("--rows", String(Math.ceil(slots.length / PER_ROW)));
+    tray.style.setProperty("--rows", String(this.#rows));
     const looseLabel = this.getAttribute("loose") ?? "";
     const pinnedLabel = this.getAttribute("pinned") ?? "";
     for (const slot of slots) {
@@ -159,26 +224,31 @@ export class ProtoTilt extends HTMLElement {
       node.style.setProperty("--col", String(slot.col));
       node.style.setProperty("--row", String(slot.row));
       tray.append(node);
-      if (!slot.pinned) this.#chips.push({ node, x: 0, v: 0, min: slot.min, max: slot.max, grip: 0.86 + Math.random() * 0.1 });
+      this.#chips.push({ ...bodyAt(slot, 0.86 + Math.random() * 0.1), node, painted: "0,0" });
     }
     stage.append(tray);
     figure.append(stage, caption);
     this.append(figure);
-    this.#stage = stage;
     this.#tray = tray;
 
     // Read the box once per visit, not on every move.
     let box = stage.getBoundingClientRect();
+    /** Maps a pointer position over the stage to a tilt, centre = level. */
+    const tiltAt = (event: PointerEvent): Tilt => ({
+      x: clampTilt(((event.clientX - box.left) / box.width - 0.5) * 2 * MAX_TILT_DEG),
+      y: clampTilt(((event.clientY - box.top) / box.height - 0.5) * 2 * MAX_TILT_DEG),
+    });
     stage.addEventListener("pointerenter", () => { box = stage.getBoundingClientRect(); }, { signal });
     stage.addEventListener("pointermove", (event) => {
-      this.#setTilt(clampTilt(((event.clientX - box.left) / box.width - 0.5) * 2 * MAX_TILT_DEG));
+      // Touch keeps vertical drags for scrolling (touch-action: pan-y), so it only tilts sideways.
+      this.#setTilt(event.pointerType === "touch" ? { x: tiltAt(event).x, y: 0 } : tiltAt(event));
     }, { signal });
-    stage.addEventListener("pointerleave", () => this.#setTilt(0), { signal });
+    stage.addEventListener("pointerleave", () => this.#setTilt({ x: 0, y: 0 }), { signal });
     stage.addEventListener("keydown", (event) => {
-      if (event.key === "ArrowLeft") this.#setTilt(clampTilt(this.#tilt - KEY_STEP_DEG));
-      else if (event.key === "ArrowRight") this.#setTilt(clampTilt(this.#tilt + KEY_STEP_DEG));
-      else return;
+      const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+      if (!step) return;
       event.preventDefault();
+      this.#setTilt({ x: clampTilt(this.#tilt.x + step[0] * KEY_STEP_DEG), y: clampTilt(this.#tilt.y + step[1] * KEY_STEP_DEG) });
     }, { signal });
 
     this.#listenToPhone(figure, caption, signal);
@@ -196,16 +266,20 @@ export class ProtoTilt extends HTMLElement {
     this.replaceChildren(...this.#fallback);
     this.#chips = [];
     this.#fallback = [];
-    this.#stage = this.#tray = undefined;
-    this.#tilt = 0;
+    this.#tray = undefined;
+    this.#tilt = { x: 0, y: 0 };
+    this.#settled = direction(this.#tilt);
   }
 
-  /** Phones: real tilt. Android just works; iOS asks permission from a tap, so it needs the author's `prompt`. */
+  /** Phones: real tilt, measured from how the phone is held at the first reading. Android just works; iOS asks permission from a tap, so it needs the author's `prompt`. */
   #listenToPhone(figure: HTMLElement, caption: HTMLElement, signal: AbortSignal): void {
     const DOE = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> } | undefined;
     if (!DOE || !matchMedia("(pointer: coarse)").matches) return;
+    let restingBeta: number | undefined;
     const listen = () => window.addEventListener("deviceorientation", (event) => {
-      if (event.gamma != null) this.#setTilt(clampTilt(event.gamma));
+      if (event.gamma == null || event.beta == null) return;
+      restingBeta ??= event.beta;
+      this.#setTilt({ x: clampTilt(event.gamma), y: clampTilt(event.beta - restingBeta) });
     }, { signal });
     const requestPermission = DOE.requestPermission;
     if (typeof requestPermission !== "function") return listen();
@@ -228,19 +302,23 @@ export class ProtoTilt extends HTMLElement {
   /** Rocks the tray once as a hint that it moves. */
   #wobble(): void {
     if (prefersReducedMotion()) return;
-    this.#timers = WOBBLE_DEG.map((deg, i) => window.setTimeout(() => this.#setTilt(deg), WOBBLE_STEP_MS * (i + 1)));
+    this.#timers = WOBBLE_DEG.map((tilt, i) => window.setTimeout(() => this.#setTilt(tilt), WOBBLE_STEP_MS * (i + 1)));
   }
 
-  /** The one write path for the tilt: tray angle, slider value, then the chips. */
-  #setTilt(deg: number): void {
-    this.#tilt = deg;
-    this.#tray?.style.setProperty("--tilt", `${deg}deg`);
-    this.#stage?.setAttribute("aria-valuenow", String(Math.round(deg)));
+  /** The one write path for the tilt: tray angle, then the chips. */
+  #setTilt(tilt: Tilt): void {
+    this.#tilt = tilt;
+    this.#tray?.style.setProperty("--tilt-x", `${tilt.x}deg`);
+    this.#tray?.style.setProperty("--tilt-y", `${tilt.y}deg`);
     if (prefersReducedMotion()) {
-      for (const chip of this.#chips) chip.x = restingX(chip, deg);
+      const heading = direction(tilt);
+      if (heading === this.#settled) return;
+      this.#settled = heading;
+      settle(this.#chips, tilt, TRAY_COLS, this.#rows);
       this.#paint();
       return;
     }
+    wake(this.#chips);
     if (!this.#frame) {
       this.#last = performance.now();
       this.#frame = requestAnimationFrame(this.#step);
@@ -251,14 +329,21 @@ export class ProtoTilt extends HTMLElement {
   #step = (now: number) => {
     const dt = Math.min(MAX_DT_S, (now - this.#last) / 1000);
     this.#last = now;
-    const moving = stepSlides(this.#chips, this.#tilt, dt);
+    const moving = dt > 0 ? stepBodies(this.#chips, this.#tilt, dt, TRAY_COLS, this.#rows) : true;
     this.#paint();
     this.#frame = moving ? requestAnimationFrame(this.#step) : 0;
   };
 
-  /** Writes each loose chip's offset, in cells, for the CSS to scale. */
+  /** Writes each loose chip's offset from its home slot, in cells, for the CSS to scale; only chips that moved. */
   #paint(): void {
-    for (const chip of this.#chips) chip.node.style.setProperty("--x", chip.x.toFixed(3));
+    for (const chip of this.#chips) {
+      const x = (chip.x - chip.homeX).toFixed(3);
+      const y = (chip.y - chip.homeY).toFixed(3);
+      if (chip.pinned || `${x},${y}` === chip.painted) continue;
+      chip.painted = `${x},${y}`;
+      chip.node.style.setProperty("--x", x);
+      chip.node.style.setProperty("--y", y);
+    }
   }
 }
 

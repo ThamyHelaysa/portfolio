@@ -2,8 +2,8 @@
    The figure and its caption take markdown.css's figure rules; this file adds
    the tray. A page opts in with `inlineStyles: ["css/proto-tilt.css"]` next to
    the module in `pageModules`. The custom properties set from the component:
-   --cols / --rows on the tray, --tilt (deg) on the tray, --col / --row / --x
-   (in cells) on each chip. */
+   --cols / --rows and --tilt-x / --tilt-y (deg) on the tray, --col / --row
+   (home slot) and --x / --y (offset from it, in cells) on each chip. */
 .pt-stage {
   padding: calc(var(--spacing) * 8) calc(var(--spacing) * 4) calc(var(--spacing) * 4);
   touch-action: pan-y;
@@ -21,7 +21,8 @@
   border-block-end-width: var(--tilt-ledge);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
-  rotate: var(--tilt, 0deg);
+  /* Seen from above: a lowered edge leans away from the reader. */
+  transform: perspective(var(--tilt-depth)) rotateX(calc(var(--tilt-y, 0deg) * -1)) rotateY(var(--tilt-x, 0deg));
 }
 
 .pt-chip {
@@ -38,7 +39,7 @@
   background: var(--color-background);
   color: var(--color-muted);
   font: var(--text-chip) / 1 var(--font-mono);
-  translate: calc(var(--x, 0) * var(--tilt-cell)) 0;
+  translate: calc(var(--x, 0) * var(--tilt-cell)) calc(var(--y, 0) * var(--tilt-cell));
 }
 
 .pt-chip.pin {

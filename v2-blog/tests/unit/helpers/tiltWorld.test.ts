@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+
+import { MAX_TILT_DEG, startPoses, trayLayout } from "../../../src/components/proto-tilt.ts";
+import { type ChipPose, createTiltWorld, GRAVITY, gravityAt, type TiltWorld } from "../../../src/_helpers/tiltWorld.ts";
+
+// The contract every engine behind createTiltWorld must keep (see the module's doc comment).
+
+const layout = trayLayout(77, 3);
+
+/** Steps at `dt` until the world rests or `seconds` pass; returns the frames it took, or -1. */
+function settle(world: TiltWorld, seconds = 20, dt = 1 / 60): number {
+  for (let frame = 0; frame < seconds / dt; frame++) if (!world.step(dt)) return frame;
+  return -1;
+}
+
+/** The smallest distance between two chip centres, pins included: unit squares that don't overlap keep it at 1 or more. */
+function closest(poses: readonly ChipPose[]): number {
+  const all = [...poses, ...layout.pins];
+  let best = Infinity;
+  all.forEach((a, i) => all.slice(i + 1).forEach((b) => { best = Math.min(best, Math.hypot(a.x - b.x, a.y - b.y)); }));
+  return best;
+}
+
+/** Whether every loose chip has landed inside the box. */
+const inside = (poses: readonly ChipPose[]) =>
+  poses.every((pose) => pose.x > 0 && pose.x < layout.cols && pose.y > 0 && pose.y < layout.rows);
+
+const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+
+describe("gravityAt", () => {
+  it("points down on a level tray and towards the lowered side on a tilted one", () => {
+    expect(gravityAt(0)).toEqual({ x: 0, y: GRAVITY });
+    expect(gravityAt(MAX_TILT_DEG).x).toBeGreaterThan(0);
+    expect(gravityAt(-MAX_TILT_DEG).x).toBeLessThan(0);
+  });
+});
+
+describe("createTiltWorld", () => {
+  it("drops every chip into the box and comes to rest", () => {
+    const world = createTiltWorld(layout, startPoses(layout));
+
+    expect(settle(world)).toBeGreaterThan(0);
+    expect(world.poses()).toHaveLength(77);
+    expect(inside(world.poses())).toBe(true);
+  });
+
+  it("rests at the longest frame the component sends, too", () => {
+    const world = createTiltWorld(layout, startPoses(layout));
+
+    expect(settle(world, 20, 1 / 30)).toBeGreaterThan(0);
+    expect(inside(world.poses())).toBe(true);
+  });
+
+  // PLACEHOLDER: the gravity-only world lets chips pass through each other. An engine spike enables this.
+  it.skip("piles the chips without overlapping each other or the pins", () => {
+    const world = createTiltWorld(layout, startPoses(layout));
+    settle(world);
+
+    expect(closest(world.poses())).toBeGreaterThan(0.95);
+  });
+
+  it("wakes on a tilt and slides the pile towards the lowered side", () => {
+    const world = createTiltWorld(layout, startPoses(layout));
+    settle(world);
+    const before = mean(world.poses().map((pose) => pose.x));
+
+    world.tilt(MAX_TILT_DEG);
+    expect(world.step(1 / 60)).toBe(true);
+    settle(world);
+
+    expect(mean(world.poses().map((pose) => pose.x))).toBeGreaterThan(before + 0.5);
+    expect(inside(world.poses())).toBe(true);
+  });
+});

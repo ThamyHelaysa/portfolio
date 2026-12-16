@@ -88,11 +88,9 @@
   --text-section: 1.5rem;
   --text-section-narrow: 1.25rem;
   /* <proto-tilt> tray (src/_includes/css/proto-tilt.css): one slot per chip
-     (the physics in src/components/proto-tilt.ts counts in these cells), the
-     reader's distance for the tilt's perspective, the tray's lip, the pin's
-     head and the chip label. */
+     (the physics in src/_helpers/tiltWorld.ts counts in these cells), the
+     tray's lip, the pin's head and the chip label. */
   --tilt-cell: 1.625rem;
-  --tilt-depth: 40rem;
   --tilt-ledge: 0.25rem;
   --tilt-pin: 0.375rem;
   --text-chip: 0.625rem;

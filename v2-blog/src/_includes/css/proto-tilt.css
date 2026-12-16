@@ -1,9 +1,10 @@
-/* <proto-tilt> (src/components/proto-tilt.ts): a tray of chips that tilts.
+/* <proto-tilt> (src/components/proto-tilt.ts): a box of chips, seen from the side, that tilts.
    The figure and its caption take markdown.css's figure rules; this file adds
    the tray. A page opts in with `inlineStyles: ["css/proto-tilt.css"]` next to
    the module in `pageModules`. The custom properties set from the component:
-   --cols / --rows and --tilt-x / --tilt-y (deg) on the tray, --col / --row
-   (home slot) and --x / --y (offset from it, in cells) on each chip. */
+   --cols / --rows and --tilt (deg) on the tray; --x / --y (centre, in cells
+   from the tray's top left) and --a (turn, rad) on each chip. Chips above the
+   top edge, still to fall in, are clipped. */
 .pt-stage {
   padding: calc(var(--spacing) * 8) calc(var(--spacing) * 4) calc(var(--spacing) * 4);
   touch-action: pan-y;
@@ -21,14 +22,14 @@
   border-block-end-width: var(--tilt-ledge);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
-  /* Seen from above: a lowered edge leans away from the reader. */
-  transform: perspective(var(--tilt-depth)) rotateX(calc(var(--tilt-y, 0deg) * -1)) rotateY(var(--tilt-x, 0deg));
+  overflow: clip;
+  rotate: var(--tilt, 0deg);
 }
 
 .pt-chip {
   position: absolute;
-  inset-inline-start: calc(var(--pt-pad) + var(--col) * var(--tilt-cell));
-  inset-block-start: calc(var(--pt-pad) + var(--row) * var(--tilt-cell));
+  inset-inline-start: var(--pt-pad);
+  inset-block-start: var(--pt-pad);
   display: grid;
   place-items: center;
   box-sizing: border-box;
@@ -39,7 +40,8 @@
   background: var(--color-background);
   color: var(--color-muted);
   font: var(--text-chip) / 1 var(--font-mono);
-  translate: calc(var(--x, 0) * var(--tilt-cell)) calc(var(--y, 0) * var(--tilt-cell));
+  translate: calc((var(--x) - 0.5) * var(--tilt-cell)) calc((var(--y) - 0.5) * var(--tilt-cell));
+  rotate: calc(var(--a) * 1rad);
 }
 
 .pt-chip.pin {

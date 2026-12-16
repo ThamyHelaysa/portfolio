@@ -1,0 +1,59 @@
+/* <proto-tilt> (src/components/proto-tilt.ts): a tray of chips that tilts.
+   The figure and its caption take markdown.css's figure rules; this file adds
+   the tray. A page opts in with `inlineStyles: ["css/proto-tilt.css"]` next to
+   the module in `pageModules`. The custom properties set from the component:
+   --cols / --rows on the tray, --tilt (deg) on the tray, --col / --row / --x
+   (in cells) on each chip. */
+.pt-stage {
+  padding: calc(var(--spacing) * 8) calc(var(--spacing) * 4) calc(var(--spacing) * 4);
+  touch-action: pan-y;
+}
+
+.pt-tray {
+  --pt-pad: calc(var(--spacing) * 2);
+
+  position: relative;
+  box-sizing: content-box;
+  inline-size: calc(var(--cols) * var(--tilt-cell));
+  block-size: calc(var(--rows) * var(--tilt-cell));
+  padding: var(--pt-pad);
+  border: 1px solid var(--color-border);
+  border-block-end-width: var(--tilt-ledge);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  rotate: var(--tilt, 0deg);
+}
+
+.pt-chip {
+  position: absolute;
+  inset-inline-start: calc(var(--pt-pad) + var(--col) * var(--tilt-cell));
+  inset-block-start: calc(var(--pt-pad) + var(--row) * var(--tilt-cell));
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: var(--tilt-cell);
+  block-size: var(--tilt-cell);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-background);
+  color: var(--color-muted);
+  font: var(--text-chip) / 1 var(--font-mono);
+  translate: calc(var(--x, 0) * var(--tilt-cell)) 0;
+}
+
+.pt-chip.pin {
+  z-index: 1;
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  font-weight: bold;
+}
+
+.pt-chip.pin::before {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(var(--tilt-pin) / -2);
+  inline-size: var(--tilt-pin);
+  block-size: var(--tilt-pin);
+  border-radius: 50%;
+  background: var(--color-accent);
+}

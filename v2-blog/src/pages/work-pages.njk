@@ -11,11 +11,12 @@
   layout: "base.njk",
   ogType: "article",
   inlineStyles: ["css/markdown.css", "css/book.css"],
-  pageModules: ["/components/book-pages.js"],
   eleventyExcludeFromCollections: true,
   eleventyComputed: {
     title: (data) => `${data.entry.data.title} · page ${data.entry.number} of ${data.entry.total}`,
     description: (data) => data.entry.data.description,
+    // A case can bring its own modules (animated figures in its text); its data already carries work.njk's, hence the Set.
+    pageModules: (data) => [...new Set(["/components/book-pages.js", ...(data.entry.data.pageModules ?? [])])],
   },
 }
 ---

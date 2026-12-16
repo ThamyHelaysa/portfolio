@@ -51,8 +51,7 @@ describe("createTiltWorld", () => {
     expect(inside(world.poses())).toBe(true);
   });
 
-  // PLACEHOLDER: the gravity-only world lets chips pass through each other. An engine spike enables this.
-  it.skip("piles the chips without overlapping each other or the pins", () => {
+  it("piles the chips without overlapping each other or the pins", () => {
     const world = createTiltWorld(layout, startPoses(layout));
     settle(world);
 

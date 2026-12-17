@@ -94,5 +94,10 @@
   --tilt-ledge: 0.25rem;
   --tilt-pin: 0.375rem;
   --text-chip: 0.625rem;
+  /* <proto-misregister> (src/_includes/css/proto-misregister.css): the printed
+     word, how far a plate slips per unit of its offset, and the plate's label. */
+  --text-misregister: 5rem;
+  --misregister-slip: 0.2em;
+  --text-plate: 0.75rem;
 }
 

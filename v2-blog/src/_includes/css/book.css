@@ -127,14 +127,17 @@
      (`aside-figure start` for the left side). Where the viewport has room for it next to
      the page, it hangs outside the page, its top level with the block of text before it;
      elsewhere, or without anchor positioning, it stays in the flow like any figure.
-     80rem: the main column (--page-measure plus its gutters) and --aside-figure-measure
-     with its gap on both sides, since the page is centred. Media queries can't read tokens. */
+     Room, with the page centred: 80rem, the main column (--page-measure plus its gutters)
+     and --aside-figure-measure with its gap on both sides. From 61rem a case with a figure
+     on the right (book-aside-end, set at build time so no page jumps) moves its page to the
+     left and hangs those figures in the room that frees: the gutter, the page, the gap and
+     the aside (rule at the end of this file). Media queries can't read tokens. */
   :has(+ .aside-figure) {
     anchor-name: --aside-figure; /* each aside takes the last one before it: its own */
   }
 
   @supports (anchor-name: --aside-figure) {
-    @media (width >= 80rem) {
+    @media (width >= 61rem) {
       .aside-figure {
         position: absolute;
         position-anchor: --aside-figure;
@@ -146,6 +149,29 @@
       .aside-figure.start {
         inset-inline: auto calc(100% + var(--spacing) * 8);
       }
+    }
+
+    /* Below 80rem only the right-hand figures of a page moved left have room. */
+    @media (width < 80rem) {
+      .aside-figure:is(.start, :not(.book-aside-end *)) {
+        position: static;
+        inline-size: auto;
+      }
+    }
+  }
+}
+
+/* The whole column moves, header and footer with the page. Outside the layer: it has to
+   beat the column's `mx-auto` utility. */
+@supports (anchor-name: --aside-figure) {
+  @media (61rem <= width < 80rem) {
+    :root:has(.book-aside-end) .measure-column {
+      margin-inline-start: 0;
+    }
+
+    /* The footer's narrower column stays centred under the main one (global.css .measure-column, .site-footer). */
+    :root:has(.book-aside-end) .site-footer {
+      margin-inline-start: calc((var(--page-measure) + var(--page-gutter) * 2 - var(--colophon-measure)) / 2);
     }
   }
 }

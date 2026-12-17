@@ -2,9 +2,10 @@
     around it. Pages 1 and 2 are the opening (partials/case-opening.njk); the text starts
     on page 3. Pages stack in one column; odd pages are verso, even pages recto.
     <book-pages> loads the next spreads below as the reader scrolls; without JS the links
-    work as they are. Expects `spread` (from the `bookSpread` filter). -#}
+    work as they are. `book-aside-end` marks a case with a figure hung on the right (book.css).
+    Expects `spread` (from the `bookSpread` filter). -#}
 {%- set c = spread.pages[0].data -%}
-<book-pages class="book">
+<book-pages class="book{% if spread.pages[0].asideEnd %} book-aside-end{% endif %}">
   {%- if spread.previous %}<p class="book-more"><a href="{{ spread.previous }}" rel="prev">Previous pages</a></p>{% endif %}
   <div class="book-grid" data-book-pages>
     {%- for entry in spread.pages %}

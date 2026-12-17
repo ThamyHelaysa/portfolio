@@ -20,6 +20,9 @@ export function splitPages(markdown) {
     .filter(Boolean);
 }
 
+/** An `<aside class="aside-figure">` without `start`: a figure the author hung on the page's right (book.css). */
+const ASIDE_END = /<aside\s+class="aside-figure(?![^"]*\bstart\b)[^"]*"/i;
+
 /** Pages every case opens with: its front matter, laid out over one spread. */
 export const OPENING_PAGES = 2;
 
@@ -34,7 +37,10 @@ export const OPENING_PAGES = 2;
  *
  * @param {Array<{url: string | false, rawInput?: string, data: object}>} items - Collection items, already sorted.
  * @param {(markdown: string, env: Record<string, unknown>) => string} render - Renders one page of markdown to HTML with a markdown-it env.
- * @returns {Array<{url: string, caseUrl: string, number: number, total: number, opening: boolean, html: string, data: object}>}
+ * Every page also says whether its case hangs a figure on the right (`asideEnd`), so each of
+ * them makes the same room for it, whichever page holds the figure.
+ *
+ * @returns {Array<{url: string, caseUrl: string, number: number, total: number, opening: boolean, asideEnd: boolean, html: string, data: object}>}
  */
 export function bookPagesFor(items, render) {
   return items.flatMap((item) => {
@@ -45,12 +51,14 @@ export function bookPagesFor(items, render) {
     // shortcut: rawInput skips the Nunjucks pass, so `{% %}`/`{{ }}` in a case print as text and relative links break; render through Eleventy if a case needs them.
     const chunks = splitPages(item.rawInput);
     const total = OPENING_PAGES + chunks.length;
+    const asideEnd = ASIDE_END.test(item.rawInput ?? "");
     const opening = Array.from({ length: OPENING_PAGES }, (_, index) => ({
       url: caseUrl,
       caseUrl,
       number: index + 1,
       total,
       opening: true,
+      asideEnd,
       html: "",
       data: item.data,
     }));
@@ -60,6 +68,7 @@ export function bookPagesFor(items, render) {
       number: OPENING_PAGES + index + 1,
       total,
       opening: false,
+      asideEnd,
       html: render(chunk, env),
       data: item.data,
     }));

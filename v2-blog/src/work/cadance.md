@@ -18,6 +18,10 @@ case:
     - "19 components"
     - "248 interaction tests"
   fullPost: ""
+pageModules:
+  - "/components/proto-misregister.js"
+inlineStyles:
+  - "css/proto-misregister.css"
 ---
 
 Cadence is the design system at Stretto. In March 2026, it lived in three places that disagreed, and it had almost no governance. Nobody could say where anything lived. Products that should have used it didn't, or drifted away while they solved their problems on their own.
@@ -39,6 +43,10 @@ Anyone who worked with the system found its components, tokens and documents in 
 - **A prototyping tool** rebuilt its own version of the system from our source, with token files that were hard to maintain. The team has since retired it.
 
 Each source was reasonable on its own. The connections between them were wrong, so finding anything, or building with it, was a pain.
+
+<proto-misregister word="primary" plates="Figma|Code|prototyping tool">
+One name, three colors.
+</proto-misregister>
 
 <!-- page -->
 

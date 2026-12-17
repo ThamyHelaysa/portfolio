@@ -44,9 +44,11 @@ Anyone who worked with the system found its components, tokens and documents in 
 
 Each source was reasonable on its own. The connections between them were wrong, so finding anything, or building with it, was a pain.
 
+<aside class="aside-figure">
 <proto-misregister word="primary" plates="Figma|Code|prototyping tool">
 One name, three colors.
 </proto-misregister>
+</aside>
 
 <!-- page -->
 

@@ -99,5 +99,7 @@
   --text-misregister: 5rem;
   --misregister-slip: 0.2em;
   --text-plate: 0.75rem;
+  /* A figure hung beside a case's page (.aside-figure in src/_includes/css/book.css). */
+  --aside-figure-measure: 18rem;
 }
 

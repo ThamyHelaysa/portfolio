@@ -122,4 +122,30 @@
     }
 
   }
+
+  /* A figure set beside the text: `<aside class="aside-figure">` around it in the markdown
+     (`aside-figure start` for the left side). Where the viewport has room for it next to
+     the page, it hangs outside the page, its top level with the block of text before it;
+     elsewhere, or without anchor positioning, it stays in the flow like any figure.
+     80rem: the main column (--page-measure plus its gutters) and --aside-figure-measure
+     with its gap on both sides, since the page is centred. Media queries can't read tokens. */
+  :has(+ .aside-figure) {
+    anchor-name: --aside-figure; /* each aside takes the last one before it: its own */
+  }
+
+  @supports (anchor-name: --aside-figure) {
+    @media (width >= 80rem) {
+      .aside-figure {
+        position: absolute;
+        position-anchor: --aside-figure;
+        inset-block-start: anchor(start);
+        inset-inline-start: calc(100% + var(--spacing) * 8);
+        inline-size: var(--aside-figure-measure);
+      }
+
+      .aside-figure.start {
+        inset-inline: auto calc(100% + var(--spacing) * 8);
+      }
+    }
+  }
 }

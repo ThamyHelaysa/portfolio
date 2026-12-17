@@ -1,0 +1,63 @@
+/* <proto-tilt> (src/components/proto-tilt.ts): a box of chips, seen from the side, stirred by the pointer.
+   The figure and its caption take markdown.css's figure rules; this file adds
+   the tray. A page opts in with `inlineStyles: ["css/proto-tilt.css"]` next to
+   the module in `pageModules`. The custom properties set from the component:
+   --cols / --rows on the tray; --x / --y (centre, in cells
+   from the tray's top left) and --a (turn, rad) on each chip. Chips above the
+   top edge, still to fall in, are clipped. */
+.pt-stage {
+  padding: calc(var(--spacing) * 8) calc(var(--spacing) * 4) calc(var(--spacing) * 4);
+}
+
+.pt-tray {
+  --pt-pad: calc(var(--spacing) * 2);
+
+  position: relative;
+  box-sizing: content-box;
+  inline-size: calc(var(--cols) * var(--tilt-cell));
+  block-size: calc(var(--rows) * var(--tilt-cell));
+  padding: var(--pt-pad);
+  border: 1px solid var(--color-border);
+  border-block-end-width: var(--tilt-ledge);
+  border-radius: var(--radius-sm);
+  overflow: clip;
+  touch-action: none; /* a finger in the box stirs the chips; the page scrolls from outside it */
+  -webkit-user-select: none; /* Safari still needs the prefix */
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.pt-chip {
+  position: absolute;
+  inset-inline-start: var(--pt-pad);
+  inset-block-start: var(--pt-pad);
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: var(--tilt-cell);
+  block-size: var(--tilt-cell);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-background);
+  color: var(--color-muted);
+  font: var(--text-chip) / 1 var(--font-mono);
+  translate: calc((var(--x) - 0.5) * var(--tilt-cell)) calc((var(--y) - 0.5) * var(--tilt-cell));
+  rotate: calc(var(--a) * 1rad);
+}
+
+.pt-chip.pin {
+  z-index: 1;
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  font-weight: bold;
+}
+
+.pt-chip.pin::before {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(var(--tilt-pin) / -2);
+  inline-size: var(--tilt-pin);
+  block-size: var(--tilt-pin);
+  border-radius: 50%;
+  background: var(--color-accent);
+}

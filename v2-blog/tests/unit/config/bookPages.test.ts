@@ -94,6 +94,15 @@ describe("bookPagesFor", () => {
     ]);
   });
 
+  it("marks every page of a case that hangs a figure on the right, and only those", () => {
+    const aside = (cls: string) => ({ url: "/work/x/", rawInput: `A.\n<!-- page -->\n<aside class="${cls}">\nfig\n</aside>`, data: {} });
+    const marks = (item: ReturnType<typeof aside>) => bookPagesFor([item], render).map((page) => page.asideEnd);
+
+    expect(marks(aside("aside-figure"))).toEqual([true, true, true, true]);
+    expect(marks(aside("aside-figure start"))).toEqual([false, false, false, false]);
+    expect(bookPagesFor([cadence], render).some((page) => page.asideEnd)).toBe(false);
+  });
+
   it("skips items that write no page", () => {
     expect(bookPagesFor([{ url: false, rawInput: "Draft.", data: {} }], render)).toEqual([]);
   });

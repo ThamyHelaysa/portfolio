@@ -1,0 +1,109 @@
+/* <proto-misregister> (src/components/proto-misregister.ts): one word printed from three plates.
+   The figure and its caption take markdown.css's figure rules; this file adds
+   the plates. A page opts in with `inlineStyles: ["css/proto-misregister.css"]`
+   next to the module in `pageModules`. Each plate carries its source's name in
+   data-label. The plates sit apart, labels shown, unless scroll timelines are
+   supported and motion is allowed: then they start in register and the scroll
+   slips them apart. */
+.pm-stage {
+  display: grid;
+  place-items: center;
+  padding-block: calc(var(--spacing) * 6); /* room for the labels above and below the word */
+  isolation: isolate; /* the plates blend with each other, not with the page */
+  font: italic var(--text-misregister) / 1 var(--font-serif);
+}
+
+.pm-plate {
+  grid-area: 1 / 1;
+  position: relative;
+  color: var(--pm-ink);
+  mix-blend-mode: multiply;
+  translate: calc(var(--pm-apart) * var(--pm-dx) * var(--misregister-slip))
+    calc(var(--pm-apart) * var(--pm-dy) * var(--misregister-slip));
+  rotate: calc(var(--pm-apart) * var(--pm-turn));
+  --pm-apart: 1; /* also where browsers without @property rest */
+
+  .dark & {
+    mix-blend-mode: screen;
+  }
+}
+
+/* Three inks around the accent's hue (a third of the wheel apart, like the
+   primaries), and how far and which way each plate slips, in --misregister-slip. */
+.pm-plate:nth-child(1) {
+  --pm-ink: var(--color-accent);
+  --pm-dx: -1;
+  --pm-dy: 0.5;
+  --pm-turn: -2.5deg;
+}
+
+.pm-plate:nth-child(2) {
+  --pm-ink: oklch(from var(--color-accent) l c calc(h + 60));
+  --pm-dx: 1.1;
+  --pm-dy: -0.4;
+  --pm-turn: 1.5deg;
+}
+
+.pm-plate:nth-child(3) {
+  --pm-ink: oklch(from var(--color-accent) calc(l - 0.1) c calc(h - 60));
+  --pm-dx: 0.1;
+  --pm-dy: 1;
+  --pm-turn: 0.8deg;
+}
+
+/* Labels stay inside the word's width (a figure in a list item has little room on a phone):
+   two above it, at its start and end, where only dots and ascenders reach; one below its
+   middle, clear of the descenders that usually sit near a word's ends. */
+.pm-plate::after {
+  content: attr(data-label);
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  margin: var(--spacing);
+  color: var(--pm-ink);
+  font: normal var(--text-plate) / 1 var(--font-mono);
+  white-space: nowrap;
+  opacity: var(--pm-apart);
+}
+
+.pm-plate:nth-child(1)::after {
+  inset-block: auto 100%;
+  inset-inline-start: 0;
+  translate: none;
+}
+
+.pm-plate:nth-child(2)::after {
+  inset-block: auto 100%;
+  inset-inline: auto 0;
+  translate: none;
+}
+
+/* How far apart the plates are, 0 (in register) to 1; it fades the labels in with them. */
+@property --pm-apart {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+@keyframes pm-slip {
+  0%,
+  30% {
+    --pm-apart: 0;
+  }
+
+  70%,
+  100% {
+    --pm-apart: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .pm-plate {
+      animation: pm-slip linear both;
+      animation-timeline: view();
+      animation-range: entry 60% exit 10%;
+    }
+  }
+}

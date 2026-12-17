@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { MAX_TILT_DEG, ProtoTilt, startPoses, TRAY_ROWS, trayLayout } from "../../../src/components/proto-tilt.ts";
+import { ProtoTilt, startPoses, TRAY_COLS, TRAY_ROWS, trayLayout } from "../../../src/components/proto-tilt.ts";
 
 /** Mounts a box the way markdown ships it: attributes plus the caption as children. */
 function mount(attributes: Record<string, string> = {}): ProtoTilt {
@@ -27,6 +27,25 @@ const press = (target: Element, key: string) =>
 /** The loose chips' centre heights, as written for the CSS. */
 const heights = (element: Element) =>
   [...element.querySelectorAll<HTMLElement>(".pt-chip:not(.pin)")].map((chip) => Number(chip.style.getPropertyValue("--y")));
+
+/** The loose chips' poses as written for the CSS, one string per chip. */
+const poses = (element: Element) =>
+  [...element.querySelectorAll<HTMLElement>(".pt-chip:not(.pin)")].map((chip) => chip.style.cssText);
+
+const CELL_PX = 20;
+
+/** Gives the tray the geometry jsdom can't lay out: its top-left cell at the viewport's corner, CELL_PX per cell. */
+function layOut(element: Element): HTMLElement {
+  const tray = element.querySelector<HTMLElement>(".pt-tray")!;
+  tray.style.padding = "0px";
+  tray.style.width = `${TRAY_COLS * CELL_PX}px`;
+  tray.getBoundingClientRect = () => new DOMRect(0, 0, TRAY_COLS * CELL_PX, TRAY_ROWS * CELL_PX);
+  return tray;
+}
+
+/** A pointer event at cell (x, y). */
+const pointer = (type: string, x: number, y: number) =>
+  new MouseEvent(type, { clientX: x * CELL_PX, clientY: y * CELL_PX, bubbles: true });
 
 afterEach(() => {
   vi.useRealTimers();
@@ -57,25 +76,38 @@ describe("proto-tilt", () => {
     expect(element.querySelector("figcaption")?.innerHTML).toBe("Loose <em>lengths</em> slide.");
   });
 
-  it("is a slider named by its caption, with the chips hidden from assistive tech", () => {
+  it("is a button named by its caption, with the chips hidden from assistive tech", () => {
     const element = mount();
-    const stage = element.querySelector("[role=slider]");
+    const stage = element.querySelector("[role=button]");
 
     expect(stage?.getAttribute("aria-labelledby")).toBe(element.querySelector("figcaption")?.id);
     expect(stage?.getAttribute("tabindex")).toBe("0");
     expect(element.querySelector(".pt-tray")?.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("tilts with the arrow keys and keeps the slider value in step, up to the limit", () => {
+  it("scatters the chips under a moving pointer", () => {
+    vi.useFakeTimers();
+    const element = mount();
+    const stage = element.querySelector(".pt-stage")!;
+    layOut(element);
+    vi.advanceTimersByTime(5000);
+    const before = poses(element);
+
+    stage.dispatchEvent(pointer("pointermove", 1, TRAY_ROWS - 1));
+    stage.dispatchEvent(pointer("pointermove", 3, TRAY_ROWS - 1));
+    vi.advanceTimersByTime(100);
+
+    expect(poses(element)).not.toEqual(before);
+  });
+
+  it("jolts the pile with a key, straight to where it settles under reduced motion", () => {
     reduceMotion();
     const element = mount();
-    const stage = element.querySelector("[role=slider]")!;
+    const before = poses(element);
 
-    press(stage, "ArrowRight");
-    expect(stage.getAttribute("aria-valuenow")).toBe("4");
-    for (let i = 0; i < 10; i++) press(stage, "ArrowRight");
-    expect(stage.getAttribute("aria-valuenow")).toBe(String(MAX_TILT_DEG));
-    expect(element.querySelector<HTMLElement>(".pt-tray")?.style.getPropertyValue("--tilt")).toBe(`${MAX_TILT_DEG}deg`);
+    expect(press(element.querySelector("[role=button]")!, "Enter")).toBe(false); // handled, so the page doesn't act on it
+    expect(poses(element)).not.toEqual(before);
+    expect(heights(element).every((y) => y > 0 && y < TRAY_ROWS)).toBe(true);
   });
 
   it("shows the chips already fallen in under reduced motion", () => {

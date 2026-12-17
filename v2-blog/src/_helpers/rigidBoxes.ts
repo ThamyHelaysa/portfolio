@@ -43,7 +43,7 @@ export interface Arbiter {
 }
 
 const ITERATIONS = 20; // solver passes per step: with fewer, a column eight boxes high leans and drifts
-const FRICTION = 0.2; // Coulomb coefficient: plastic on plastic, under tan(14°) so a chip on the floor slides at proto-tilt's full tilt
+const FRICTION = 0.2; // Coulomb coefficient: plastic on plastic, so a stirred chip slides along the floor instead of stopping dead
 const SLOP = 0.01; // overlap left alone, so resting contacts don't flicker on and off
 const BIAS = 0.2; // share of the remaining overlap pushed out per step (Baumgarte)
 const REL_TOL = 0.95; // a later axis must be clearly better to become the reference face ...

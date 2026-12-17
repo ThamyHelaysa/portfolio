@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { MAX_TILT_DEG, startPoses, trayLayout } from "../../../src/components/proto-tilt.ts";
-import { type ChipPose, createTiltWorld, GRAVITY, gravityAt, type TiltWorld } from "../../../src/_helpers/tiltWorld.ts";
+import { startPoses, trayLayout } from "../../../src/components/proto-tilt.ts";
+import { type ChipPose, createTiltWorld, STIR_REACH, type TiltWorld } from "../../../src/_helpers/tiltWorld.ts";
 
 // The contract every engine behind createTiltWorld must keep (see the module's doc comment).
 
@@ -24,14 +24,6 @@ function closest(poses: readonly ChipPose[]): number {
 /** Whether every loose chip has landed inside the box. */
 const inside = (poses: readonly ChipPose[]) =>
   poses.every((pose) => pose.x > 0 && pose.x < layout.cols && pose.y > 0 && pose.y < layout.rows);
-
-describe("gravityAt", () => {
-  it("points down on a level tray and towards the lowered side on a tilted one", () => {
-    expect(gravityAt(0)).toEqual({ x: 0, y: GRAVITY });
-    expect(gravityAt(MAX_TILT_DEG).x).toBeGreaterThan(0);
-    expect(gravityAt(-MAX_TILT_DEG).x).toBeLessThan(0);
-  });
-});
 
 describe("createTiltWorld", () => {
   it("drops every chip into the box and comes to rest", () => {
@@ -56,19 +48,42 @@ describe("createTiltWorld", () => {
     expect(closest(world.poses())).toBeGreaterThan(0.95);
   });
 
-  // A rigid pile jams: at 14° most chips hold and the loose top tips over, so the test asks for that, not for the whole pile to slide.
-  it("wakes on a tilt and tips chips towards the lowered side", () => {
+  it("scatters only the chips near a stir, and rests again without overlaps", () => {
     const world = createTiltWorld(layout, startPoses(layout));
     settle(world);
-    const before = world.poses().map((pose) => pose.x);
+    const before = world.poses().map((pose) => ({ ...pose }));
+    const top = before.reduce((a, b) => (b.y < a.y ? b : a)); // a chip on top of the pile, free to fly
 
-    world.tilt(MAX_TILT_DEG);
+    expect(world.stir(top.x - 1, top.y, 14, 0)).toBe(true); // a hand sweeping right, just left of the chip
     expect(world.step(1 / 60)).toBe(true);
     expect(settle(world)).toBeGreaterThan(0);
-    const moves = world.poses().map((pose, i) => pose.x - before[i]);
+    const moves = world.poses().map((pose, i) => Math.hypot(pose.x - before[i].x, pose.y - before[i].y));
 
-    expect(Math.max(...moves)).toBeGreaterThan(1);
-    expect(moves.filter((dx) => dx > 0.1).length).toBeGreaterThan(moves.filter((dx) => dx < -0.1).length);
+    expect(Math.max(...moves)).toBeGreaterThan(0.5);
     expect(inside(world.poses())).toBe(true);
+    expect(closest(world.poses())).toBeGreaterThan(0.95);
+  });
+
+  it("ignores a stir out of reach of every chip and stays asleep", () => {
+    const world = createTiltWorld(layout, startPoses(layout));
+    settle(world);
+
+    expect(world.stir(layout.cols / 2, -STIR_REACH - 5, 14, 0)).toBe(false);
+    expect(world.step(1 / 60)).toBe(false);
+  });
+
+  it("throws the pile on a shake and lands it back in the box", () => {
+    const world = createTiltWorld(layout, startPoses(layout));
+    settle(world);
+    const before = world.poses().map((pose) => pose.y);
+
+    world.shake(0, -30);
+    world.step(1 / 10);
+    const risen = world.poses().filter((pose, i) => pose.y < before[i] - 0.5).length;
+    expect(settle(world)).toBeGreaterThan(0);
+
+    expect(risen).toBeGreaterThan(layout.loose / 2);
+    expect(inside(world.poses())).toBe(true);
+    expect(closest(world.poses())).toBeGreaterThan(0.95);
   });
 });

@@ -1,13 +1,12 @@
-/* <proto-tilt> (src/components/proto-tilt.ts): a box of chips, seen from the side, that tilts.
+/* <proto-tilt> (src/components/proto-tilt.ts): a box of chips, seen from the side, stirred by the pointer.
    The figure and its caption take markdown.css's figure rules; this file adds
    the tray. A page opts in with `inlineStyles: ["css/proto-tilt.css"]` next to
    the module in `pageModules`. The custom properties set from the component:
-   --cols / --rows and --tilt (deg) on the tray; --x / --y (centre, in cells
+   --cols / --rows on the tray; --x / --y (centre, in cells
    from the tray's top left) and --a (turn, rad) on each chip. Chips above the
    top edge, still to fall in, are clipped. */
 .pt-stage {
   padding: calc(var(--spacing) * 8) calc(var(--spacing) * 4) calc(var(--spacing) * 4);
-  touch-action: pan-y;
 }
 
 .pt-tray {
@@ -21,9 +20,11 @@
   border: 1px solid var(--color-border);
   border-block-end-width: var(--tilt-ledge);
   border-radius: var(--radius-sm);
-  background: var(--color-surface);
   overflow: clip;
-  rotate: var(--tilt, 0deg);
+  touch-action: none; /* a finger in the box stirs the chips; the page scrolls from outside it */
+  -webkit-user-select: none; /* Safari still needs the prefix */
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .pt-chip {

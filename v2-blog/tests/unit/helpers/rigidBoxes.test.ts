@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { type Arbiter, type Body, collide, makeBox, stepBodies } from "../../../src/_helpers/rigidBoxes.ts";
-import { gravityAt } from "../../../src/_helpers/tiltWorld.ts";
+import { GRAVITY } from "../../../src/_helpers/tiltWorld.ts";
 
 /** A unit square centred at (x, y). */
 const unit = (x: number, y: number, angle = 0, dynamic = true) => makeBox(x, y, angle, 0.5, 0.5, dynamic);
@@ -12,8 +12,8 @@ const floor = () => makeBox(0, 5, 0, 20, 5, false);
 /** Runs `bodies` for `seconds` at 120 steps a second under gravity tilted `deg`. */
 function run(bodies: Body[], seconds: number, deg = 0): void {
   const arbiters = new Map<number, Arbiter>();
-  const g = gravityAt(deg);
-  for (let i = 0; i < seconds * 120; i++) stepBodies(bodies, arbiters, g.x, g.y, 1 / 120);
+  const rad = (deg * Math.PI) / 180;
+  for (let i = 0; i < seconds * 120; i++) stepBodies(bodies, arbiters, Math.sin(rad) * GRAVITY, Math.cos(rad) * GRAVITY, 1 / 120);
 }
 
 describe("collide", () => {

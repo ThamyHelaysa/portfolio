@@ -2,13 +2,15 @@
  * <proto-tilt>: pinned vs loose. The Button's CSS as a box of type seen from
  * the side: one loose chip per raw length, one pinned chip per token
  * reference. When the figure scrolls into view the loose chips fall in and
- * pile on the floor; tilt the box and they slide, tip over and spin, while the
+ * pile on the floor; stir them and they scatter, tip over and spin, while the
  * pinned ones stay put and hold the pile. The physics is src/_helpers/tiltWorld.ts.
  *
- * Trigger: pointer x over the box (desktop), dragging (touch), the phone's own
- * tilt (deviceorientation; iOS asks from a tap on the `prompt` button), ← / →
- * on the focused box, which is a slider named by the caption.
- * Reduced motion: the chips appear where they would settle.
+ * Trigger: the pointer moving over the chips (hover, or a finger dragging), a
+ * tap or click, shaking the phone (devicemotion; iOS asks from a tap on the
+ * `prompt` button), Enter / Space / ← / → on the focused box, a button named
+ * by the caption.
+ * Reduced motion: the chips appear where they settle, and only a tap or a key
+ * moves them, straight to where they settle again.
  *
  * Styles live in src/_includes/css/proto-tilt.css, inlined by the page. The
  * words are the author's, so they come from attributes. Markdown, each tag
@@ -16,7 +18,7 @@
  *   inlineStyles: ["css/proto-tilt.css"]
  *   pageModules: ["/components/proto-tilt.js"]
  *   ---
- *   <proto-tilt raw="77" tokens="3" loose="px" pinned="var" prompt="tilt your phone">
+ *   <proto-tilt raw="77" tokens="3" loose="px" pinned="var" prompt="shake your phone">
  *   caption (the no-JS fallback)
  *   </proto-tilt>
  */
@@ -25,8 +27,11 @@ import { type ChipPose, createTiltWorld, type TiltWorld, type TrayLayout } from 
 
 export const TRAY_COLS = 13;
 export const TRAY_ROWS = 12;
-export const MAX_TILT_DEG = 14;
-const KEY_STEP_DEG = 4;
+const STIR_GAIN = 8; // a stir throws the chips this many cells/s per cell the pointer moved since its last move
+const POKE = 14; // cells/s a tap or click tosses the chips under it up
+const JOLT = 18; // cells/s a key throws the whole pile
+const SHAKE_MS2 = 12; // m/s²: the phone moving harder than this is a shake, softer is a hand holding it
+const SHAKE_GAIN = 0.3; // cells/s each devicemotion event throws the chips, per m/s² of the phone's acceleration
 const PIN_HEIGHT = 3; // pinned chips' centres sit this many cells above the floor
 const DROP_COLS = 6; // falling chips come in this many columns, two cells apart ...
 const DROP_GAP = 2; // ... and this many cells apart vertically, so the next row, shifted into the gaps, clears this one
@@ -37,7 +42,6 @@ const EDGE_ROOM = 0.6; // starting centres stay this far from the walls: a turne
 const DROP_TURN = 0.03; // rad per step of each chip's starting turn
 const SETTLE_FRAMES = 1200; // reduced motion: the most frames simulated in one go
 const MAX_DT_S = 1 / 30; // a dropped frame doesn't fling the chips
-const LEVEL_DEG = 2; // reduced motion: tilts under this count as level
 
 /** The box for `raw` loose and `tokens` pinned chips; the pins spread evenly at PIN_HEIGHT. */
 export function trayLayout(raw: number, tokens: number): TrayLayout {
@@ -68,11 +72,13 @@ export function startPoses(layout: TrayLayout): ChipPose[] {
   });
 }
 
-/** Clamps a tilt angle to what the box allows. */
-const clampTilt = (deg: number) => Math.max(-MAX_TILT_DEG, Math.min(MAX_TILT_DEG, deg));
-
-/** Which way a tilt leans (-1, 0, 1): reduced motion only re-settles when this changes. */
-const leaning = (deg: number) => (Math.abs(deg) < LEVEL_DEG ? 0 : Math.sign(deg));
+/** A key's throw of the whole pile, cells/s: up, or up and to a side. */
+const KEY_JOLTS: Record<string, [number, number]> = {
+  Enter: [0, -JOLT],
+  " ": [0, -JOLT],
+  ArrowLeft: [-JOLT, -JOLT / 2],
+  ArrowRight: [JOLT, -JOLT / 2],
+};
 
 /** The pose as written to the chip's custom properties; equal keys mean nothing to write. */
 const poseKey = (pose: ChipPose) => `${pose.x.toFixed(3)} ${pose.y.toFixed(3)} ${pose.angle.toFixed(3)}`;
@@ -87,21 +93,19 @@ function place(node: HTMLElement, pose: ChipPose): void {
 let captionCount = 0;
 
 export class ProtoTilt extends HTMLElement {
-  #stage?: HTMLElement;
   #tray?: HTMLElement;
   #world?: TiltWorld;
   #chips: HTMLElement[] = [];
   #painted: string[] = []; // the last pose written per chip, so resting chips cost no style work
   #fallback: Node[] = [];
-  #tilt = 0;
-  #settled = 0;
+  #grid?: { left: number; top: number; cell: number };
   #dropped = false;
   #frame = 0;
   #last = 0;
   #abort?: AbortController;
   #unobserve?: () => void;
 
-  /** Builds the box around the authored caption and wires every tilt source; the chips fall in when it is seen. */
+  /** Builds the box around the authored caption and wires every way to stir it; the chips fall in when it is seen. */
   connectedCallback(): void {
     const layout = trayLayout(Number(this.getAttribute("raw")), Number(this.getAttribute("tokens")));
     const start = startPoses(layout);
@@ -118,11 +122,8 @@ export class ProtoTilt extends HTMLElement {
     const stage = document.createElement("div");
     stage.className = "pt-stage";
     stage.tabIndex = 0;
-    stage.setAttribute("role", "slider");
+    stage.setAttribute("role", "button");
     stage.setAttribute("aria-labelledby", caption.id);
-    stage.setAttribute("aria-valuemin", String(-MAX_TILT_DEG));
-    stage.setAttribute("aria-valuemax", String(MAX_TILT_DEG));
-    stage.setAttribute("aria-valuenow", "0");
 
     const tray = document.createElement("div");
     tray.className = "pt-tray";
@@ -146,21 +147,33 @@ export class ProtoTilt extends HTMLElement {
     stage.append(tray);
     figure.append(stage, caption);
     this.append(figure);
-    this.#stage = stage;
     this.#tray = tray;
 
-    // Read the box once per visit, not on every move.
-    let box = stage.getBoundingClientRect();
-    stage.addEventListener("pointerenter", () => { box = stage.getBoundingClientRect(); }, { signal });
+    // The grid is read once and forgotten when the page moves under it, not read on every pointer move.
+    const forget = () => { this.#grid = undefined; };
+    window.addEventListener("scroll", forget, { passive: true, signal });
+    window.addEventListener("resize", forget, { signal });
+    let last: { x: number; y: number } | undefined;
+    stage.addEventListener("pointerenter", forget, { signal });
+    stage.addEventListener("pointerleave", () => { last = undefined; }, { signal });
     stage.addEventListener("pointermove", (event) => {
-      this.#setTilt(clampTilt(((event.clientX - box.left) / box.width - 0.5) * 2 * MAX_TILT_DEG));
+      const at = this.#cellAt(event);
+      const [dx, dy] = last ? [at.x - last.x, at.y - last.y] : [0, 0];
+      last = at;
+      if (!dx && !dy) return;
+      if (!prefersReducedMotion() && this.#dropped && this.#world?.stir(at.x, at.y, dx * STIR_GAIN, dy * STIR_GAIN)) this.#run();
     }, { signal });
-    stage.addEventListener("pointerleave", () => this.#setTilt(0), { signal });
+    stage.addEventListener("pointerdown", (event) => {
+      const at = this.#cellAt(event);
+      if (this.#dropped && this.#world?.stir(at.x, at.y, 0, -POKE)) this.#move();
+    }, { signal });
     stage.addEventListener("keydown", (event) => {
-      if (event.key === "ArrowLeft") this.#setTilt(clampTilt(this.#tilt - KEY_STEP_DEG));
-      else if (event.key === "ArrowRight") this.#setTilt(clampTilt(this.#tilt + KEY_STEP_DEG));
-      else return;
+      const jolt = KEY_JOLTS[event.key];
+      if (!jolt) return;
       event.preventDefault();
+      if (!this.#dropped) return;
+      this.#world?.shake(...jolt);
+      this.#move();
     }, { signal });
 
     this.#listenToPhone(figure, caption, signal);
@@ -179,19 +192,24 @@ export class ProtoTilt extends HTMLElement {
     this.#chips = [];
     this.#painted = [];
     this.#fallback = [];
-    this.#stage = this.#tray = undefined;
-    this.#tilt = this.#settled = 0;
+    this.#tray = this.#grid = undefined;
     this.#dropped = false;
   }
 
-  /** Phones: real tilt. Android just works; iOS asks permission from a tap, so it needs the author's `prompt`. */
+  /** Phones: shaking throws the chips. Android just works; iOS asks permission from a tap, so it needs the author's `prompt`. */
   #listenToPhone(figure: HTMLElement, caption: HTMLElement, signal: AbortSignal): void {
-    const DOE = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> } | undefined;
-    if (!DOE || !matchMedia("(pointer: coarse)").matches) return;
-    const listen = () => window.addEventListener("deviceorientation", (event) => {
-      if (event.gamma != null) this.#setTilt(clampTilt(event.gamma));
+    const DME = window.DeviceMotionEvent as unknown as { requestPermission?: () => Promise<string> } | undefined;
+    if (!DME || !matchMedia("(pointer: coarse)").matches) return;
+    // shortcut: device axes are taken as the screen's, right for a phone held upright; a landscape shake throws along the other axis.
+    const listen = () => window.addEventListener("devicemotion", (event) => {
+      const a = event.acceleration;
+      if (a?.x == null || a.y == null || Math.hypot(a.x, a.y) < SHAKE_MS2) return;
+      if (!this.#dropped || prefersReducedMotion()) return;
+      // The chips lag behind the box: it speeds up one way, they are thrown the other. Device y points up, the box's down.
+      this.#world?.shake(-a.x * SHAKE_GAIN, a.y * SHAKE_GAIN);
+      this.#run();
     }, { signal });
-    const requestPermission = DOE.requestPermission;
+    const requestPermission = DME.requestPermission;
     if (typeof requestPermission !== "function") return listen();
 
     const prompt = this.getAttribute("prompt");
@@ -201,7 +219,7 @@ export class ProtoTilt extends HTMLElement {
     ask.className = "btn";
     ask.textContent = prompt;
     ask.addEventListener("click", async () => {
-      const answer = await requestPermission.call(DOE).catch(() => "denied");
+      const answer = await requestPermission.call(DME).catch(() => "denied");
       if (answer !== "granted" || signal.aborted) return;
       listen();
       ask.remove();
@@ -212,21 +230,29 @@ export class ProtoTilt extends HTMLElement {
   /** Lets the chips fall in, or, under reduced motion, shows them already settled. */
   #drop(): void {
     this.#dropped = true;
-    if (prefersReducedMotion()) this.#settle();
-    else this.#run();
+    this.#move();
   }
 
-  /** The one write path for the tilt: box angle, slider value, then the physics. */
-  #setTilt(deg: number): void {
-    this.#tilt = deg;
-    this.#tray?.style.setProperty("--tilt", `${deg}deg`);
-    this.#stage?.setAttribute("aria-valuenow", String(Math.round(deg)));
-    this.#world?.tilt(deg);
-    if (!this.#dropped) return;
-    if (!prefersReducedMotion()) return this.#run();
-    if (leaning(deg) === this.#settled) return;
-    this.#settled = leaning(deg);
-    this.#settle();
+  /** The pointer's place in tray cells, where the chips' poses live. */
+  #cellAt(event: PointerEvent): { x: number; y: number } {
+    if (!this.#grid && this.#tray) {
+      const tray = this.#tray;
+      const style = getComputedStyle(tray);
+      const box = tray.getBoundingClientRect();
+      this.#grid = {
+        left: box.left + tray.clientLeft + parseFloat(style.paddingLeft),
+        top: box.top + tray.clientTop + parseFloat(style.paddingTop),
+        cell: parseFloat(style.width) / TRAY_COLS,
+      };
+    }
+    const grid = this.#grid ?? { left: 0, top: 0, cell: 1 };
+    return { x: (event.clientX - grid.left) / grid.cell, y: (event.clientY - grid.top) / grid.cell };
+  }
+
+  /** After a tap or key: the chips fly, or under reduced motion they appear where they settle. */
+  #move(): void {
+    if (prefersReducedMotion()) this.#settle();
+    else this.#run();
   }
 
   /** Runs the physics to rest in one go and paints once (reduced motion). */

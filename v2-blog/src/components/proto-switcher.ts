@@ -19,7 +19,7 @@ span { padding-inline: .5rem; min-width: 18ch; text-align: center; }
 const NAMES: Record<string, string> = {
   "proto-misregister": "A · Misregistration (scroll scrub, CSS only)",
   "proto-loupe": "B · X-ray loupe (pointer / drag)",
-  "proto-tilt": "C · Pinned vs loose (tilt / pointer)",
+  "proto-tilt": "C · Pinned vs loose (hover / tap / shake)",
   "proto-drift": "D · Drift while unchecked (time / hover)",
   "proto-which-button": "E · Which Button? (tap)",
 };

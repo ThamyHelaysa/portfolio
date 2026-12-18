@@ -103,6 +103,13 @@
      a pointer, and how long it takes to open or close. */
   --loupe-lens: 4.375rem;
   --loupe-grow: 250ms;
+  /* <proto-drift> (src/_includes/css/proto-drift.css): how far an unchecked
+     line slips sideways, rises or sinks, and turns at full drift, and how long
+     a checked line takes to spring back. */
+  --drift-slip: 1em;
+  --drift-rise: 0.35em;
+  --drift-turn: 1.5deg;
+  --drift-snap: 500ms;
   /* A figure hung beside a case's page (.aside-figure in src/_includes/css/book.css). */
   --aside-figure-measure: 18rem;
 }

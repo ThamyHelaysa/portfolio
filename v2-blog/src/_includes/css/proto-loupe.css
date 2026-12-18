@@ -1,14 +1,12 @@
-/* <proto-loupe> (src/components/proto-loupe.ts): an x-ray lens over a screen that looks fine.
-   The figure and its caption take markdown.css's figure rules; this file adds
-   the screen. A page opts in with `inlineStyles: ["css/proto-loupe.css"]` next
-   to the module in `pageModules`. Two copies of one form are stacked: what a
-   user saw (.pl-ui) and where each part's values came from (.pl-xray), cut to
-   a circle. The component sets --x / --y (the pointer, from the stage's top
-   left) and data-lens while a pointer is over the stage; focus opens the lens
-   over the whole form. */
+/* Styles for <proto-loupe> (src/components/proto-loupe.ts). The figure and its
+   caption use markdown.css's figure rules, and this file styles the screen.
+   The stage stacks two copies of one form. .pl-ui is what a user saw, and
+   .pl-xray, clipped to a circle, shows where each part's values came from.
+   While a pointer is over the stage, the component sets data-lens and sets
+   --x / --y to the pointer's position from the stage's top left. */
 .pl-stage {
-  /* The screen is a dark-mode app whatever the site's theme: that is where the hand-typed white shows. */
-  --pl-screen: var(--color-gray-950); /* a step below the dark theme's page, so the screen still reads as one */
+  /* The screen stays dark in both site themes, because the hand-typed white only stands out on a dark screen. */
+  --pl-screen: var(--color-gray-950); /* one step darker than the dark theme's page, so the screen stands apart from it */
   --pl-field: var(--color-gray-800);
   --pl-line: var(--color-gray-700);
   --pl-text: var(--color-gray-100);
@@ -21,11 +19,11 @@
   --pl-field-height: calc(var(--spacing) * 9);
 
   position: relative;
-  align-self: stretch; /* markdown.css centres a figure's children; the screen takes the column */
+  align-self: stretch; /* overrides markdown.css's centering of figure children, so the stage fills the column */
   border-radius: var(--radius-lg);
   overflow: hidden;
-  cursor: none; /* the ring is the cursor */
-  touch-action: pan-y; /* a finger dragging sideways moves the lens; up and down still scrolls the page */
+  cursor: none; /* the ring replaces the cursor */
+  touch-action: pan-y; /* vertical drags scroll the page, and horizontal drags move the lens */
   outline-offset: var(--spacing);
 
   &[data-lens] {
@@ -33,7 +31,7 @@
   }
 
   &:focus {
-    --pl-r: 150%; /* of the stage's half-diagonal: covers it from any point inside */
+    --pl-r: 150%; /* circle() resolves % against diagonal / √2, so 150% covers the stage from any center inside it */
   }
 
   &:focus-visible {
@@ -46,7 +44,7 @@
   display: grid;
   gap: calc(var(--spacing) * 4);
   padding: calc(var(--spacing) * 6);
-  font: var(--text-sm) / 1.2 system-ui, sans-serif; /* the app's face, not the site's */
+  font: var(--text-sm) / 1.2 system-ui, sans-serif; /* the app on the screen uses the system font */
 }
 
 .pl-ui {
@@ -71,7 +69,6 @@
 }
 
 .pl-field.line {
-  /* The second input stack draws its field as an underline. */
   border-width: 0 0 2px;
   border-radius: 0;
   background: transparent;

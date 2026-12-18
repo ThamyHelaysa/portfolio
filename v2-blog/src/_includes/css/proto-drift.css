@@ -1,0 +1,35 @@
+/* <proto-drift> (src/components/proto-drift.ts): an audit list whose lines drift while unchecked.
+   A page opts in with `inlineStyles: ["css/proto-drift.css"]` next to the
+   module in `pageModules`. The component wraps each line in a .pd-line span
+   and sets, on each: --pd-dx, --pd-dy and --pd-turn (its direction, each in
+   -1..1, fixed at connect) and --pd-d (how far along its drift it is, 0..1,
+   every frame). With reduced motion the component adds nothing. */
+.pd-bar {
+  display: flex;
+  gap: calc(var(--spacing) * 4);
+  align-items: baseline;
+  color: var(--color-muted);
+  font: var(--text-xs) / 1.4 var(--font-mono);
+
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-accent);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+}
+
+.pd-line {
+  display: block;
+  transform-origin: 0 50%; /* turns about the line's start, like a sheet slipping under a pin */
+  translate: calc(var(--pd-d, 0) * var(--pd-dx) * var(--drift-slip)) calc(var(--pd-d, 0) * var(--pd-dy) * var(--drift-rise));
+  rotate: calc(var(--pd-d, 0) * var(--pd-turn) * var(--drift-turn));
+  /* Always on: the drift's per-frame steps are too small to show the overshoot, and a check
+     drops --pd-d to 0, which springs back past the grid and settles. */
+  transition:
+    translate var(--drift-snap) cubic-bezier(0.2, 1.6, 0.4, 1),
+    rotate var(--drift-snap) cubic-bezier(0.2, 1.6, 0.4, 1);
+}

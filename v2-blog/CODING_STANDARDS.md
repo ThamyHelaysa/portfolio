@@ -10,9 +10,10 @@ Judgement calls a change is reviewed against (for example by `/mattpocock-skills
 
 ## Comments
 
-- Every new function, helper method and internal callback gets a short doc comment.
+- Every new function, helper method and internal callback gets a short, direct doc comment that explains why the code does what it does, not how.
+- Add an inline comment only where the code is not clear on its own. Never write tautological comments.
 - Comments must be true: the names, selectors, files and numbers a comment mentions exist and match.
-- When a value is copied across files, the comment names the source of truth, and a test keeps the copies in sync.
+- When a value is copied across files, the comment names the source, and a test keeps the copies in sync.
 
 ## Content
 

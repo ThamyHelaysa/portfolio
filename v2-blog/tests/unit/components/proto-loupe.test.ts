@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { ProtoLoupe } from "../../../src/components/proto-loupe.ts";
 
-/** Mounts a figure the way markdown ships it: attributes plus the caption as children. */
+/** Mounts the element as markdown ships it, with attributes and the caption as children. */
 function mount(): ProtoLoupe {
   const element = new ProtoLoupe();
   element.setAttribute("labels", "Remember me|Save");
@@ -13,10 +13,11 @@ function mount(): ProtoLoupe {
   return element;
 }
 
-const texts = (element: Element, layer: string) =>
+/** Reads a layer's texts in form order, so one array compares a whole copy of the form. */
+const texts =(element: Element, layer: string) =>
   [...element.querySelectorAll(`${layer} .pl-row > *, ${layer} .pl-button`)].map((node) => node.textContent);
 
-/** jsdom has no PointerEvent; the component only reads clientX / clientY. */
+/** jsdom has no PointerEvent. A MouseEvent carries the clientX / clientY the component reads. */
 const pointer = (type: string, x = 0, y = 0) => new MouseEvent(type, { clientX: x, clientY: y, bubbles: true });
 
 afterEach(() => {

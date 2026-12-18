@@ -1,0 +1,165 @@
+/* <proto-loupe> (src/components/proto-loupe.ts): an x-ray lens over a screen that looks fine.
+   The figure and its caption take markdown.css's figure rules; this file adds
+   the screen. A page opts in with `inlineStyles: ["css/proto-loupe.css"]` next
+   to the module in `pageModules`. Two copies of one form are stacked: what a
+   user saw (.pl-ui) and where each part's values came from (.pl-xray), cut to
+   a circle. The component sets --x / --y (the pointer, from the stage's top
+   left) and data-lens while a pointer is over the stage; focus opens the lens
+   over the whole form. */
+.pl-stage {
+  /* The screen is a dark-mode app whatever the site's theme: that is where the hand-typed white shows. */
+  --pl-screen: var(--color-gray-950); /* a step below the dark theme's page, so the screen still reads as one */
+  --pl-field: var(--color-gray-800);
+  --pl-line: var(--color-gray-700);
+  --pl-text: var(--color-gray-100);
+  --pl-box: var(--color-gray-50);
+  --pl-xray: oklch(28% 0.05 250);
+  --pl-grid: oklch(40% 0.05 250 / 50%);
+  --pl-ink: oklch(90% 0.05 230);
+  --pl-warn: oklch(80% 0.17 25);
+  --pl-r: 0px;
+  --pl-field-height: calc(var(--spacing) * 9);
+
+  position: relative;
+  align-self: stretch; /* markdown.css centres a figure's children; the screen takes the column */
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  cursor: none; /* the ring is the cursor */
+  touch-action: pan-y; /* a finger dragging sideways moves the lens; up and down still scrolls the page */
+  outline-offset: var(--spacing);
+
+  &[data-lens] {
+    --pl-r: var(--loupe-lens);
+  }
+
+  &:focus {
+    --pl-r: 150%; /* of the stage's half-diagonal: covers it from any point inside */
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-accent);
+  }
+}
+
+.pl-ui,
+.pl-xray {
+  display: grid;
+  gap: calc(var(--spacing) * 4);
+  padding: calc(var(--spacing) * 6);
+  font: var(--text-sm) / 1.2 system-ui, sans-serif; /* the app's face, not the site's */
+}
+
+.pl-ui {
+  background: var(--pl-screen);
+  color: var(--pl-text);
+}
+
+.pl-row {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--spacing) * 2.5);
+  block-size: var(--pl-field-height);
+  white-space: nowrap;
+}
+
+.pl-field {
+  flex: 1;
+  block-size: var(--pl-field-height);
+  border: 1px solid var(--pl-line);
+  border-radius: var(--radius-sm);
+  background: var(--pl-field);
+}
+
+.pl-field.line {
+  /* The second input stack draws its field as an underline. */
+  border-width: 0 0 2px;
+  border-radius: 0;
+  background: transparent;
+}
+
+.pl-box {
+  inline-size: calc(var(--spacing) * 4.5);
+  block-size: calc(var(--spacing) * 4.5);
+  border-radius: var(--radius-sm);
+  background: var(--pl-box);
+}
+
+.pl-button {
+  justify-self: start;
+  box-sizing: border-box;
+  block-size: var(--pl-field-height);
+  padding: calc(var(--spacing) * 2.25) calc(var(--spacing) * 4.5);
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--color-inverse);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+}
+
+.pl-xray {
+  position: absolute;
+  inset: 0;
+  background: var(--pl-xray);
+  background-image: linear-gradient(var(--pl-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--pl-grid) 1px, transparent 1px);
+  background-size: calc(var(--spacing) * 3) calc(var(--spacing) * 3);
+  color: var(--pl-ink);
+  font: var(--text-xs) / 1.2 var(--font-mono);
+  clip-path: circle(var(--pl-r) at var(--x, 50%) var(--y, 50%));
+
+  .pl-field,
+  .pl-box,
+  .pl-button {
+    display: grid;
+    align-items: center;
+    box-sizing: border-box;
+    border: 1px dashed currentColor;
+    background: none;
+    color: inherit;
+    font: inherit;
+  }
+
+  .pl-field {
+    padding-inline: calc(var(--spacing) * 2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pl-box {
+    inline-size: auto;
+    padding-inline: calc(var(--spacing) * 1.5);
+    border-color: var(--pl-warn);
+    color: var(--pl-warn);
+  }
+}
+
+.pl-note {
+  color: var(--pl-warn);
+}
+
+.pl-ring {
+  position: absolute;
+  inset-inline-start: var(--x, 50%);
+  inset-block-start: var(--y, 50%);
+  inline-size: calc(var(--pl-r) * 2);
+  block-size: calc(var(--pl-r) * 2);
+  translate: -50% -50%;
+  border: 2px solid var(--pl-ink);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 40%), 0 calc(var(--spacing) * 2) calc(var(--spacing) * 8) rgb(0 0 0 / 40%);
+  pointer-events: none;
+
+  .pl-stage:focus & {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pl-xray {
+    transition: clip-path var(--loupe-grow) ease-out;
+  }
+
+  .pl-ring {
+    transition: inline-size var(--loupe-grow) ease-out, block-size var(--loupe-grow) ease-out;
+  }
+}

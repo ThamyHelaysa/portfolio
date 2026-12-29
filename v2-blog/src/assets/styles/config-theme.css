@@ -110,6 +110,14 @@
   --drift-rise: 0.35em;
   --drift-turn: 1.5deg;
   --drift-snap: 500ms;
+  /* <proto-which-button> (src/_includes/css/proto-which-button.css): a cup's
+     width and height, how far it lifts, and how long a lift and a slide take.
+     tests/unit/components/proto-which-button.test.ts keeps both times under
+     the component's BEATS. */
+  --cup-size: 6rem;
+  --cup-lift: 5.75rem;
+  --cup-raise: 350ms;
+  --cup-slide: 320ms;
   /* A figure hung beside a case's page (.aside-figure in src/_includes/css/book.css). */
   --aside-figure-measure: 18rem;
 }

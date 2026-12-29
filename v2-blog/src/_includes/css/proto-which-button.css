@@ -1,0 +1,133 @@
+/* Styles for <proto-which-button> (src/components/proto-which-button.ts). The
+   figure and its caption use markdown.css's figure rules, and this file styles
+   the cups. Every slot sits in the first column, and the component sets --pw-at
+   (its position, 0..2) to slide it. It sets data-up on a slot whose cup is
+   raised, and data-named on one whose source is told. */
+.pw-table {
+  align-self: stretch; /* overrides markdown.css's centering of figure children, so the table fills the column */
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  block-size: calc(var(--cup-size) + var(--cup-lift) + var(--spacing));
+  border-block-end: 1px solid var(--color-border);
+  outline: none; /* focused only by script on a replay, never by Tab */
+}
+
+.pw-slot {
+  grid-area: 1 / 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: calc(var(--spacing) * 2);
+  min-inline-size: 0;
+  padding-block-end: calc(var(--spacing) * 2);
+  translate: calc(var(--pw-at) * 100%);
+}
+
+/* visibility, not only opacity: it keeps the answer from screen readers until the cup is open. */
+.pw-name {
+  display: grid;
+  color: var(--color-secondary);
+  font: var(--text-xs) / 1.2 var(--font-mono);
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+
+  [data-named] > & {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+/* One Button in three hands: the same at a glance, with its hue, corners, weight and face a little off. */
+.pw-button {
+  padding: 0.5em 1em;
+  border-radius: var(--radius-md);
+  background: var(--color-accent);
+  color: var(--color-inverse);
+  font: var(--font-weight-semibold) var(--text-sm) / 1.2 var(--font-serif);
+  white-space: nowrap;
+}
+
+.pw-slot[data-hand="1"] .pw-button {
+  border-radius: var(--radius-xs);
+  background: oklch(from var(--color-accent) calc(l - 0.06) c calc(h + 25));
+  font-weight: var(--font-weight-bold);
+}
+
+.pw-slot[data-hand="2"] .pw-button {
+  border-radius: calc(infinity * 1px);
+  background: oklch(from var(--color-accent) l calc(c * 0.8) calc(h - 30));
+  font-family: system-ui, sans-serif;
+}
+
+.pw-cup {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 0;
+  margin-inline: auto;
+  inline-size: min(100%, var(--cup-size));
+  block-size: var(--cup-size);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+
+  /* The shape is on a pseudo-element, because clip-path on the button would clip its focus outline too. */
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--color-foreground);
+    clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: var(--spacing);
+  }
+
+  &[aria-disabled="true"] {
+    cursor: default;
+  }
+
+  [data-up] > & {
+    translate: 0 calc(var(--cup-lift) * -1);
+  }
+}
+
+.pw-bar {
+  min-block-size: 3lh; /* room for the reveal and the replay, so the caption stays put */
+  color: var(--color-secondary);
+  font: var(--text-xs) / 1.4 var(--font-mono);
+  text-align: center;
+}
+
+.pw-say {
+  margin: 0;
+}
+
+.pw-again {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pw-slot {
+    transition: translate var(--cup-slide) cubic-bezier(0.5, 0, 0.3, 1);
+  }
+
+  .pw-cup {
+    transition: translate var(--cup-raise) cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+
+  .pw-name {
+    transition: opacity var(--cup-raise) ease-out;
+  }
+}

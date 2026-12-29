@@ -1,138 +1,192 @@
 /**
- * PROTOTYPE E, unrefined: kept to be reused and refined.
+ * <proto-which-button>: a shell game. Three cups, one per source, each hide a
+ * Button. They lift to show three Buttons that look alike, drop, and shuffle.
+ * The reader picks a cup, and it names its source. Then the other two lift
+ * too: every cup had a Button, each a little different, so no guess was right.
  *
- * Which Button? A shell game. Three cups, one per source, each hiding a
- * Button. They lift once to show three Buttons that look the same, drop,
- * and shuffle. The reader picks a cup; it lifts and names its source, then
- * the other two lift too: every cup had a Button, each a little different.
+ * Trigger: scrolling into view starts the show; a click, tap or Enter on a cup
+ * is the guess. With reduced motion the cups never shuffle, and they open
+ * without a transition.
  *
- * Trigger: scroll into view starts the show; a click or tap (or Enter on a
- * focused cup) is the reader's guess. Reduced motion: no shuffle, no lift
- * animation; cups open in place.
- * Markdown, each tag alone on its line (else markdown-it wraps it in a <p>):
- *   <proto-which-button sources="A|B|C">
+ * Styles live in src/_includes/css/proto-which-button.css, inlined by the page.
+ * There are always three cups. The author writes the words, so they come from
+ * attributes. `sources` and `notes` name each cup's source and what it did to
+ * the Button. `button` is the text on the Buttons, `cup` names a cup to screen
+ * readers, and `again` labels the replay. `say` holds the lines under the cups:
+ * the opening, the question, the lead before the picked source, and the reveal.
+ * In markdown, put each tag alone on its line, or markdown-it wraps it in a <p>:
+ *   inlineStyles: ["css/proto-which-button.css"]
+ *   pageModules: ["/components/proto-which-button.js"]
+ *   ---
+ *   <proto-which-button sources="Figma|Code|Magic Patterns" notes="designed|shipped|regenerated" button="Button" cup="Cup" again="shuffle again" say="Three Buttons.|Which one is the Button?|You picked|Every cup had a Button.">
  *   caption (the no-JS fallback)
  *   </proto-which-button>
  */
 import { onceInViewport, prefersReducedMotion } from "../_helpers/motion.ts";
 
-const CSS = `
-proto-which-button figure { margin: 0; display: block; }
-proto-which-button { display: block; margin-block: 2.5rem; }
-.pw-table { position: relative; height: 12rem; border-bottom: 1px solid var(--color-border); }
-.pw-slot { position: absolute; top: 0; bottom: 0; width: 33.333%; display: grid; justify-items: center; align-content: end;
-  left: calc(var(--slot) * 33.333%); transition: left .32s cubic-bezier(.5, 0, .3, 1); }
-.pw-btn { padding: .5em 1em; color: #fff; font: 600 14px/1.2 var(--font-serif); white-space: nowrap; margin-bottom: .6rem; }
-.pw-btn.s0 { background: var(--color-accent); border-radius: .375em; }
-.pw-btn.s1 { background: oklch(from var(--color-accent) calc(l - .06) c calc(h + 25)); border-radius: 2px; padding: .45em 1.1em; font-weight: 700; }
-.pw-btn.s2 { background: oklch(from var(--color-accent) l calc(c * .8) calc(h - 30)); border-radius: 999px; font-family: system-ui, sans-serif;
-  box-shadow: 0 3px 10px oklch(from var(--color-accent) l c h / .45); }
-.pw-cup { position: absolute; bottom: 0; inset-inline: 0; margin-inline: auto; width: 6.5rem; height: 6.5rem; cursor: pointer; border: 0; padding: 0;
-  background: var(--color-foreground); clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%);
-  border-radius: 6px 6px 0 0; transition: translate .35s cubic-bezier(.3, 1.4, .5, 1); }
-.pw-cup:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 4px; }
-.pw-slot.up .pw-cup { translate: 0 -5.25rem; }
-.pw-name { position: absolute; bottom: 3.4rem; white-space: nowrap; font: 12px/1.2 var(--font-mono); color: var(--color-muted); opacity: 0; transition: opacity .3s; }
-.pw-slot.named .pw-name { opacity: 1; }
-.pw-say { min-height: 1.5em; margin-top: .75rem; font: 13px/1.4 var(--font-mono); color: var(--color-secondary); }
-.pw-say button { font: inherit; color: var(--color-accent); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
-proto-which-button figcaption { margin-top: .25rem; font-style: italic; color: var(--color-secondary); }
-@media (prefers-reduced-motion: reduce) { .pw-slot, .pw-cup { transition: none; } }
-`;
+/** How long each beat of the show holds. Each outlasts its CSS transition (--cup-raise, --cup-slide), so no move is cut short. */
+export const BEATS = { look: 1300, drop: 500, swap: 380, reveal: 900 };
 
-const sheet = new CSSStyleSheet();
-sheet.replaceSync(CSS);
-document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+/** The positions that trade places, in order. Fixed, because every cup hides a Button and no order can favor a guess. */
+const SWAPS = [[0, 2], [1, 2], [0, 1], [0, 2]];
 
-const NOTES = ["designed", "shipped", "regenerated"];
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+let captionCount = 0;
 
-class ProtoWhichButton extends HTMLElement {
+/** Sets text through textContent, so author text from attributes cannot inject markup. */
+function part(tag: string, className: string, text = ""): HTMLElement {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = text;
+  return node;
+}
+
+export class ProtoWhichButton extends HTMLElement {
+  #fallback: Node[] = [];
+  /** The cups' slots by position, left to right. */
   #slots: HTMLElement[] = [];
-  #say?: HTMLElement;
-  #busy = true;
+  /** True while a pick would spoil the show or come after the guess. */
+  #locked = true;
+  #table!: HTMLElement;
+  #say!: HTMLElement;
+  #again!: HTMLButtonElement;
+  #abort?: AbortController;
   #unobserve?: () => void;
 
-  /** Sets the table and waits for the reader. */
+  /** Moves the authored children into a figcaption, so the no-JS fallback becomes the figure's caption. */
   connectedCallback(): void {
-    if (this.#slots.length) return;
-    const sources = (this.getAttribute("sources") ?? "Figma|Code|Magic Patterns").split("|");
-    const figure = document.createElement("figure");
-    const table = document.createElement("div");
-    table.className = "pw-table";
-    sources.forEach((source, i) => {
-      const slot = document.createElement("div");
-      slot.className = "pw-slot";
-      slot.style.setProperty("--slot", String(i));
-      slot.innerHTML = `<span class="pw-name">${source} · ${NOTES[i] ?? ""}</span><span class="pw-btn s${i}" aria-hidden="true">Button</span><button class="pw-cup" type="button" aria-label="Cup"></button>`;
-      slot.querySelector("button")!.addEventListener("click", () => this.#pick(slot));
-      table.append(slot);
-      this.#slots.push(slot);
-    });
-    this.#say = document.createElement("p");
-    this.#say.className = "pw-say";
-    this.#say.setAttribute("aria-live", "polite");
+    this.#abort = new AbortController();
+    const { signal } = this.#abort;
+
     const caption = document.createElement("figcaption");
-    caption.append(...this.childNodes);
-    figure.append(table, this.#say, caption);
+    caption.id = `pw-caption-${++captionCount}`;
+    this.#fallback = [...this.childNodes];
+    caption.append(...this.#fallback);
+
+    this.#table = part("div", "pw-table");
+    this.#table.tabIndex = -1; // takes the focus on a replay, when the button that had it hides
+    this.#table.setAttribute("role", "group");
+    this.#table.setAttribute("aria-labelledby", caption.id);
+
+    const notes = this.#words("notes");
+    this.#slots = this.#words("sources").map((source, i) => {
+      const slot = part("div", "pw-slot");
+      slot.dataset.source = source;
+      slot.dataset.hand = String(i); // the Button's look belongs to its source, so it travels with the slot
+      const name = part("span", "pw-name");
+      name.append(part("span", "", source), part("span", "", notes[i]));
+      const drawing = part("span", "pw-button", this.getAttribute("button") ?? "");
+      drawing.setAttribute("aria-hidden", "true"); // a picture of a button; only the cup can be pressed
+      const cup = part("button", "pw-cup") as HTMLButtonElement;
+      cup.type = "button";
+      cup.addEventListener("click", () => void this.#pick(slot, signal), { signal });
+      slot.append(name, drawing, cup);
+      return slot;
+    });
+    this.#settle();
+    this.#lock(true);
+
+    this.#say = part("p", "pw-say");
+    this.#say.setAttribute("role", "status");
+    this.#again = part("button", "pw-again", this.getAttribute("again") ?? "") as HTMLButtonElement;
+    this.#again.type = "button";
+    this.#again.hidden = true;
+    this.#again.addEventListener("click", () => void this.#replay(signal), { signal });
+    const bar = part("div", "pw-bar");
+    bar.append(this.#say, this.#again);
+
+    const figure = document.createElement("figure");
+    figure.append(this.#table, bar, caption);
     this.append(figure);
-    this.#unobserve = onceInViewport(this, () => this.#show(), 0.7);
+    this.#unobserve = onceInViewport(this, () => void this.#show(signal), 0.7);
   }
 
-  /** Mirrors connectedCallback. */
+  /** Stops the show and restores the authored children, so a reconnect builds the figure again from them. */
   disconnectedCallback(): void {
     this.#unobserve?.();
+    this.#abort?.abort();
+    this.replaceChildren(...this.#fallback);
+    this.#fallback = [];
   }
 
-  async #show(): Promise<void> {
-    this.#busy = true;
-    this.#slots.forEach((slot) => slot.classList.remove("named"));
-    this.#tell("Three Buttons.");
+  /** Splits an attribute that holds one text per cup or per line. */
+  #words(attribute: string): string[] {
+    return (this.getAttribute(attribute) ?? "").split("|");
+  }
+
+  /** Lets the reader see three like Buttons before the cups hide and mix them, so the guess feels fair. */
+  async #show(signal: AbortSignal): Promise<void> {
+    const [opening, question] = this.#words("say");
     if (!prefersReducedMotion()) {
-      this.#slots.forEach((slot) => slot.classList.add("up"));
-      await wait(1300);
-      this.#slots.forEach((slot) => slot.classList.remove("up"));
-      await wait(500);
-      for (const [a, b] of [[0, 2], [1, 2], [0, 1], [0, 2]]) {
-        this.#swap(a, b);
-        await wait(380);
+      this.#say.textContent = opening;
+      this.#lift(true);
+      await wait(BEATS.look, signal);
+      this.#lift(false);
+      await wait(BEATS.drop, signal);
+      for (const [a, b] of SWAPS) {
+        [this.#slots[a], this.#slots[b]] = [this.#slots[b], this.#slots[a]];
+        this.#place();
+        await wait(BEATS.swap, signal);
       }
+      this.#settle();
     }
-    this.#busy = false;
-    this.#tell("Which one is the Button?");
+    this.#lock(false);
+    this.#say.textContent = question;
   }
 
-  /** Swaps the cups standing at positions a and b. */
-  #swap(a: number, b: number): void {
-    const at = (pos: number) => this.#slots.find((slot) => slot.style.getPropertyValue("--slot") === String(pos))!;
-    const [sa, sb] = [at(a), at(b)];
-    sa.style.setProperty("--slot", String(b));
-    sb.style.setProperty("--slot", String(a));
+  /** Holds on the reader's cup before the others lift, so the guess seems right for a moment. */
+  async #pick(slot: HTMLElement, signal: AbortSignal): Promise<void> {
+    if (this.#locked) return;
+    this.#lock(true);
+    const [, , lead, reveal] = this.#words("say");
+    slot.dataset.up = slot.dataset.named = "";
+    this.#say.textContent = `${lead} ${slot.dataset.source}.`;
+    await wait(BEATS.reveal, signal);
+    this.#lift(true);
+    for (const other of this.#slots) other.dataset.named = "";
+    this.#say.textContent = reveal;
+    this.#again.hidden = false;
   }
 
-  async #pick(slot: HTMLElement): Promise<void> {
-    if (this.#busy) return;
-    this.#busy = true;
-    slot.classList.add("up", "named");
-    this.#tell(`You picked ${slot.querySelector(".pw-name")!.textContent!.split(" · ")[0]}.`);
-    await wait(prefersReducedMotion() ? 0 : 900);
-    this.#slots.forEach((other) => other.classList.add("up", "named"));
-    this.#tell("Every cup had a Button. Products picked whichever they found first.", true);
+  /** Covers the Buttons again before the show, which opens by lifting the cups. */
+  async #replay(signal: AbortSignal): Promise<void> {
+    this.#table.focus({ preventScroll: true });
+    this.#again.hidden = true;
+    this.#lift(false);
+    for (const slot of this.#slots) delete slot.dataset.named;
+    await wait(BEATS.drop, signal);
+    await this.#show(signal);
   }
 
-  #tell(text: string, again = false): void {
-    if (!this.#say) return;
-    this.#say.textContent = text;
-    if (!again) return;
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = "shuffle again";
-    button.addEventListener("click", () => {
-      this.#slots.forEach((slot) => slot.classList.remove("up"));
-      setTimeout(() => this.#show(), 400);
-    });
-    this.#say.append(" ", button);
+  /** Raises or drops every cup at once. */
+  #lift(up: boolean): void {
+    for (const slot of this.#slots) slot.toggleAttribute("data-up", up);
   }
+
+  /** Gives each slot its position; the CSS transition slides it there. */
+  #place(): void {
+    this.#slots.forEach((slot, i) => slot.style.setProperty("--pw-at", String(i)));
+  }
+
+  /** Puts the DOM in the order on screen once the cups rest, so Tab and the cups' numbers run left to right. */
+  #settle(): void {
+    this.#place();
+    this.#table.append(...this.#slots);
+    this.#slots.forEach((slot, i) => slot.querySelector(".pw-cup")!.setAttribute("aria-label", `${this.getAttribute("cup") ?? ""} ${i + 1}`));
+  }
+
+  /** Uses aria-disabled, because `disabled` would drop the focus from the cup the reader just picked. */
+  #lock(locked: boolean): void {
+    this.#locked = locked;
+    for (const slot of this.#slots) slot.querySelector(".pw-cup")!.setAttribute("aria-disabled", String(locked));
+  }
+}
+
+/** Never resolves once aborted, so a show cut off by a disconnect stops at its current beat. */
+function wait(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    signal.addEventListener("abort", () => clearTimeout(timer), { once: true });
+  });
 }
 
 customElements.define("proto-which-button", ProtoWhichButton);
